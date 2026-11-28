@@ -348,6 +348,6 @@ test('PageDomCache keeps query parameters distinct, long prose does not trip ant
     fetchAttempts++;
     return new Response('ok');
   };
-  await assert.rejects(() => fetchWithRetry('file:///etc/passwd', {}, 3), /Protocolo bloqueado/);
+  await assert.rejects(() => fetchWithRetry('file:///etc/passwd', { maxRetries: 3 }), /Protocolo bloqueado/);
   assert.equal(fetchAttempts, 0);
 });

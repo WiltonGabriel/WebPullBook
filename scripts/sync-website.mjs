@@ -25,10 +25,37 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function stripMarkdownLinks(str) {
+  let res = '';
+  let i = 0;
+  while (i < str.length) {
+    if (str[i] === '[') {
+      const closeBracket = str.indexOf(']', i + 1);
+      if (closeBracket > i + 1 && str[closeBracket + 1] === '(') {
+        let depth = 1;
+        let j = closeBracket + 2;
+        while (j < str.length && depth > 0) {
+          if (str[j] === '(') depth++;
+          else if (str[j] === ')') depth--;
+          j++;
+        }
+        if (depth === 0) {
+          res += str.slice(i + 1, closeBracket);
+          i = j;
+          continue;
+        }
+      }
+    }
+    res += str[i];
+    i++;
+  }
+  return res;
+}
+
 export function renderInlineMarkdown(md) {
   let out = escapeHtml(String(md || '').trim());
-  // Strip markdown links [label](url) -> label, supporting one level of balanced parentheses in URLs
-  out = out.replace(/\[([^\]]+)\]\((?:[^()]+|\([^()]*\))+\)/g, '$1');
+  // Strip markdown links [label](url) -> label, supporting balanced parentheses in URLs without regex backtracking
+  out = stripMarkdownLinks(out);
   // Inline code `code`
   out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
   // Bold **text**

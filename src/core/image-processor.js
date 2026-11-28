@@ -20,6 +20,16 @@ function normalizeDeclaredImageMime(rawMime) {
   return clean;
 }
 
+function stripLeadingXmlComments(str) {
+  let s = str.trimStart();
+  while (s.startsWith('<!--')) {
+    const endIdx = s.indexOf('-->', 4);
+    if (endIdx === -1) break;
+    s = s.slice(endIdx + 3).trimStart();
+  }
+  return s;
+}
+
 export function sniffImageMime(bytes) {
   if (!bytes || bytes.length < 4) return null;
   // PNG: 89 50 4E 47 0D 0A 1A 0A
@@ -83,11 +93,20 @@ export function sniffImageMime(bytes) {
   for (let i = startOffset; i < limit; i++) {
     head += String.fromCharCode(bytes[i]);
   }
-  const withoutComments = head.replace(/^\s*(?:<!--[\s\S]*?-->\s*)*/i, '').trimStart();
+  const withoutComments = stripLeadingXmlComments(head);
   if (/^(?:<!doctype\s+html|<html\b|<head\b|<body\b|<script\b|<iframe\b)/i.test(withoutComments)) {
     return 'text/html';
   }
-  if (/^(?:<\?xml\b[^>]*\?>\s*)?(?:<!doctype\s+svg\b[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg\b/i.test(withoutComments)) {
+  let svgCheck = withoutComments;
+  if (/^<\?xml\b/i.test(svgCheck)) {
+    const endPi = svgCheck.indexOf('?>');
+    if (endPi !== -1) svgCheck = stripLeadingXmlComments(svgCheck.slice(endPi + 2));
+  }
+  if (/^<!doctype\s+svg\b/i.test(svgCheck)) {
+    const endDt = svgCheck.indexOf('>');
+    if (endDt !== -1) svgCheck = stripLeadingXmlComments(svgCheck.slice(endDt + 1));
+  }
+  if (/^<svg\b/i.test(svgCheck)) {
     return 'image/svg+xml';
   }
   return null;

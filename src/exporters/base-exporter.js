@@ -138,6 +138,7 @@ export class BaseExporter {
               .map((c) => convertNode(c, 0))
               .join('')
               .replace(/\s*\n+\s*/g, ' ')
+              .replace(/\\/g, '\\\\')
               .replace(/\|/g, '\\|')
               .trim()
           )

@@ -696,7 +696,7 @@ test('HtmlExporter embeds chapter images as data URIs and all exporters localize
     assert.match(html, /<strong>Author:<\/strong>/);
     assert.match(html, /<h2>Table of Contents \(1 chapter\)<\/h2>/);
     assert.match(html, /data:image\/png;base64,/);
-    assert.doesNotMatch(html, /https:\/\/cdn\.example\.org\/chapter-pic\.png/);
+    assert.equal(html.includes('https://cdn.example.org/chapter-pic.png'), false);
 
     const epubZip = await readZipArchive(
       await exporterRegistry.get('epub').exportBook({
