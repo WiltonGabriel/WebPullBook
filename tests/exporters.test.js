@@ -102,11 +102,11 @@ function makeBookContext(overrides = {}) {
   };
 }
 
-test('ExporterRegistry exposes all 4 exporters and BaseExporter requires exportBook override', async () => {
+test('ExporterRegistry exposes all 5 exporters and BaseExporter requires exportBook override', async () => {
   const list = exporterRegistry.list();
   assert.deepEqual(
     list.map((e) => e.id),
-    ['epub', 'html', 'md', 'txt']
+    ['epub', 'pdf', 'html', 'md', 'txt']
   );
   assert.equal(exporterRegistry.get('unknown-format').id, 'epub');
 
@@ -262,6 +262,23 @@ test('HtmlExporter creates offline single-file HTML with embedded cover and TOC'
   assert.match(html, /data:image\/png;base64,/);
   assert.match(html, /href="#ch-1"/);
   assert.match(html, /href="#ch-2"/);
+  assert.match(html, /Um aviso antigo/);
+  assert.match(html, /@page\s*\{/);
+  assert.match(html, /@media print\s*\{/);
+});
+
+test('PdfExporter configures print delivery and produces print-ready HTML with cover, TOC, and chapters', async () => {
+  globalThis.fetch = async () => new Response(PNG_1X1, { status: 200, headers: { 'content-type': 'image/png' } });
+  const pdfExp = exporterRegistry.get('pdf');
+  assert.equal(pdfExp.id, 'pdf');
+  assert.equal(pdfExp.extension, 'pdf');
+  assert.equal(pdfExp.deliveryMode, 'print');
+
+  const blob = await pdfExp.exportBook(makeBookContext());
+  const html = await blob.text();
+  assert.match(html, /@page\s*\{/);
+  assert.match(html, /@media print\s*\{/);
+  assert.match(html, /href="#ch-1"/);
   assert.match(html, /Um aviso antigo/);
 });
 

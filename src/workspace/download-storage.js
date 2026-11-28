@@ -101,7 +101,109 @@ export async function ensureCustomDirWritable() {
   return null;
 }
 
-export async function saveBookOutput(blob, relativePath, activeDirHandle = null) {
+export async function printHtmlBlobAsPdf(blob, suggestedTitle = 'WebPullBook') {
+  const blobUrl = URL.createObjectURL(blob);
+  const iframe = document.createElement('iframe');
+  Object.assign(iframe.style, {
+    position: 'fixed',
+    width: '0',
+    height: '0',
+    border: '0',
+    visibility: 'hidden',
+    pointerEvents: 'none'
+  });
+  iframe.setAttribute('aria-hidden', 'true');
+
+  const mount = document.body || document.documentElement;
+  const prevTitle = document.title;
+  const cleanTitle = String(suggestedTitle || 'WebPullBook').trim() || 'WebPullBook';
+
+  try {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Timed out preparing PDF print view')), 10000);
+      timer.unref?.();
+      iframe.addEventListener(
+        'load',
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        { once: true }
+      );
+      iframe.addEventListener(
+        'error',
+        () => {
+          clearTimeout(timer);
+          reject(new Error('Failed to load printable document'));
+        },
+        { once: true }
+      );
+      iframe.src = blobUrl;
+      mount?.appendChild(iframe);
+    });
+
+    const frameDoc = iframe.contentDocument;
+    const frameWin = iframe.contentWindow;
+    if (frameDoc) {
+      const imgs = Array.from(frameDoc.querySelectorAll('img')).slice(0, 60);
+      if (imgs.length > 0) {
+        await Promise.race([
+          Promise.allSettled(imgs.map((img) => img.decode?.().catch(() => {}))),
+          new Promise((r) => {
+            const tmr = setTimeout(r, 2000);
+            tmr.unref?.();
+          })
+        ]);
+      }
+    }
+
+    document.title = cleanTitle;
+    if (frameDoc) frameDoc.title = cleanTitle;
+
+    await new Promise((resolve) => {
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        frameWin?.removeEventListener?.('afterprint', done);
+        globalThis.window?.removeEventListener?.('afterprint', done);
+        clearTimeout(fallbackTimer);
+        resolve();
+      };
+      const fallbackTimer = setTimeout(done, 1500);
+      fallbackTimer.unref?.();
+      frameWin?.addEventListener?.('afterprint', done, { once: true });
+      globalThis.window?.addEventListener?.('afterprint', done, { once: true });
+      frameWin?.focus?.();
+      if (typeof frameWin?.print === 'function') {
+        frameWin.print();
+      } else {
+        done();
+      }
+    });
+  } finally {
+    document.title = prevTitle;
+    iframe.remove();
+    const revokeTimer = setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    revokeTimer.unref?.();
+  }
+}
+
+export async function saveBookOutput(
+  blob,
+  relativePath,
+  activeDirHandle = null,
+  { deliveryMode = 'download' } = {}
+) {
+  if (deliveryMode === 'print') {
+    const stem =
+      String(relativePath || '')
+        .split('/')
+        .pop()
+        ?.replace(/\.pdf$/i, '') || 'WebPullBook';
+    await printHtmlBlobAsPdf(blob, stem);
+    return `PDF (${stem}.pdf)`;
+  }
   if (activeDirHandle) {
     try {
       const writtenPath = await writeBlobToDirectoryHandle(activeDirHandle, relativePath, blob);
@@ -150,6 +252,28 @@ export async function handleUseDownloadsFolder() {
   showBanner(t('msgCustomFolderCleared'), 'info');
 }
 
+async function triggerAnchorDownload(url, filename, revokeNow) {
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = String(filename || '').split('/').pop() || 'webpullbook-ebook.epub';
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    const mount = document.body || document.documentElement;
+    mount?.appendChild(a);
+    a.click();
+    a.remove();
+    // Brief yield keeps sequential multi-volume <a download> triggers from colliding on mobile browsers
+    await new Promise((resolve) => {
+      const yieldTimer = setTimeout(resolve, 250);
+      yieldTimer.unref?.();
+    });
+  } finally {
+    const revokeTimer = setTimeout(revokeNow, 30000);
+    revokeTimer.unref?.();
+  }
+}
+
 export async function downloadBlobToChrome(blob, filename) {
   const url = URL.createObjectURL(blob);
   const saveAs = !state.options.noSaveAs;
@@ -172,8 +296,13 @@ export async function downloadBlobToChrome(blob, filename) {
         conflictAction: 'uniquify'
       });
     } catch (err) {
-      revokeNow();
-      throw err;
+      if (/cancel/i.test(err?.message || '')) {
+        revokeNow();
+        throw err;
+      }
+      // Fall back to DOM anchor download when chrome.downloads is unsupported (e.g. Firefox for Android)
+      await triggerAnchorDownload(url, filename, revokeNow);
+      return;
     }
 
     await new Promise((resolve) => {
@@ -238,18 +367,5 @@ export async function downloadBlobToChrome(blob, filename) {
     return;
   }
 
-  try {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename.split('/').pop() || 'webpullbook-ebook.epub';
-    a.rel = 'noopener';
-    a.style.display = 'none';
-    const mount = document.body || document.documentElement;
-    mount?.appendChild(a);
-    a.click();
-    a.remove();
-  } finally {
-    revokeTimer = setTimeout(revokeNow, 30000);
-    revokeTimer.unref?.();
-  }
+  await triggerAnchorDownload(url, filename, revokeNow);
 }

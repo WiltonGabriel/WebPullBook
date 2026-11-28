@@ -125,6 +125,13 @@ export async function checkCustomDirStatus() {
   return state.customDirPermission;
 }
 
+export function isDirectAnchorDownloadOnly() {
+  const inExtension = typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id);
+  const hasDownloadsApi = Boolean(chrome?.downloads?.download);
+  const hasDirPicker = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+  return inExtension && !hasDownloadsApi && !hasDirPicker;
+}
+
 export function updateSaveLocationUi() {
   const pill = $('save-folder-status');
   const clearBtn = $('btn-use-downloads-folder');
@@ -140,7 +147,7 @@ export function updateSaveLocationUi() {
 
   pill.classList.remove('is-warning');
   if (!isCustom) {
-    pill.textContent = t('saveTargetDownloads');
+    pill.textContent = isDirectAnchorDownloadOnly() ? t('saveTargetMobileDownloads') : t('saveTargetDownloads');
     clearBtn.classList.add('hidden');
     return;
   }
@@ -189,9 +196,9 @@ export function updatePathPreview() {
     }
   });
 
-  const basePrefix =
-    state.options.saveTargetMode === 'custom-dir' && (state.customDirHandle?.name || state.options.customDirName)
-      ? state.customDirHandle?.name || state.options.customDirName
-      : 'Downloads';
-  previewEl.textContent = `${basePrefix}/${relPath}`;
+  const isCustomTarget =
+    state.options.saveTargetMode === 'custom-dir' && (state.customDirHandle?.name || state.options.customDirName);
+  const basePrefix = isCustomTarget ? state.customDirHandle?.name || state.options.customDirName : 'Downloads';
+  const effectivePath = !isCustomTarget && isDirectAnchorDownloadOnly() ? relPath.split('/').pop() || relPath : relPath;
+  previewEl.textContent = `${basePrefix}/${effectivePath}`;
 }

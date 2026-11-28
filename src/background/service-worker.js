@@ -80,11 +80,20 @@ chrome.action.onClicked.addListener(async (tab) => {
         workspaceUrl.searchParams.set('sourceTabId', String(tab.id));
       }
     }
-    await chrome.tabs.create({
+    const createOpts = {
       url: workspaceUrl.toString(),
-      index: typeof tab?.index === 'number' ? tab.index + 1 : undefined,
       active: true
-    });
+    };
+    if (typeof tab?.index === 'number') {
+      try {
+        await chrome.tabs.create({ ...createOpts, index: tab.index + 1 });
+      } catch {
+        // Firefox for Android and restricted tab strips may reject explicit tab index
+        await chrome.tabs.create(createOpts);
+      }
+    } else {
+      await chrome.tabs.create(createOpts);
+    }
   } catch (err) {
     console.error('WebPullBook: failed to open workspace tab', err);
   }

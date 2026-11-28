@@ -272,9 +272,15 @@ export function renderExportReport({ okCount, chapterErrors, imageWarnings }) {
     });
   }
   for (const w of imageWarnings) {
+    const tag =
+      w.kind === 'cover'
+        ? t('reportLightCoverTag')
+        : w.kind === 'short-chapter'
+          ? t('reportLightShortChapterTag', { num: w.chapterIndex })
+          : t('reportLightChapterTag', { num: w.chapterIndex });
     items.push({
       type: 'warn',
-      tag: w.kind === 'cover' ? t('reportLightCoverTag') : t('reportLightChapterTag', { num: w.chapterIndex }),
+      tag,
       label: w.chapterTitle || w.url,
       detail: w.message,
       logId: w.logId,

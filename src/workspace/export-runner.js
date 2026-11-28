@@ -87,6 +87,21 @@ async function enforceSafeThrottle(rateLimiter, networkFetchCount, signal) {
   });
 }
 
+function countChapterContentMetrics(nodes) {
+  let text = '';
+  let imageCount = 0;
+  for (const n of nodes || []) {
+    if (!n) continue;
+    text += ` ${n.textContent || ''}`;
+    if (n.nodeType === 1) {
+      if (n.tagName?.toLowerCase() === 'img') imageCount++;
+      if (n.querySelectorAll) imageCount += n.querySelectorAll('img').length;
+    }
+  }
+  const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+  return { wordCount, imageCount };
+}
+
 export async function handlePackEpub(arg = {}) {
   if (state.running) {
     return { filesGenerated: 0, totalOkChapters: 0, totalFailedChapters: 0, cancelled: false };
@@ -135,8 +150,15 @@ export async function handlePackEpub(arg = {}) {
   let fatalChapterError = null;
   const tabPool = new TabRenderPool();
 
+  const exporter = exporterRegistry.get(state.options.outputFormat);
+  const isPrintDelivery = exporter.deliveryMode === 'print';
+
   try {
-    const activeDirHandle = suppliedDirHandle !== undefined ? suppliedDirHandle : await ensureCustomDirWritable();
+    const activeDirHandle = isPrintDelivery
+      ? null
+      : suppliedDirHandle !== undefined
+        ? suppliedDirHandle
+        : await ensureCustomDirWritable();
     await saveOptions();
     await persistSessionSnapshot();
     if (state.activeParser?.id === 'scribblehub') {
@@ -201,7 +223,6 @@ export async function handlePackEpub(arg = {}) {
   const allPackagedChapters = [];
   const chapterErrors = [];
   const imageWarnings = [];
-  const exporter = exporterRegistry.get(state.options.outputFormat);
   const extUpper = exporter.extension.toUpperCase();
   const seriesKey = getCurrentSeriesKey();
 
@@ -406,6 +427,26 @@ export async function handlePackEpub(arg = {}) {
             });
             if (res.fatal) throw res.err;
           } else if (res.kind === 'ok') {
+            const { wordCount, imageCount } = countChapterContentMetrics(res.hydrated?.nodes || []);
+            if (wordCount < 50 && imageCount === 0) {
+              const shortMsg = t('shortChapterWarnMsg', { words: wordCount });
+              const logId = appendLog(
+                `[WARN] Capítulo muito curto (${wordCount} palavras): "${res.ch.displayTitle}" (${res.ch.url})`,
+                'warn'
+              );
+              const shortWarn = {
+                kind: 'short-chapter',
+                chapterId: res.ch.id,
+                chapterIndex: res.ch.index,
+                chapterTitle: res.ch.displayTitle,
+                chapterUrl: res.ch.url,
+                message: shortMsg,
+                logId
+              };
+              res.ch.warnings = res.ch.warnings || [];
+              res.ch.warnings.push(shortWarn);
+              imageWarnings.push(shortWarn);
+            }
             parsedChapters.push(res.hydrated);
             allPackagedChapters.push(res.ch);
             totalOkChapters++;
@@ -466,7 +507,9 @@ export async function handlePackEpub(arg = {}) {
         extension: exporter.extension
       });
 
-      const savedPath = await saveBookOutput(outBlob, outName, activeDirHandle);
+      const savedPath = await saveBookOutput(outBlob, outName, activeDirHandle, {
+        deliveryMode: exporter.deliveryMode || 'download'
+      });
       filesGenerated++;
       appendLog(`Arquivo salvo: ${savedPath} (${(outBlob.size / 1024).toFixed(1)} KB, ${parsedChapters.length} caps)`);
     }

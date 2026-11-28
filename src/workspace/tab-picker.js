@@ -371,6 +371,8 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode) {
     top: '12px',
     left: '50%',
     transform: 'translateX(-50%)',
+    maxWidth: 'calc(100vw - 24px)',
+    boxSizing: 'border-box',
     zIndex: '2147483647',
     background: '#111827',
     color: '#f9fafb',
@@ -378,12 +380,16 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode) {
     borderRadius: '10px',
     font: '600 13px/1.35 system-ui, sans-serif',
     display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
+    textAlign: 'center',
     gap: '10px',
     boxShadow: '0 8px 28px rgba(0,0,0,.35)'
   });
 
   const hudLabel = document.createElement('span');
+  hudLabel.style.overflowWrap = 'anywhere';
   hudLabel.textContent = hudHintText;
   const cancelBtn = document.createElement('button');
   cancelBtn.type = 'button';

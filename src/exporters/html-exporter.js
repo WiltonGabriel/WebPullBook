@@ -164,6 +164,21 @@ export class HtmlExporter extends BaseExporter {
     .toc-box { border: 1px solid #8884; padding: 1rem 1.25rem; border-radius: 10px; margin: 1.5rem 0 2.5rem; }
     .toc-box ol { max-height: 360px; overflow-y: auto; }
     .chapter-sep { margin: 3rem 0; border: none; border-top: 2px solid #8884; }
+    @page { margin: 18mm 16mm; }
+    @media print {
+      :root { color-scheme: light; }
+      body { max-width: none; margin: 0; padding: 0; color: #111; background: #fff; font-size: 11pt; }
+      header { break-after: page; page-break-after: always; }
+      .toc-box { border-color: #cbd5e1; break-after: page; page-break-after: always; }
+      .toc-box ol { max-height: none; overflow: visible; }
+      .chapter { break-before: page; page-break-before: always; }
+      .chapter-sep { display: none; }
+      h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+      img, figure, blockquote, pre, table { break-inside: avoid; page-break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      .end-page { break-before: page; page-break-before: always; }
+      a { color: inherit; text-decoration: none; }
+    }
     ${safeStylesheet}
   </style>
 </head>

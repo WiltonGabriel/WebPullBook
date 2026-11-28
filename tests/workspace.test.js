@@ -1,5 +1,6 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { installDomGlobals } from './helpers/dom-env.js';
 import { DEFAULT_OPTIONS, getCacheKey, state } from '../src/workspace/state.js';
 import {
@@ -10,7 +11,16 @@ import {
 } from '../src/workspace/options-storage.js';
 import { applyI18nToDom } from '../src/workspace/i18n.js';
 import { sanitizeDomainRules } from '../src/workspace/domain-rules-ui.js';
-import { writeBlobToDirectoryHandle } from '../src/workspace/download-storage.js';
+import {
+  downloadBlobToChrome,
+  saveBookOutput,
+  writeBlobToDirectoryHandle
+} from '../src/workspace/download-storage.js';
+import {
+  isDirectAnchorDownloadOnly,
+  updatePathPreview,
+  updateSaveLocationUi
+} from '../src/workspace/directory-handle.js';
 import {
   applyStaticIcons,
   createIcon,
@@ -55,9 +65,11 @@ test('sanitizeImportedOptions rejects invalid payloads, strips polluted keys, va
   assert.equal(clean.lineHeight, 2.4);
   assert.equal(clean.grayscaleImages, false);
 
+  assert.equal(sanitizeImportedOptions({ outputFormat: 'pdf' }).outputFormat, 'pdf');
+
   const fallbackEnum = sanitizeImportedOptions({
     saveTargetMode: 'invalid-target',
-    outputFormat: 'pdf',
+    outputFormat: 'docx',
     parserId: 'nonexistent-parser',
     readerPreset: 'nonexistent-preset'
   });
@@ -229,4 +241,152 @@ test('populateRegistries tags parser auto option with data-i18n so language swit
 
   applyI18nToDom('en');
   assert.equal(autoOpt.textContent, 'Automatic (DOM Scoring)');
+});
+
+test('manifest.json declares gecko_android strict_min_version 142.0 for Firefox for Android', () => {
+  const manifest = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.browser_specific_settings?.gecko?.strict_min_version, '128.0');
+  assert.equal(manifest.browser_specific_settings?.gecko_android?.strict_min_version, '142.0');
+});
+
+test('downloadBlobToChrome falls back to anchor download on mobile/Android when chrome.downloads is missing or unsupported', async () => {
+  const doc = globalThis.document;
+  const origCreateObjectURL = URL.createObjectURL;
+  const origRevokeObjectURL = URL.revokeObjectURL;
+  const AnchorProto = doc.defaultView.HTMLAnchorElement.prototype;
+  const origAnchorClick = AnchorProto.click;
+  const clicked = [];
+  URL.createObjectURL = () => 'blob:mock-epub';
+  URL.revokeObjectURL = () => {};
+  AnchorProto.click = function mockClick() {
+    clicked.push({
+      href: this.getAttribute('href'),
+      download: this.getAttribute('download'),
+      rel: this.getAttribute('rel')
+    });
+  };
+
+  try {
+    // 1. Missing chrome.downloads (Firefox for Android)
+    globalThis.chrome = {};
+    await downloadBlobToChrome(new Blob(['epub']), 'WebPullBook/My Novel/vol1.epub');
+    assert.equal(clicked.length, 1);
+    assert.deepEqual(clicked[0], { href: 'blob:mock-epub', download: 'vol1.epub', rel: 'noopener' });
+
+    // 2. chrome.downloads.download throws unsupported error -> falls back to <a download>
+    globalThis.chrome = {
+      downloads: {
+        download: async () => {
+          throw new Error('downloads.download is not supported on Android');
+        }
+      }
+    };
+    await downloadBlobToChrome(new Blob(['epub']), 'WebPullBook/My Novel/vol2.epub');
+    assert.equal(clicked.length, 2);
+    assert.equal(clicked[1].download, 'vol2.epub');
+
+    // 3. User cancellation still rethrows without triggering anchor fallback
+    globalThis.chrome = {
+      downloads: {
+        download: async () => {
+          throw new Error('Download canceled by user');
+        }
+      }
+    };
+    await assert.rejects(() => downloadBlobToChrome(new Blob(['epub']), 'vol3.epub'), /canceled/i);
+    assert.equal(clicked.length, 2);
+  } finally {
+    URL.createObjectURL = origCreateObjectURL;
+    URL.revokeObjectURL = origRevokeObjectURL;
+    AnchorProto.click = origAnchorClick;
+  }
+});
+
+test('saveBookOutput print delivery mounts hidden iframe, sets title, triggers print, and cleans up', async () => {
+  const doc = globalThis.document;
+  doc.title = 'WebPullBook';
+  const origCreateObjectURL = URL.createObjectURL;
+  const origRevokeObjectURL = URL.revokeObjectURL;
+  const origCreateElement = doc.createElement.bind(doc);
+  let printedTitle = '';
+  let printCalled = false;
+  let removedAfter = false;
+
+  URL.createObjectURL = () => 'blob:mock-print';
+  URL.revokeObjectURL = () => {};
+  doc.createElement = (tag, opts) => {
+    const el = origCreateElement(tag, opts);
+    if (String(tag).toLowerCase() === 'iframe') {
+      const mockDoc = doc.implementation.createHTMLDocument('print');
+      Object.defineProperty(el, 'contentDocument', { configurable: true, get: () => mockDoc });
+      Object.defineProperty(el, 'contentWindow', {
+        configurable: true,
+        get: () => ({
+          focus: () => {},
+          print: () => {
+            printCalled = true;
+            printedTitle = doc.title;
+          },
+          addEventListener: (ev, fn) => {
+            if (ev === 'afterprint') queueMicrotask(fn);
+          },
+          removeEventListener: () => {}
+        })
+      });
+      const origRemove = el.remove.bind(el);
+      el.remove = () => {
+        removedAfter = true;
+        origRemove();
+      };
+      queueMicrotask(() => el.dispatchEvent(new doc.defaultView.Event('load')));
+    }
+    return el;
+  };
+
+  try {
+    const out = await saveBookOutput(new Blob(['<html></html>'], { type: 'text/html' }), 'WebPullBook/My Book.pdf', null, {
+      deliveryMode: 'print'
+    });
+    assert.equal(out, 'PDF (My Book.pdf)');
+    assert.equal(printCalled, true);
+    assert.equal(printedTitle, 'My Book');
+    assert.equal(removedAfter, true);
+    assert.equal(doc.title, 'WebPullBook');
+  } finally {
+    doc.createElement = origCreateElement;
+    URL.createObjectURL = origCreateObjectURL;
+    URL.revokeObjectURL = origRevokeObjectURL;
+  }
+});
+
+test('directory-handle adapts save location and path preview on mobile anchor-only browsers', () => {
+  const doc = new DOMParser().parseFromString(
+    `<div id="save-folder-status"></div>
+     <button id="btn-use-downloads-folder"></button>
+     <button id="btn-pick-save-folder"></button>
+     <span id="path-preview-text"></span>
+     <select id="opt-folder-layout"><option value="root-title">Root</option></select>
+     <select id="output-format"><option value="epub">EPUB</option></select>
+     <input id="meta-title" value="My Story"/>
+     <input id="meta-author" value="Author"/>
+     <input id="meta-filename" value="My Story"/>
+     <input id="meta-language" value="en"/>
+     <input id="opt-root-folder" value="WebPullBook"/>
+     <input id="opt-folder-template" value="%Root%/%Title%"/>
+     <input id="opt-custom-filename" value="%Filename%"/>
+     <input id="opt-remove-illegal" type="checkbox" checked/>`,
+    'text/html'
+  );
+  globalThis.document = doc;
+  globalThis.chrome = { runtime: { id: 'webpullbook-android' } };
+  state.options.uiLang = 'en';
+  state.options.saveTargetMode = 'downloads';
+
+  assert.equal(isDirectAnchorDownloadOnly(), true);
+  updateSaveLocationUi();
+  updatePathPreview();
+
+  assert.equal(doc.getElementById('save-folder-status').textContent, 'Device Downloads (saved directly without subfolders on mobile)');
+  assert.equal(doc.getElementById('btn-pick-save-folder').classList.contains('hidden'), true);
+  assert.equal(doc.getElementById('path-preview-text').textContent, 'Downloads/My Story.epub');
 });

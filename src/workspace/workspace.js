@@ -619,6 +619,17 @@ function wireEvents() {
       }
     });
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key !== 'Enter') return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.target?.closest?.('textarea, [contenteditable="true"]')) return;
+    if (state.running || state.batchRunning) return;
+    const packBtn = $('btn-pack-epub');
+    if (!packBtn || packBtn.disabled) return;
+    e.preventDefault();
+    handlePackEpub();
+  });
 }
 
 async function init() {

@@ -68,7 +68,7 @@ export function sanitizeImportedOptions(raw) {
     uiLang: new Set(['pt', 'en']),
     theme: new Set(['system', 'light', 'dark', 'sepia', 'midnight']),
     libraryViewMode: new Set(['unified', 'by-site']),
-    outputFormat: new Set(['epub', 'html', 'md', 'txt']),
+    outputFormat: new Set(['epub', 'pdf', 'html', 'md', 'txt']),
     saveTargetMode: new Set(['downloads', 'custom-dir']),
     folderLayout: new Set([
       'root-title',
