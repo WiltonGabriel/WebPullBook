@@ -4,6 +4,18 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [1.8.0] - 2026-11-28 (Beta)
+
+### Formatos de Saída, UX do Workspace & Qualidade
+- **Exportação para PDF (`src/exporters/pdf-exporter.js`, `src/exporters/html-exporter.js`, `src/workspace/download-storage.js`):** adicionada a opção dedicada **PDF (Imprimir / Salvar PDF)** (`outputFormat: "pdf"`) e regras `@page` + `@media print` diagramadas como livro (esquema claro na impressão, quebras de página entre capa, sumário, capítulos e página final, além de `break-inside: avoid` em imagens, tabelas, citações e código), abrindo o diálogo nativo Salvar como PDF via iframe oculto com o título do livro pré-preenchido.
+- **Aviso de Capítulos Curtos (`src/workspace/export-runner.js`, `src/workspace/logger.js`):** exibe aviso leve nos logs, na tabela e no relatório pós-exportação quando um capítulo extraído tem menos de 50 palavras e nenhuma imagem, ajudando a detectar páginas bloqueadas ou incompletas antes de enviar ao leitor.
+- **Atalho de Teclado (`src/workspace/workspace.js`):** adicionado `Ctrl+Enter` / `Cmd+Enter` no workspace para iniciar o empacotamento quando houver capítulos selecionados e nenhum modal/área de texto estiver ativo.
+
+### Firefox para Android (142+), Empacotamento Duplo & Prontidão nas Lojas
+- **Compatibilidade com Firefox para Android (`manifest.json`, `src/background/service-worker.js`, `src/workspace/`):** adicionado `browser_specific_settings.gecko_android` (`strict_min_version: "142.0"`), fallback automático para `<a download>` quando `chrome.downloads` está ausente ou indisponível no celular, fallback em `tabs.create` sem `index`, prévia de destino simplificada no mobile e ajustes responsivos para toque (`dialog` com `100dvh`, alvos de 40px, checkboxes maiores e HUD do seletor visual adaptável).
+- **Empacotamento Duplo Chrome e Firefox (`scripts/package-extension.mjs`, `.github/workflows/`):** criados os scripts `npm run package:chrome`, `npm run package:firefox` e `npm run package:all` gerando pacotes limpos `WebPullBook-v<versão>-chrome.zip` (sem `background.scripts`, `browser_specific_settings` e `README*.md`) e `WebPullBook-v<versão>-firefox.zip` (sem `background.service_worker`) no CI e nas Releases do GitHub.
+- **Ficha da Chrome Web Store, Promo Tile & Privacidade (`CHROMEWEBSTORE.md`, `website/`):** gerado o Small Promo Tile `440×280` em PNG 24-bit RGB sem canal alpha (`website/assets/images/cws-promo-small-440x280.png`) e alinhados `CHROMEWEBSTORE.md` e as páginas bilíngues de Privacidade e Instalação (`website/privacy.html`, `website/pt/privacy.html`, `website/installation.html`, `website/pt/installation.html`) às diretrizes de revisão das lojas.
+
 ## [1.7.2] - 2026-11-24 (Beta)
 
 ### Interface, Parsers & Empacotamento Enxuto

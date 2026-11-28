@@ -1,7 +1,7 @@
 # Chrome Web Store & Mozilla Add-ons Listing Readiness — WebPullBook
 
 > Last Updated: 2026-11-28
-> Current Release Status: **Beta (`v1.7.2-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission prepared (upcoming `1.8.0-beta` remains Beta).
+> Current Release Status: **Beta (`v1.8.0-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission prepared.
 
 ## Store Listing
 
@@ -12,7 +12,7 @@ WebPullBook
 Extract serialized web fiction and multi-chapter pages into clean, volume-organized EPUB ebooks directly in your browser.
 
 **Detailed Description** [REQUIRED]
-WebPullBook converts web novels, author-published serialized fiction, documentation, articles, blogs, and open browser tabs into volume-organized EPUB 2, EPUB 3, single-file HTML, Markdown, and plain text (TXT) files for offline reading.
+WebPullBook converts web novels, author-published serialized fiction, documentation, articles, blogs, and open browser tabs into volume-organized EPUB 2, EPUB 3, print-ready PDF, single-file HTML, Markdown, and plain text (TXT) files for offline reading.
 
 FEATURES
 • Chapter & Volume Extraction — Open a table of contents or chapter page and load detected chapters grouped by volume.
@@ -27,7 +27,7 @@ FEATURES
 HOW TO USE
 1. Navigate to a story's table of contents, an article series, or open the tabs you want to save.
 2. Click the WebPullBook toolbar icon to open the workspace tab.
-3. Choose a Reader Profile and output format (EPUB, HTML, Markdown, or TXT).
+3. Choose a Reader Profile and output format (EPUB, PDF, HTML, Markdown, or TXT).
 4. Select all volumes or choose specific chapters using Ctrl+Click and Shift+Click.
 5. Click Pack EPUB to save the file to your Downloads folder.
 
@@ -188,7 +188,7 @@ Extraia web novels, ficções seriadas e páginas com múltiplos capítulos em e
 Extraia web novels, ficções seriadas, artigos e abas abertas do navegador em ebooks EPUB 2/3, HTML único, Markdown e TXT offline.
 
 **Descrição Detalhada** [OBRIGATÓRIO]
-O WebPullBook converte web novels, ficções seriadas publicadas por autores, artigos, documentações, blogs e abas abertas do navegador em arquivos EPUB 2, EPUB 3, HTML único, Markdown e texto puro (TXT) organizados por volume para leitura offline.
+O WebPullBook converte web novels, ficções seriadas publicadas por autores, artigos, documentações, blogs e abas abertas do navegador em arquivos EPUB 2, EPUB 3, PDF pronto para impressão, HTML único, Markdown e texto puro (TXT) organizados por volume para leitura offline.
 
 FUNCIONALIDADES
 • Extração por Capítulos e Volumes — Abra a página de sumário ou um capítulo da obra e carregue automaticamente os capítulos agrupados por volume.
@@ -203,7 +203,7 @@ FUNCIONALIDADES
 COMO USAR
 1. Acesse a página de índice ou um capítulo da obra desejada, ou deixe abertos os artigos que quer reunir.
 2. Clique no ícone do WebPullBook na barra do navegador para abrir a aba de trabalho.
-3. Escolha o Perfil de Leitor e o formato de saída (EPUB, HTML, Markdown ou TXT).
+3. Escolha o Perfil de Leitor e o formato de saída (EPUB, PDF, HTML, Markdown ou TXT).
 4. Selecione todos os volumes ou capítulos específicos com Ctrl+Clique e Shift+Clique.
 5. Clique em Empacotar EPUB para salvar o arquivo na pasta Downloads.
 
@@ -227,6 +227,7 @@ Encontrou algum problema ou deseja sugerir melhoria? Abra uma issue em https://g
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| `1.8.0` (`1.8.0-beta`) | 2026-11-28 | Print-to-PDF export with book pagination styles, short-chapter report warnings, `Ctrl/Cmd+Enter` pack shortcut, Firefox for Android (142+) support, dual Chrome/Firefox ZIP packaging, `440×280` CWS promo tile, and reviewer-hardened privacy/store docs. | Released (GitHub Release Beta & Store Submission) |
 | `1.7.2` (`1.7.2-beta`) | 2026-11-24 | Minimalist SVG icons across the workspace, Madara synopsis cleanup, EPUB 2/3 & footnote fixes, lean release archive, automated CI quality/E2E checks, and restructured 14-page bilingual website with refreshed 1280×800 screenshots. | Released (GitHub Release Beta & Firefox Add-ons) |
 | `1.7.1` (`1.7.1-beta`) | 2026-11-23 | Security, concurrency, XHTML/EPUB 2/3 & ZIP32 integrity hardening, ref-counted image Referer fallback, offline HTML image embedding, Madara AJAX chapter lists, localized book labels, and automated website sync. | Released (GitHub Release Beta) |
 | `1.7.0` (`1.7.0-beta`) | 2026-11-23 | Firefox MV3 localization (`_locales/`), optional Firefox website-access banner, image Referer fallback, inline Test Selectors diagnostic, parser/helper deduplication, Chromium E2E coverage, automated website sync, and GNU AGPLv3 (`AGPL-3.0-or-later`) migration. | Released (GitHub Release Beta) |

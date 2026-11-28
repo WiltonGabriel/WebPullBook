@@ -5,12 +5,12 @@
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4338ca?style=flat-square)](manifest.json)
 [![Chrome & Firefox](https://img.shields.io/badge/Navegadores-Chrome%20%7C%20Edge%20%7C%20Firefox%20128%2B-2563eb?style=flat-square)](#-primeiros-passos)
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-Dispon%C3%ADvel-FF7139?style=flat-square)](https://addons.mozilla.org/firefox/addon/webpullbook/)
-[![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.7.2--beta-0ea5e9?style=flat-square)](https://github.com/WiltonGabriel/WebPullBook/releases)
+[![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.8.0--beta-0ea5e9?style=flat-square)](https://github.com/WiltonGabriel/WebPullBook/releases)
 [![Dependências](https://img.shields.io/badge/Depend%C3%AAncias-Zero-16a34a?style=flat-square)](src/core/zip.js)
 [![Licença: AGPLv3](https://img.shields.io/badge/Licen%C3%A7a-AGPLv3-f59e0b?style=flat-square)](LICENSE)
 [![CI Validation](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml/badge.svg)](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml)
 
-**WebPullBook** é uma extensão de navegador open source (Chrome, Edge, Brave e Firefox 128+) sem dependências de runtime para **converter páginas web em EPUB** (**Web-to-EPUB**): extrai webnovels, light novels, ficções seriadas, fanfics, blogs, documentações e abas abertas para arquivos **EPUB 2 / EPUB 3** (além de **HTML**, **Markdown** e **TXT**) organizados por volume para leitura offline no **Kindle**, **Kobo**, **Calibre** e celulares.
+**WebPullBook** é uma extensão de navegador open source (Chrome, Edge, Brave e Firefox 128+) sem dependências de runtime para **converter páginas web em EPUB** (**Web-to-EPUB**): extrai webnovels, light novels, ficções seriadas, fanfics, blogs, documentações e abas abertas para arquivos **EPUB 2 / EPUB 3** (além de **PDF**, **HTML**, **Markdown** e **TXT**) organizados por volume para leitura offline no **Kindle**, **Kobo**, **Calibre** e celulares.
 
 Firefox Add-ons (AMO): https://addons.mozilla.org/firefox/addon/webpullbook/  
 Site oficial: https://wiltongabriel.github.io/WebPullBook/pt/  
@@ -67,7 +67,7 @@ A tabela de compatibilidade em quatro níveis (**Verificados e Testados**, **Adi
 
 ## Primeiros Passos
 
-> **Status de Lançamento (`v1.7.2-beta`):** O WebPullBook já está publicado oficialmente no [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) para Firefox 128+. A publicação na Chrome Web Store está nos próximos passos; até lá, quem usa Chrome, Edge ou Brave pode instalar o pacote oficial disponível em [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
+> **Status de Lançamento (`v1.8.0-beta`):** O WebPullBook já está publicado oficialmente no [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) para Firefox 128+ (com suporte ao Firefox para Android 142+ no `manifest.json`). A submissão para a Chrome Web Store está pronta; enquanto isso, quem usa Chrome, Edge ou Brave pode instalar o pacote oficial para Chrome disponível em [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
 
 ### Instalação (Mozilla Firefox)
 
@@ -91,7 +91,7 @@ Não é necessário compilar código nem instalar pacotes.
 
 1. Abra no navegador a página de índice de capítulos (ou qualquer capítulo) da obra desejada.
 2. Clique no ícone do **WebPullBook** na barra do navegador para abrir a aba de trabalho — metadados, volumes e capítulos são lidos a partir da aba ativa.
-3. Escolha **1 Arquivo por Volume** ou **Arquivo Único**, selecione o **Perfil de Leitor** e o formato de saída (**EPUB**, **HTML**, **MD** ou **TXT**) e ajuste a seleção de capítulos se necessário.
+3. Escolha **1 Arquivo por Volume** ou **Arquivo Único**, selecione o **Perfil de Leitor** e o formato de saída (**EPUB**, **PDF**, **HTML**, **MD** ou **TXT**) e ajuste a seleção de capítulos se necessário.
 4. Clique em **Empacotar EPUB**. Por padrão, os arquivos são salvos em `Downloads/WebPullBook/<Título>/` — ou em qualquer pasta do PC e estrutura de subpastas configurada em **Opções Avançadas → Arquivos & Padrão EPUB**.
 5. Para acompanhar capítulos futuros, clique em **Salvar na Biblioteca**.
 
@@ -109,7 +109,7 @@ Seletor CSS de elementos a excluir:  .ads, .translator-note
 ### Formatos de Saída
 
 - **EPUB 2 / EPUB 3 (`.epub`):** Empacotamento OCF padrão (`META-INF/container.xml`, `content.opf`, `toc.ncx`, `nav.xhtml` e capítulos em XHTML estrito) com capa e metadados de série/volume para leitores digitais, aplicativos mobile e computadores.
-- **HTML Único (`.html`), Markdown (`.md`) e Texto Puro (`.txt`):** Formatos para leitura direta no navegador, aplicativos de notas ou arquivamento em texto simples.
+- **PDF para Impressão (`.pdf`), HTML Único (`.html`), Markdown (`.md`) e Texto Puro (`.txt`):** Formatos para salvar PDF paginado pelo diálogo nativo do navegador, leitura direta no navegador, aplicativos de notas ou arquivamento em texto simples.
 
 ---
 

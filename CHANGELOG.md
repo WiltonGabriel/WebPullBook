@@ -4,6 +4,18 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [1.8.0] - 2026-11-28 (Beta)
+
+### Output Formats, Workspace UX & Quality Guards
+- **Print-to-PDF Export (`src/exporters/pdf-exporter.js`, `src/exporters/html-exporter.js`, `src/workspace/download-storage.js`):** Added dedicated **PDF (Imprimir / Salvar PDF)** output format (`outputFormat: "pdf"`) and book-grade `@page` + `@media print` typography (light print color scheme, clean page breaks across cover, TOC, chapters, and closing page, plus `break-inside: avoid` for images, tables, quotes, and code blocks), triggering the browser's native Save-as-PDF print dialog via a hidden iframe with the book title pre-filled.
+- **Short-Chapter Warnings (`src/workspace/export-runner.js`, `src/workspace/logger.js`):** Emits a light warning in logs, chapter status badges, and the post-export report whenever an extracted chapter has fewer than 50 words and zero images, helping spot incomplete or blocked pages before transferring to an e-reader.
+- **Keyboard Shortcut (`src/workspace/workspace.js`):** Added `Ctrl+Enter` / `Cmd+Enter` in the workspace to start packing when chapters are selected and no modal or text area is active.
+
+### Firefox for Android (142+), Dual Store Packaging & Reviewer Readiness
+- **Firefox for Android Compatibility (`manifest.json`, `src/background/service-worker.js`, `src/workspace/`):** Declared `browser_specific_settings.gecko_android` (`strict_min_version: "142.0"`), added automatic `<a download>` fallback when `chrome.downloads` is unavailable or unsupported on mobile, omitted unsupported `tabs.create({ index })` cleanly, adapted destination/path previews for flat mobile downloads, and added responsive mobile/touch CSS rules (`100dvh` dialogs, 40px touch targets, coarse-pointer checkboxes, and wrapping visual selector HUD).
+- **Dual Chrome & Firefox Packaging (`scripts/package-extension.mjs`, `.github/workflows/`):** Added target-specific packaging (`npm run package:chrome`, `npm run package:firefox`, `npm run package:all`) generating clean `WebPullBook-v<version>-chrome.zip` (stripping `background.scripts`, `browser_specific_settings`, and `README*.md`) and `WebPullBook-v<version>-firefox.zip` (stripping `background.service_worker`) from the same codebase across CI and GitHub Releases.
+- **Store Listing, Promo Tile & Privacy Alignment (`CHROMEWEBSTORE.md`, `website/`):** Created the 24-bit RGB `440×280` Chrome Web Store Small Promo Tile (`website/assets/images/cws-promo-small-440x280.png`) and aligned `CHROMEWEBSTORE.md` and bilingual Privacy/Installation pages (`website/privacy.html`, `website/pt/privacy.html`, `website/installation.html`, `website/pt/installation.html`) with store reviewer guidelines.
+
 ## [1.7.2] - 2026-11-24 (Beta)
 
 ### Workspace UI, Parsers & Packaging
