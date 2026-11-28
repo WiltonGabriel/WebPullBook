@@ -4,6 +4,16 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [1.8.1] - 2026-11-28 (Beta)
+
+### Interface do Workspace, Localização & Higienização
+- **Ícones Padronizados nas Abas (`src/workspace/icons.js`, `src/workspace/workspace.html`):** adicionados ícones SVG minimalistas (`book-open`, `library`, `terminal`) ao lado de `sliders` nas quatro abas principais do workspace.
+- **Tradução Dinâmica de Formatos (`src/workspace/options-storage.js`, `src/workspace/locales/`):** adicionados atributos `data-i18n` às opções de `#output-format` para traduzir ao vivo **PDF**, **HTML Único** e **Texto Puro** entre Português e Inglês.
+- **Limpeza de Permalinks em Documentações (`src/core/base-parser.js`, `src/core/sanitizer.js`):** removidos links âncora de cabeçalho do tipo Sphinx/MkDocs (`.headerlink`, `.anchorjs-link`, `¶` e `#` em títulos) sem afetar notas de rodapé nem o símbolo `¶` no texto corrido.
+
+### Site Oficial & Distribuição
+- **Seção de Download Reorganizada (`website/`):** atualizadas as páginas bilíngues de Início e Instalação com cartões lado a lado para **Mozilla Firefox (Desktop 128+ e Android 142+)** e **Chrome e Navegadores Chromium**, barra dedicada para **Download Manual** no GitHub Releases (com os pacotes ZIP de Chrome e Firefox + SHA-256) e acesso rápido às instruções pelo código-fonte.
+
 ## [1.8.0] - 2026-11-28 (Beta)
 
 ### Formatos de Saída, UX do Workspace & Qualidade
