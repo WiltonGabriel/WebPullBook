@@ -80,7 +80,7 @@ Compatível com **Firefox 128+** (Manifest V3):
 
 Não é necessário compilar código nem instalar pacotes.
 
-1. Baixe o pacote `WebPullBook-v*.zip` mais recente na página de [Releases](https://github.com/WiltonGabriel/WebPullBook/releases) e extraia para uma pasta permanente no computador.
+1. Baixe o pacote `WebPullBook-v*-chrome.zip` mais recente (pacote limpo Manifest V3 para Chrome) na página de [Releases](https://github.com/WiltonGabriel/WebPullBook/releases) e extraia para uma pasta permanente no computador.
 2. Abra `chrome://extensions/` no Google Chrome (ou `edge://extensions/` / `brave://extensions/`).
 3. Ative o **Modo do desenvolvedor** no canto superior direito.
 4. Clique em **Carregar sem compactação** (*Load unpacked*) e selecione a pasta extraída contendo o [manifest.json](manifest.json).

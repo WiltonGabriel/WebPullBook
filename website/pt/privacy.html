@@ -245,12 +245,12 @@
               <tr>
                 <td><code>tabs</code></td>
                 <td><code>permissions</code></td>
-                <td>Lê a URL da aba ativa ao abrir a extensão pelo ícone da barra, lista abas abertas na função <strong>Juntar Abas</strong> e gerencia a aba auxiliar única reutilizável (<code>TabRenderPool</code>) no Modo SPA/JavaScript.</td>
+                <td>Lê a URL da aba de origem ao abrir a aba dedicada <code>workspace.html</code> pelo ícone da barra (tornando <code>activeTab</code> insuficiente para extrações com múltiplos capítulos e checagens da Biblioteca), lista abas abertas em <strong>Juntar Abas</strong> e gerencia a aba auxiliar única reutilizável (<code>TabRenderPool</code>) no Modo SPA/JavaScript.</td>
               </tr>
               <tr>
                 <td><code>scripting</code></td>
                 <td><code>permissions</code></td>
-                <td>Captura o DOM vivo já renderizado na aba de origem, extrai o HTML hidratado no Modo SPA e exibe o seletor visual interativo <strong>Apontar</strong> quando acionado pelo usuário.</td>
+                <td>O WebPullBook não declara nenhum <code>content_scripts</code> automático: <code>chrome.scripting</code> só roda por ação explícita do usuário para capturar o DOM vivo da aba de origem (leitura estritamente somente-leitura de <code>document.documentElement.outerHTML</code> filtrada pelo <code>HtmlSanitizer</code>), extrair HTML hidratado no Modo SPA e exibir o seletor visual <strong>Apontar</strong> sob demanda.</td>
               </tr>
               <tr>
                 <td><code>storage</code></td>
@@ -276,7 +276,7 @@
           </table>
         </div>
 
-        <p style="margin-block-start: 1rem;">Para o Mozilla Firefox Add-ons (AMO), o arquivo <code>manifest.json</code> declara explicitamente <code>data_collection_permissions: { "required": ["none"] }</code> em <code>browser_specific_settings.gecko</code>, refletindo que o WebPullBook não coleta nem transmite dados de usuário.</p>
+        <p style="margin-block-start: 1rem;">Para o Mozilla Firefox Add-ons (AMO), o arquivo <code>manifest.json</code> declara <code>browser_specific_settings.gecko</code> (Desktop <code>128+</code>), <code>browser_specific_settings.gecko_android</code> (Android <code>142+</code>) e <code>data_collection_permissions: { "required": ["none"] }</code>, refletindo que o WebPullBook não coleta nem transmite dados de usuário.</p>
       </div>
     </section>
 
@@ -290,7 +290,7 @@
         <div class="grid-3">
           <article class="card">
             <h3>Controles Técnicos de Segurança</h3>
-            <p>Aplica CSP estrita <code>script-src 'self'</code> (sem <code>eval</code> nem handlers inline), valida URLs via <code>assertSafeHttpUrl()</code>, sanitiza o HTML com whitelist estrita (<code>HtmlSanitizer</code>), verifica <em>magic bytes</em> reais de imagens e bloqueia path traversal ao gravar ZIP ou arquivos.</p>
+            <p>Aplica CSP estrita <code>script-src 'self'</code> (sem <code>eval</code> nem handlers inline), valida URLs via <code>assertSafeHttpUrl()</code>, sanitiza o HTML com whitelist estrita (<code>HtmlSanitizer</code>), verifica <em>magic bytes</em> reais de imagens, bloqueia path traversal ao gravar ZIP ou arquivos e nunca contorna DRM, paywalls ou desafios anti-robô/CAPTCHA.</p>
           </article>
 
           <article class="card">

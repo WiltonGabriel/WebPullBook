@@ -82,9 +82,10 @@ jobs:
           REQUIRE_EPUBCHECK: "1"
         run: FIREFOX_BIN="$(command -v firefox)" npm run test:e2e:firefox
 
-      - name: Dry-run extension ZIP package & Mozilla addons-linter
+      - name: Dry-run Chrome & Firefox ZIP packages & Mozilla addons-linter
         run: |
-          zip -9 -r WebPullBook-preview.zip manifest.json _locales icons src LICENSE README.md README.pt.md
-          unzip -t WebPullBook-preview.zip
-          npx --no-install addons-linter WebPullBook-preview.zip
-          rm -f WebPullBook-preview.zip
+          node scripts/package-extension.mjs --target=all --out-dir=/tmp/wpb-ci-pkg
+          unzip -t /tmp/wpb-ci-pkg/WebPullBook-v*-chrome.zip
+          unzip -t /tmp/wpb-ci-pkg/WebPullBook-v*-firefox.zip
+          npx --no-install addons-linter /tmp/wpb-ci-pkg/WebPullBook-v*-firefox.zip
+          rm -rf /tmp/wpb-ci-pkg

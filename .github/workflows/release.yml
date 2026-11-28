@@ -94,12 +94,14 @@ jobs:
             echo "HAS_CHANGELOG_NOTES=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Build & verify extension archive
+      - name: Build & verify Chrome and Firefox extension archives
         run: |
-          zip -9 -r "WebPullBook-v${VERSION}.zip" manifest.json _locales icons src LICENSE README.md README.pt.md
-          unzip -t "WebPullBook-v${VERSION}.zip"
-          npx --no-install addons-linter "WebPullBook-v${VERSION}.zip"
-          sha256sum "WebPullBook-v${VERSION}.zip" > "WebPullBook-v${VERSION}.zip.sha256"
+          node scripts/package-extension.mjs --target=all --out-dir=. --version="${VERSION}"
+          unzip -t "WebPullBook-v${VERSION}-chrome.zip"
+          unzip -t "WebPullBook-v${VERSION}-firefox.zip"
+          npx --no-install addons-linter "WebPullBook-v${VERSION}-firefox.zip"
+          sha256sum "WebPullBook-v${VERSION}-chrome.zip" > "WebPullBook-v${VERSION}-chrome.zip.sha256"
+          sha256sum "WebPullBook-v${VERSION}-firefox.zip" > "WebPullBook-v${VERSION}-firefox.zip.sha256"
 
       - name: Create or update GitHub Release
         env:
@@ -112,8 +114,10 @@ jobs:
 
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" \
-              "WebPullBook-v${VERSION}.zip" \
-              "WebPullBook-v${VERSION}.zip.sha256" \
+              "WebPullBook-v${VERSION}-chrome.zip" \
+              "WebPullBook-v${VERSION}-chrome.zip.sha256" \
+              "WebPullBook-v${VERSION}-firefox.zip" \
+              "WebPullBook-v${VERSION}-firefox.zip.sha256" \
               --clobber
             if [ "$HAS_CHANGELOG_NOTES" = "true" ]; then
               gh release edit "${GITHUB_REF_NAME}" \
@@ -128,15 +132,19 @@ jobs:
           else
             if [ "$HAS_CHANGELOG_NOTES" = "true" ]; then
               gh release create "${GITHUB_REF_NAME}" \
-                "WebPullBook-v${VERSION}.zip" \
-                "WebPullBook-v${VERSION}.zip.sha256" \
+                "WebPullBook-v${VERSION}-chrome.zip" \
+                "WebPullBook-v${VERSION}-chrome.zip.sha256" \
+                "WebPullBook-v${VERSION}-firefox.zip" \
+                "WebPullBook-v${VERSION}-firefox.zip.sha256" \
                 --title "${RELEASE_TITLE}" \
                 --notes-file /tmp/release-notes.md \
                 $PRERELEASE_FLAG
             else
               gh release create "${GITHUB_REF_NAME}" \
-                "WebPullBook-v${VERSION}.zip" \
-                "WebPullBook-v${VERSION}.zip.sha256" \
+                "WebPullBook-v${VERSION}-chrome.zip" \
+                "WebPullBook-v${VERSION}-chrome.zip.sha256" \
+                "WebPullBook-v${VERSION}-firefox.zip" \
+                "WebPullBook-v${VERSION}-firefox.zip.sha256" \
                 --title "${RELEASE_TITLE}" \
                 --generate-notes \
                 $PRERELEASE_FLAG

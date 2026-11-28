@@ -44,6 +44,12 @@ try {
   if (!manifest.browser_specific_settings?.gecko?.id) {
     fail('manifest.json: browser_specific_settings.gecko.id is required for Firefox compatibility');
   }
+  const geckoAndroid = manifest.browser_specific_settings?.gecko_android;
+  if (geckoAndroid !== undefined) {
+    if (typeof geckoAndroid.strict_min_version !== 'string' || !geckoAndroid.strict_min_version.trim()) {
+      fail('manifest.json: browser_specific_settings.gecko_android.strict_min_version must be a non-empty string');
+    }
+  }
 
   // Validate WebExtension _locales & default_locale
   let resolvedDisplayName = manifest.name;

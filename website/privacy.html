@@ -245,12 +245,12 @@
               <tr>
                 <td><code>tabs</code></td>
                 <td><code>permissions</code></td>
-                <td>Reads the active tab's URL when opening the workspace from the toolbar icon, lists open browser tabs in the <strong>Merge Tabs</strong> modal, and manages the single reusable background tab (<code>TabRenderPool</code>) when rendering JavaScript/SPA pages.</td>
+                <td>Reads the originating tab's URL when opening the dedicated <code>workspace.html</code> tab from the toolbar icon (making <code>activeTab</code> alone insufficient for multi-chapter extraction and Library updates), lists open browser tabs in <strong>Merge Tabs</strong>, and manages the single reusable background tab (<code>TabRenderPool</code>) when rendering JavaScript/SPA pages.</td>
               </tr>
               <tr>
                 <td><code>scripting</code></td>
                 <td><code>permissions</code></td>
-                <td>Captures the already-rendered live DOM from the originating tab, extracts hydrated HTML in SPA/JavaScript Tab Mode, and runs the interactive <strong>Pick</strong> CSS selector overlay when triggered by the user.</td>
+                <td>WebPullBook declares zero automatic <code>content_scripts</code>: <code>chrome.scripting</code> runs strictly on explicit user actions to capture the already-rendered live DOM from the originating tab (strictly read-only <code>document.documentElement.outerHTML</code> reads filtered through <code>HtmlSanitizer</code>), extract hydrated HTML in SPA/JavaScript Tab Mode, and run the interactive <strong>Pick</strong> CSS selector overlay on demand.</td>
               </tr>
               <tr>
                 <td><code>storage</code></td>
@@ -276,7 +276,7 @@
           </table>
         </div>
 
-        <p style="margin-block-start: 1rem;">For Mozilla Firefox Add-ons (AMO), <code>manifest.json</code> explicitly declares <code>data_collection_permissions: { "required": ["none"] }</code> under <code>browser_specific_settings.gecko</code>, reflecting that WebPullBook collects or transmits zero user data.</p>
+        <p style="margin-block-start: 1rem;">For Mozilla Firefox Add-ons (AMO), <code>manifest.json</code> declares <code>browser_specific_settings.gecko</code> (Desktop <code>128+</code>), <code>browser_specific_settings.gecko_android</code> (Android <code>142+</code>), and <code>data_collection_permissions: { "required": ["none"] }</code>, reflecting that WebPullBook collects or transmits zero user data.</p>
       </div>
     </section>
 
@@ -290,7 +290,7 @@
         <div class="grid-3">
           <article class="card">
             <h3>Technical Security Controls</h3>
-            <p>Enforces <code>script-src 'self'</code> CSP (no <code>eval</code> or inline script/event handlers), validates URLs via <code>assertSafeHttpUrl()</code>, sanitizes downloaded HTML through whitelist rules (<code>HtmlSanitizer</code>), checks real image magic bytes, and guards ZIP/FileSystem outputs against path traversal.</p>
+            <p>Enforces <code>script-src 'self'</code> CSP (no <code>eval</code> or inline script/event handlers), validates URLs via <code>assertSafeHttpUrl()</code>, sanitizes downloaded HTML through whitelist rules (<code>HtmlSanitizer</code>), checks real image magic bytes, guards ZIP/FileSystem outputs against path traversal, and never circumvents DRM, paywalls, or anti-bot/CAPTCHA challenges.</p>
           </article>
 
           <article class="card">

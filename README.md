@@ -80,7 +80,7 @@ Compatible with **Firefox 128+** (Manifest V3):
 
 No build step or package manager is required.
 
-1. Download the latest `WebPullBook-v*.zip` package from [Releases](https://github.com/WiltonGabriel/WebPullBook/releases) and extract it to a permanent folder.
+1. Download the latest `WebPullBook-v*-chrome.zip` package (clean Chrome Manifest V3 build) from [Releases](https://github.com/WiltonGabriel/WebPullBook/releases) and extract it to a permanent folder.
 2. Open `chrome://extensions/` in Google Chrome (or `edge://extensions/` / `brave://extensions/`).
 3. Enable **Developer mode** in the top-right corner.
 4. Click **Load unpacked** and select the extracted folder containing [manifest.json](manifest.json).

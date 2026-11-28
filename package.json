@@ -37,8 +37,11 @@
   "scripts": {
     "lint": "node scripts/check.mjs",
     "lint:biome": "biome lint src scripts tests website/assets/js",
-    "lint:amo": "node -e \"import('node:child_process').then(async({execFileSync})=>{const os=await import('node:os'),path=await import('node:path'),fs=await import('node:fs');const z=path.join(os.tmpdir(),'webpullbook-amo-'+process.pid+'.zip');try{execFileSync('zip',['-9','-r',z,'manifest.json','_locales','icons','src','LICENSE','README.md','README.pt.md'],{stdio:'inherit'});execFileSync('addons-linter',[z],{stdio:'inherit'});}finally{fs.rmSync(z,{force:true});}});\"",
+    "lint:amo": "node -e \"import('./scripts/package-extension.mjs').then(async({packageExtension})=>{const{execFileSync}=await import('node:child_process'),os=await import('node:os'),path=await import('node:path'),fs=await import('node:fs');const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'webpullbook-amo-'));try{const res=packageExtension({target:'firefox',outDir:tmp});execFileSync('addons-linter',[res.zipPath],{stdio:'inherit'});}finally{fs.rmSync(tmp,{recursive:true,force:true});}});\"",
     "lint:fix": "node scripts/check.mjs --fix",
+    "package:chrome": "node scripts/package-extension.mjs --target=chrome --out-dir=dist",
+    "package:firefox": "node scripts/package-extension.mjs --target=firefox --out-dir=dist",
+    "package:all": "node scripts/package-extension.mjs --target=all --out-dir=dist",
     "sync:website": "node scripts/sync-website.mjs",
     "test": "node --test tests/*.test.js",
     "test:epubcheck": "node --test tests/epub-validation.test.js",
