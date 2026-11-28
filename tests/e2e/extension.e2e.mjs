@@ -370,7 +370,7 @@ async function runE2E() {
     await page.waitForSelector('#export-report:not(.hidden)', { timeout: 10000 });
     const reportText = await page.textContent('#export-report');
     assert.match(reportText, /Não é grave/i);
-    assert.match(reportText, /Avisos leves \(imagens\/capa\): 1/);
+    assert.match(reportText, /Avisos leves: 1/);
 
     const warnBadge = await page.textContent('#log-warn-badge');
     assert.equal(warnBadge.trim(), '1');
