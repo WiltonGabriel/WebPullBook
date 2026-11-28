@@ -103,16 +103,16 @@
     <section class="page-hero">
       <div class="container">
         <h1>Instalação &amp; Envio para Seu Leitor</h1>
-        <p>Comece a salvar histórias em menos de dois minutos. No Firefox, a instalação é em um clique pelo <a href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Firefox Add-ons (AMO)</a>; no Chrome, Edge e Brave, basta baixar e descompactar o pacote oficial da Beta.</p>
+        <p>Comece a salvar histórias em menos de dois minutos. No Firefox Desktop e Android, a instalação é em um clique pelo <a href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Firefox Add-ons (AMO)</a>; no Chrome e navegadores Chromium, use o pacote oficial da Beta ou baixe direto pelas Releases.</p>
         <div class="cta-row" style="margin-block-start: 1.25rem; margin-block-end: 0;">
-          <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Instalar no Firefox Add-ons</a>
-          <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.0" data-wpb-link="releasesLatest">Baixar ZIP (Chrome / Edge / Brave)</a>
-          <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases" data-wpb-link="releases">Todas as Versões &amp; Checksums</a>
+          <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Firefox Add-ons (Desktop e Android)</a>
+          <a class="btn secondary" href="#chromium-install">Chrome, Edge e Chromium</a>
+          <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">Download Manual (Releases)</a>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section id="download-options" class="section">
       <div class="container">
         <div class="section-header">
           <h2>1. Instale no Seu Navegador</h2>
@@ -120,28 +120,45 @@
         </div>
 
         <div class="grid-2">
-          <article class="card">
-            <span class="badge accent">Mozilla Firefox 128+ (Manifest V3)</span>
-            <h3>Mozilla Firefox (128 ou Superior)</h3>
+          <article id="firefox-install" class="card">
+            <span class="badge accent">Firefox 128+ • Firefox Android 142+</span>
+            <h3>Mozilla Firefox (Desktop e Android)</h3>
             <ol>
-              <li>Acesse a página do <a href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">WebPullBook no Firefox Add-ons</a>.</li>
+              <li>Acesse a página do <a href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">WebPullBook no Firefox Add-ons</a> no computador (128+) ou Android (142+).</li>
               <li>Clique em <strong>Adicionar ao Firefox</strong> e confirme as permissões de acesso aos sites para leitura e extração.</li>
-              <li>Fixe o ícone do WebPullBook na barra do navegador pelo menu de extensões para abrir com um clique.</li>
+              <li>No computador, fixe o ícone do WebPullBook na barra do navegador. No <strong>Firefox para Android</strong>, abra pelo menu &rarr; <em>Extensões</em>; os livros salvos vão direto para a pasta Downloads do aparelho.</li>
               <li>Se o Firefox exibir aviso de permissão ao abrir sua primeira obra, clique no botão do aviso ou libere o acesso em <code>about:addons</code> &rarr; <em>Permissões</em>.</li>
               <li><strong>Atualizações:</strong> Chegam automaticamente assinadas pela Mozilla AMO.</li>
             </ol>
+            <div class="cta-row card-actions">
+              <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Abrir no Firefox Add-ons</a>
+            </div>
           </article>
 
-          <article class="card">
-            <span class="badge accent">Chrome • Edge • Brave • Vivaldi • Chromium</span>
-            <h3>Google Chrome, Edge, Brave &amp; Vivaldi (Beta)</h3>
+          <article id="chromium-install" class="card">
+            <span class="badge accent">Chrome • Edge • Brave • Vivaldi • Opera</span>
+            <h3>Chrome e Navegadores Baseados em Chromium (Beta)</h3>
             <ol>
-              <li>Baixe o pacote para Chrome (<code>WebPullBook-v*-chrome.zip</code>) na versão mais recente em <a href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.0" data-wpb-link="releasesLatest">GitHub Releases</a> e extraia para uma <strong>pasta permanente</strong> (ex.: <code>Documentos/Extensoes/WebPullBook/</code> — não apague nem mova essa pasta depois).</li>
-              <li>Na barra de endereço, abra <code>chrome://extensions/</code> (ou <code>edge://extensions/</code> / <code>brave://extensions/</code>).</li>
+              <li>Baixe o pacote para Chrome (<code>WebPullBook-v*-chrome.zip</code>) na versão mais recente em <a href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">GitHub Releases</a> e extraia para uma <strong>pasta permanente</strong> (ex.: <code>Documentos/Extensoes/WebPullBook/</code> — não apague nem mova essa pasta depois). A publicação na Chrome Web Store está em andamento.</li>
+              <li>No Google Chrome, Microsoft Edge, Brave, Vivaldi ou Opera, abra <code>chrome://extensions/</code> (ou <code>edge://extensions/</code> / <code>brave://extensions/</code>).</li>
               <li>Ative o <strong>Modo do desenvolvedor</strong> no canto superior direito.</li>
               <li>Clique em <strong>Carregar sem compactação</strong> e selecione a pasta extraída que contém <code>manifest.json</code>.</li>
             </ol>
+            <div class="cta-row card-actions">
+              <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">Baixar Pacote Chrome</a>
+            </div>
           </article>
+        </div>
+
+        <div id="manual-download" class="manual-download-bar">
+          <div>
+            <h3>Download Manual (Direto Fora das Lojas)</h3>
+            <p>O GitHub Releases publica <strong>ambos</strong> os pacotes (<code>WebPullBook-v*-chrome.zip</code> e <code>WebPullBook-v*-firefox.zip</code>) junto dos checksums <code>.sha256</code> para quem prefere download direto ou instalação manual — ou veja abaixo como <a href="#from-source">rodar direto do código-fonte</a>.</p>
+          </div>
+          <div class="cta-row" style="margin-block-end: 0;">
+            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">Última Release</a>
+            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/releases" data-wpb-link="releases">Todas as Releases &amp; Checksums</a>
+          </div>
         </div>
 
         <div class="callout" style="margin-block-start: 1.5rem;">
@@ -227,7 +244,7 @@
             <h3>Celular, Tablet &amp; Computador</h3>
             <ul>
               <li>Use <strong>Padrão Moderno</strong> para Apple Books, Thorium Reader, Calibre Viewer, Moon+ Reader, KOReader ou ReadEra.</li>
-              <li>Quer abrir sem instalar aplicativo? Escolha <strong>HTML Único Offline</strong> em Formato de Saída e leia direto no navegador.</li>
+              <li>Quer abrir sem instalar aplicativo? Escolha <strong>HTML Único (Offline)</strong> (página offline) ou <strong>PDF (Imprimir / Salvar PDF)</strong> em Formato de Saída.</li>
             </ul>
           </article>
         </div>
@@ -260,7 +277,7 @@
       </div>
     </section>
 
-    <section class="section">
+    <section id="from-source" class="section">
       <div class="container">
         <div class="section-header">
           <h2>5. Execução a Partir do Código-Fonte &amp; Testes (Desenvolvimento)</h2>
@@ -331,7 +348,7 @@ REQUIRE_EPUBCHECK=1 npm run test:e2e:firefox</code></pre>
       </div>
 
       <div class="footer-bottom">
-        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.8.0-beta</span></span>
+        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.8.1-beta</span></span>
         <span>Zero dependências de runtime • Execução local no navegador</span>
       </div>
     </div>

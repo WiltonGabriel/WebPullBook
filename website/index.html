@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>WebPullBook — Web-to-EPUB Browser Extension (EPUB 2/3 &amp; More)</title>
-  <meta name="description" content="Open-source Chrome &amp; Firefox 128+ extension to extract web novels, light novels, articles, and open tabs into EPUB 2/3, HTML, Markdown, and TXT offline.">
+  <meta name="description" content="Open-source Chrome &amp; Firefox 128+ extension to extract web novels, light novels, articles, and open tabs into EPUB 2/3, PDF, HTML, Markdown, and TXT.">
   <meta name="author" content="Wilton Gabriel">
   <link rel="canonical" href="https://wiltongabriel.github.io/WebPullBook/">
   <link rel="alternate" hreflang="en" href="https://wiltongabriel.github.io/WebPullBook/">
@@ -42,8 +42,8 @@
     "name": "WebPullBook",
     "applicationCategory": "BrowserApplication",
     "applicationSubCategory": "Ebook Converter & Web-to-EPUB Browser Extension",
-    "operatingSystem": "Chrome, Chromium, Microsoft Edge, Brave, Mozilla Firefox 128+",
-    "softwareVersion": "1.8.0-beta",
+    "operatingSystem": "Chrome, Chromium, Microsoft Edge, Brave, Mozilla Firefox 128+, Firefox for Android 142+",
+    "softwareVersion": "1.8.1-beta",
     "license": "https://www.gnu.org/licenses/agpl-3.0.en.html",
     "isAccessibleForFree": true,
     "inLanguage": "en",
@@ -63,12 +63,12 @@
     "featureList": [
       "EPUB 2 and EPUB 3 export validated with W3C EPUBCheck",
       "Reader Profiles for Kindle (Send to Kindle & Calibre USB) and Kobo",
-      "Single-File HTML, Markdown, and Plain Text (TXT) export",
+      "Print-to-PDF, Single-File HTML, Markdown, and Plain Text (TXT) export",
       "Structural DOM parser adapters and generic heuristic extractor",
       "Merge open browser tabs into a single anthology or standalone books",
       "7-day local IndexedDB chapter cache and Adaptive Safe Mode"
     ],
-    "description": "Manifest V3 browser extension with zero runtime dependencies that extracts web novels, light novels, serialized fiction, articles, and open tabs into volume-organized EPUB 2, EPUB 3, HTML, Markdown, and TXT ebooks inside the browser."
+    "description": "Manifest V3 browser extension with zero runtime dependencies that extracts web novels, light novels, serialized fiction, articles, and open tabs into volume-organized EPUB 2, EPUB 3, PDF, HTML, Markdown, and TXT ebooks inside the browser."
   }
   </script>
 </head>
@@ -142,18 +142,18 @@
         <div>
           <h1>Turn web novels, articles, and open tabs into clean offline ebooks</h1>
           <p class="hero-lead">
-            <strong>WebPullBook</strong> is a free, open-source browser extension that removes web clutter and packages multi-chapter stories, fanfiction, documentation, and reading tabs into neat <strong>EPUB</strong>, <strong>HTML</strong>, <strong>Markdown</strong>, and <strong>Text</strong> books ready for <strong>Kindle</strong>, <strong>Kobo</strong>, <strong>Calibre</strong>, phones, and tablets.
+            <strong>WebPullBook</strong> is a free, open-source browser extension that removes web clutter and packages multi-chapter stories, fanfiction, documentation, and reading tabs into neat <strong>EPUB</strong>, <strong>PDF</strong>, <strong>HTML</strong>, <strong>Markdown</strong>, and <strong>Text</strong> books ready for <strong>Kindle</strong>, <strong>Kobo</strong>, <strong>Calibre</strong>, phones, and tablets.
           </p>
           <div class="cta-row">
-            <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Add to Firefox</a>
-            <a class="btn secondary" href="installation.html">Install on Chrome, Edge &amp; Brave</a>
-            <a class="btn secondary" href="features.html">Explore Features</a>
+            <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Add to Firefox (Desktop &amp; Android)</a>
+            <a class="btn secondary" href="#download">Chrome &amp; Chromium</a>
+            <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">Manual Download</a>
           </div>
           <ul class="trust-strip" aria-label="Core highlights">
             <li>Free &amp; Open Source (AGPLv3)</li>
             <li>Runs 100% Locally in Your Browser</li>
             <li>No Account or Telemetry</li>
-            <li>Firefox 128+, Chrome, Edge &amp; Brave</li>
+            <li>Firefox 128+, Firefox Android 142+ &amp; Chromium</li>
           </ul>
         </div>
 
@@ -204,7 +204,49 @@
       </div>
     </section>
 
-    <section class="section alt">
+    <section id="download" class="section alt">
+      <div class="container">
+        <div class="section-header">
+          <h2>Download &amp; Install WebPullBook</h2>
+          <p>Install via Mozilla Add-ons on Firefox Desktop and Android, load the official Beta package on Chrome and Chromium browsers, or grab direct ZIP packages from GitHub Releases.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <span class="badge accent">Firefox 128+ • Firefox Android 142+</span>
+            <h3>Mozilla Firefox (Desktop &amp; Android)</h3>
+            <p>Install signed updates directly from Mozilla Add-ons with one click—compatible with both <strong>Firefox Desktop (128+)</strong> and <strong>Firefox for Android (142+)</strong>.</p>
+            <div class="cta-row card-actions">
+              <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Add to Firefox</a>
+              <a class="btn secondary" href="installation.html">Setup Details</a>
+            </div>
+          </article>
+
+          <article class="card">
+            <span class="badge accent">Chrome • Edge • Brave • Vivaldi • Opera</span>
+            <h3>Chrome &amp; Chromium Browsers</h3>
+            <p>Runs across Google Chrome, Microsoft Edge, Brave, Vivaldi, Opera, and other Chromium-based browsers. Chrome Web Store publication is upcoming; during Beta, load the unpacked Chrome release package in two minutes.</p>
+            <div class="cta-row card-actions">
+              <a class="btn secondary" href="installation.html#chromium-install">Chrome / Chromium Guide</a>
+              <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">Chrome Package</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="manual-download-bar">
+          <div>
+            <h3>Manual Download (GitHub Releases)</h3>
+            <p>Prefer downloading directly instead of using a browser store? Every GitHub Release includes standalone <strong>Chrome</strong> and <strong>Firefox</strong> ZIP packages with SHA-256 checksums—plus instructions for <a href="installation.html#from-source">running directly from source</a>.</p>
+          </div>
+          <div class="cta-row" style="margin-block-end: 0;">
+            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">Latest Release</a>
+            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/releases" data-wpb-link="releases">All Releases</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
       <div class="container">
         <div class="section-header">
           <h2>Designed for How People Actually Read</h2>
@@ -235,7 +277,7 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section alt">
       <div class="container">
         <div class="section-header">
           <h2>Everything Included in the Extension</h2>
@@ -281,17 +323,17 @@
       </div>
     </section>
 
-    <section id="quick-start" class="section alt">
+    <section id="quick-start" class="section">
       <div class="container">
         <div class="section-header">
           <h2>From Web Page to Ebook in 3 Simple Steps</h2>
-          <p>No terminal commands, accounts, or external converters required—everything works inside Firefox, Chrome, Edge, or Brave.</p>
+          <p>No terminal commands, accounts, or external converters required—everything works inside Firefox (Desktop &amp; Android), Chrome, Edge, or Brave.</p>
         </div>
 
         <div class="grid-3">
           <article class="card">
             <h3>1. Install WebPullBook</h3>
-            <p>Install in one click from <a href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Firefox Add-ons</a> on Firefox 128+, or unzip the release package from <a href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.0" data-wpb-link="releasesLatest">GitHub Releases</a> in Chrome, Edge, or Brave.</p>
+            <p>Install in one click from <a href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Firefox Add-ons</a> on Firefox 128+ (Desktop &amp; Android), or unzip the Chrome release package from <a href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">GitHub Releases</a> in Chrome, Edge, or Brave.</p>
           </article>
 
           <article class="card">
@@ -311,11 +353,11 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section alt">
       <div class="container">
         <div class="section-header">
           <h2 id="formats-heading">Choose Your File Format</h2>
-          <p>Save books in the format that works best with your e-reader, phone, or note-taking app.</p>
+          <p>Save books in the format that works best with your e-reader, phone, printer, or note-taking app.</p>
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="formats-heading">
@@ -342,6 +384,12 @@
                 <td>Amazon <em>Send to Kindle</em> (email, web, or app) and older dedicated e-readers.</td>
               </tr>
               <tr>
+                <td><strong>PDF (Print / Save as PDF)</strong></td>
+                <td><code>.pdf</code></td>
+                <td>Print-formatted book layout with page breaks between cover, TOC, chapters, and closing page via native Save-as-PDF.</td>
+                <td>Reading in PDF viewers, tablet markup apps, or printing clean hard copies.</td>
+              </tr>
+              <tr>
                 <td><strong>Single-File HTML</strong></td>
                 <td><code>.html</code></td>
                 <td>One offline web page containing the cover, chapter list, text, and pictures with light/dark reading comfort.</td>
@@ -359,7 +407,7 @@
       </div>
     </section>
 
-    <section class="section alt">
+    <section class="section">
       <div class="container">
         <div class="section-header">
           <h2>Private by Design, Open Source &amp; Community-Driven</h2>
@@ -382,7 +430,7 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section alt">
       <div class="container">
         <div class="section-header">
           <h2>Common Questions</h2>
@@ -475,7 +523,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.8.0-beta</span></span>
+        <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.8.1-beta</span></span>
         <span>Zero runtime dependencies • Local browser execution</span>
       </div>
     </div>

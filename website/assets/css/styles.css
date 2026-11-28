@@ -923,6 +923,35 @@ h3 {
   margin-block-start: 0.35rem;
 }
 
+.card-actions {
+  margin-block-start: auto;
+  padding-block-start: 0.5rem;
+  margin-block-end: 0;
+}
+
+.manual-download-bar {
+  margin-block-start: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.4rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.section.alt .manual-download-bar {
+  background: var(--bg);
+}
+
+.manual-download-bar p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
 /* Tables */
 .table-wrap {
   overflow-x: auto;
