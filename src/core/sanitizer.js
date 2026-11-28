@@ -432,6 +432,16 @@ export class HtmlSanitizer {
 
       if (rawTag === 'a') {
         const linkText = (node.textContent || '').trim();
+        const cls = (node.getAttribute('class') || '').toLowerCase();
+        const isHeadingAnchorClass =
+          /(^|\s)(headerlink|header-anchor|anchor-link|anchorjs-link|hash-link|permalink)(\s|$)/.test(cls);
+        const isHeadingPermalinkGlyph =
+          Boolean(node.closest?.('h1, h2, h3, h4, h5, h6')) &&
+          /^[¶§#]+$/.test(linkText) &&
+          (node.getAttribute('href') || '').trim().startsWith('#');
+        if (isHeadingAnchorClass || isHeadingPermalinkGlyph) {
+          return null;
+        }
         if (this.removeNavLinks && NAV_LINK_PATTERNS.some((rx) => rx.test(linkText))) {
           return null;
         }

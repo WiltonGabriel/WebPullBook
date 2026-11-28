@@ -227,7 +227,7 @@ test('icons helpers build minimalist SVG icons via createElementNS and preserve 
   assert.equal(dyn.querySelector('.wpb-btn-label').textContent, 'Remove');
 });
 
-test('populateRegistries tags parser auto option with data-i18n so language switches translate it', () => {
+test('populateRegistries tags parser auto option and output formats with data-i18n so language switches translate them', () => {
   const doc = new DOMParser().parseFromString(
     '<select id="opt-parser"></select><select id="output-format"></select>',
     'text/html'
@@ -239,8 +239,38 @@ test('populateRegistries tags parser auto option with data-i18n so language swit
   assert.equal(autoOpt.getAttribute('data-i18n'), 'parserAutoOption');
   assert.equal(autoOpt.textContent, 'Automático (Pontuação DOM)');
 
+  const fmtOptsPt = Object.fromEntries(
+    Array.from(doc.querySelectorAll('#output-format option')).map((o) => [o.value, o])
+  );
+  assert.equal(fmtOptsPt.epub.getAttribute('data-i18n'), 'formatEpub');
+  assert.equal(fmtOptsPt.pdf.getAttribute('data-i18n'), 'formatPdf');
+  assert.equal(fmtOptsPt.html.getAttribute('data-i18n'), 'formatHtml');
+  assert.equal(fmtOptsPt.md.getAttribute('data-i18n'), 'formatMd');
+  assert.equal(fmtOptsPt.txt.getAttribute('data-i18n'), 'formatTxt');
+  assert.equal(fmtOptsPt.pdf.textContent, 'PDF (Imprimir / Salvar PDF)');
+  assert.equal(fmtOptsPt.html.textContent, 'HTML Único (Offline)');
+  assert.equal(fmtOptsPt.txt.textContent, 'Texto Puro (.txt)');
+
   applyI18nToDom('en');
   assert.equal(autoOpt.textContent, 'Automatic (DOM Scoring)');
+  assert.equal(fmtOptsPt.pdf.textContent, 'PDF (Print / Save as PDF)');
+  assert.equal(fmtOptsPt.html.textContent, 'Single-File HTML (Offline)');
+  assert.equal(fmtOptsPt.txt.textContent, 'Plain Text (.txt)');
+});
+
+test('workspace.html tab buttons declare minimalist SVG icons supported by icons.js', () => {
+  const doc = globalThis.document;
+  for (const iconName of ['book-open', 'library', 'sliders', 'terminal']) {
+    const svg = createIcon(iconName);
+    assert.ok(svg.children.length >= 2, `icon "${iconName}" should have SVG child shapes`);
+  }
+  const html = fs.readFileSync(new URL('../src/workspace/workspace.html', import.meta.url), 'utf8');
+  const parsed = new doc.defaultView.DOMParser().parseFromString(html, 'text/html');
+  const tabs = Array.from(parsed.querySelectorAll('.tab-btn'));
+  assert.equal(tabs.length, 4);
+  for (const tab of tabs) {
+    assert.ok(tab.getAttribute('data-wpb-icon'), `tab ${tab.id} missing data-wpb-icon`);
+  }
 });
 
 test('manifest.json declares gecko_android strict_min_version 142.0 for Firefox for Android', () => {

@@ -396,3 +396,27 @@ test('HtmlSanitizer and serializeChapterXhtml strip invalid XML chars, parse com
   assert.match(xhtmlEpub2, /<blockquote><p>Quote inline text<\/p><\/blockquote>/);
   assert.doesNotMatch(xhtmlEpub2Again, /<aside[^>]+id="ref-back"/);
 });
+
+test('HtmlSanitizer strips Sphinx/MkDocs heading permalink anchors while preserving footnotes and prose pilcrows', () => {
+  const root = parseHtmlBodyFragment(`
+    <h1>Guide Title<a class="headerlink" href="#guide-title" title="Link to this heading">¶</a></h1>
+    <h2>Section One<a class="anchorjs-link" href="#section-one">#</a></h2>
+    <h3>Subsection<a href="#subsection">¶</a></h3>
+    <p>Keep footnote <a href="#fn1">[1]</a> and paragraph mark ¶ in prose.</p>
+    <p id="fn1">Footnote body <a href="#fnref1">↩</a></p>
+  `);
+
+  const res = sanitizeChapterContent(root, 'https://docs.example.org/tutorial/');
+  const xhtml = serializeChapterXhtml({
+    title: 'Guide Title',
+    xmlDoc: res.xmlDoc,
+    nodes: res.nodes,
+    epub3: true
+  });
+
+  assert.doesNotMatch(xhtml, /headerlink|anchorjs-link/);
+  assert.match(xhtml, /<h2>Section One<\/h2>/);
+  assert.match(xhtml, /<h3>Subsection<\/h3>/);
+  assert.match(xhtml, /href="#fn1"[^>]*>\[1\]<\/a>/);
+  assert.match(xhtml, /paragraph mark ¶ in prose/);
+});

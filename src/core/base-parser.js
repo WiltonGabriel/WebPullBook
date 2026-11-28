@@ -81,6 +81,23 @@ function applyCustomTextStripPatterns(nodes, rawPatterns) {
   }
 }
 
+const HEADING_PERMALINK_SELECTOR =
+  '.sr-only, .visually-hidden, [aria-hidden="true"], a.headerlink, a.header-anchor, a.anchor-link, a.anchorjs-link, a.hash-link, a.permalink';
+
+function extractCleanHeadingText(el) {
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  for (const noise of clone.querySelectorAll(HEADING_PERMALINK_SELECTOR)) {
+    noise.remove();
+  }
+  for (const a of clone.querySelectorAll('a')) {
+    if (/^[¶§#]+$/.test(normalizeSpaces(a.textContent))) {
+      a.remove();
+    }
+  }
+  return normalizeSpaces(clone.textContent).replace(/\s*¶+$/, '').trim();
+}
+
 /**
  * Abstract base class for all site-agnostic WebPullBook parser adapters.
  * Implements the Template Method pattern for series resolution, metadata extraction,
@@ -229,7 +246,7 @@ export class BaseParser {
     const jsonLd = this.extractJsonLdMetadata(doc);
     const dlMeta = this._extractDlMetadata(doc);
     const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content');
-    const h1Title = doc.querySelector('h1')?.textContent;
+    const h1Title = extractCleanHeadingText(doc.querySelector('h1'));
     const title = normalizeSpaces(h1Title || jsonLd.title || ogTitle || doc.title) || 'WebPullBook';
 
     const langAttr = (doc.documentElement?.getAttribute?.('lang') || 'pt-BR').trim().replace(/_/g, '-');
@@ -541,14 +558,7 @@ export class BaseParser {
       doc.querySelector('h1.entry-title') ||
       doc.querySelector('article h1, main h1') ||
       doc.querySelector('h1');
-    let h1 = '';
-    if (h1El) {
-      const clone = h1El.cloneNode(true);
-      for (const hidden of clone.querySelectorAll('.sr-only, .visually-hidden, [aria-hidden="true"]')) {
-        hidden.remove();
-      }
-      h1 = normalizeSpaces(clone.textContent);
-    }
+    const h1 = extractCleanHeadingText(h1El);
     const sub = normalizeSpaces(doc.querySelector('.cat-series')?.textContent);
     return {
       chapterTitle: h1 || chapter.displayTitle || chapter.url,

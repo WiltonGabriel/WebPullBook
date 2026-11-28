@@ -254,6 +254,14 @@ export function applyReaderPreset(presetKey) {
   syncOptionsToUi();
 }
 
+const FORMAT_I18N_KEYS = {
+  epub: 'formatEpub',
+  pdf: 'formatPdf',
+  html: 'formatHtml',
+  md: 'formatMd',
+  txt: 'formatTxt'
+};
+
 export function populateRegistries() {
   const parserSel = $('opt-parser');
   const currentVal = parserSel.value || state.options.parserId || 'auto';
@@ -276,7 +284,13 @@ export function populateRegistries() {
   const fmtOpts = exporterRegistry.list().map((exp) => {
     const opt = document.createElement('option');
     opt.value = exp.id;
-    opt.textContent = exp.name;
+    const i18nKey = FORMAT_I18N_KEYS[exp.id];
+    if (i18nKey) {
+      opt.setAttribute('data-i18n', i18nKey);
+      opt.textContent = t(i18nKey);
+    } else {
+      opt.textContent = exp.name;
+    }
     return opt;
   });
   fmtSel.replaceChildren(...fmtOpts);

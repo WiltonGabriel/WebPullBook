@@ -1357,3 +1357,35 @@ test('MadaraThemeParser strips leading promotional boilerplate from synopsis whi
   assert.equal(fallbackMeta.synopsis, 'You are reading Demo Novel at ExampleSite');
 });
 
+test('BaseParser and GenericHtmlParser strip Sphinx/MkDocs permalink anchors from series and chapter headings', () => {
+  const docHtml = `<!DOCTYPE html><html lang="en"><body>
+    <main>
+      <h1>The Documentation Guide<a class="headerlink" href="#guide" title="Link to this heading">¶</a></h1>
+      <section>
+        <h2>1. Getting Started<a class="headerlink" href="#getting-started">¶</a></h2>
+        <p>First documentation paragraph explaining installation and usage clearly.</p>
+      </section>
+    </main>
+  </body></html>`;
+  const parsedDoc = new DOMParser().parseFromString(docHtml, 'text/html');
+
+  const meta = genericHtmlParser.extractCommonMetadata(parsedDoc, 'https://docs.example.org/guide/');
+  assert.equal(meta.title, 'The Documentation Guide');
+
+  const heading = genericHtmlParser.extractChapterHeading(parsedDoc, {
+    url: 'https://docs.example.org/guide/',
+    displayTitle: 'Fallback',
+    titleText: ''
+  });
+  assert.equal(heading.chapterTitle, 'The Documentation Guide');
+
+  const genericHeadingDoc = new DOMParser().parseFromString(
+    '<html><body><h1>Module Reference<a href="#mod">¶</a></h1></body></html>',
+    'text/html'
+  );
+  assert.equal(
+    genericHtmlParser.extractCommonMetadata(genericHeadingDoc, 'https://docs.example.org/mod/').title,
+    'Module Reference'
+  );
+});
+

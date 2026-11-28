@@ -44,17 +44,17 @@
 
       <div class="topbar-right">
         <nav class="tabs" role="tablist" data-i18n-aria="ariaMainTabs" aria-label="Seções">
-          <button type="button" id="tab-btn-main" class="tab-btn active" role="tab" aria-selected="true" tabindex="0" data-tab="main">
+          <button type="button" id="tab-btn-main" class="tab-btn active" role="tab" aria-selected="true" tabindex="0" data-tab="main" data-wpb-icon="book-open">
             <span data-i18n="tabMain">Obra</span>
           </button>
-          <button type="button" id="tab-btn-library" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="library">
+          <button type="button" id="tab-btn-library" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="library" data-wpb-icon="library">
             <span data-i18n="tabLibrary">Biblioteca</span>
             <span id="library-badge" class="badge hidden">0</span>
           </button>
           <button type="button" id="tab-btn-advanced" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="advanced" data-wpb-icon="sliders">
             <span data-i18n="tabAdvanced">Opções Avançadas</span>
           </button>
-          <button type="button" id="tab-btn-logs" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="logs">
+          <button type="button" id="tab-btn-logs" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="logs" data-wpb-icon="terminal">
             <span data-i18n="tabLogs">Logs</span>
             <span id="log-badge" class="badge hidden">0</span>
             <span id="log-warn-badge" class="badge warn hidden" data-i18n-title="logWarnsTitle" title="Avisos leves">0</span>
@@ -130,10 +130,11 @@
             <div class="field mt-sm">
               <label for="output-format" data-i18n="labelOutputFormat">Formato de Saída</label>
               <select id="output-format">
-                <option value="epub">EPUB (eBook)</option>
-                <option value="html">HTML Único (Offline)</option>
-                <option value="md">Markdown (.md)</option>
-                <option value="txt">Texto Puro (.txt)</option>
+                <option value="epub" data-i18n="formatEpub">EPUB (eBook)</option>
+                <option value="pdf" data-i18n="formatPdf">PDF (Imprimir / Salvar PDF)</option>
+                <option value="html" data-i18n="formatHtml">HTML Único (Offline)</option>
+                <option value="md" data-i18n="formatMd">Markdown (.md)</option>
+                <option value="txt" data-i18n="formatTxt">Texto Puro (.txt)</option>
               </select>
             </div>
 
