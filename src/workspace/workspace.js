@@ -259,8 +259,8 @@ function wireEvents() {
   $('btn-download-library-updates').addEventListener('click', handleDownloadLibraryUpdates);
   $('opt-library-view-mode').addEventListener('change', async () => {
     state.options.libraryViewMode = $('opt-library-view-mode').value === 'by-site' ? 'by-site' : 'unified';
-    await saveOptions();
     renderLibrary();
+    await saveOptions();
     await renderCacheSessions();
   });
   $('library-site-filter').addEventListener('change', async () => {

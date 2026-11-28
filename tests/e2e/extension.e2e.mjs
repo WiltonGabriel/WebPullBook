@@ -461,6 +461,7 @@ async function runE2E() {
     assert.equal(await page.locator('#library-grid .lib-card').count(), 1);
     await page.selectOption('#library-site-filter', 'all');
     await page.selectOption('#opt-library-view-mode', 'unified');
+    await page.waitForFunction(() => document.querySelectorAll('#library-grid .lib-site-group').length === 0, null, { timeout: 5000 });
     assert.equal(await page.locator('#library-grid .lib-site-group').count(), 0);
     assert.equal(await page.locator('#library-grid .lib-card').count(), 2);
 
