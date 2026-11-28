@@ -111,7 +111,7 @@
       <div class="container">
         <div class="section-header">
           <h2 id="profiles-heading">1. Reader Profiles &amp; Output Formats</h2>
-          <p>Reader Profiles are fixed presets available in both the main <strong>Series</strong> panel and <strong>Advanced Options</strong>. Selecting a profile configures EPUB standard, pop-up footnotes, JPEG cover conversion, image resolution, compression, and typography together. Editing any field switches to <strong>Custom</strong> automatically so manual tweaks are preserved.</p>
+          <p>Reader Profiles are fixed presets available in both the main <strong>Series</strong> panel and <strong>Settings</strong>. Selecting a profile configures EPUB standard, pop-up footnotes, JPEG cover conversion, image resolution, compression, and typography together. Editing any export or extraction field switches to <strong>Custom</strong> automatically so manual tweaks are preserved.</p>
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="profiles-heading">
@@ -189,7 +189,7 @@
                 <td>User-defined</td>
                 <td>User-defined</td>
                 <td>User-defined</td>
-                <td>Activated automatically when any Advanced Option is edited</td>
+                <td>Activated automatically when any export or extraction setting is edited</td>
               </tr>
             </tbody>
           </table>
@@ -202,8 +202,8 @@
           </article>
 
           <article class="card">
-            <h3>Single-File HTML (<code>.html</code>)</h3>
-            <p>Bundles cover, Table of Contents, and images as embedded data URIs inside one self-contained offline HTML document with clean reader typography and theme support.</p>
+            <h3>Print-to-PDF &amp; Single-File HTML (<code>.pdf</code> / <code>.html</code>)</h3>
+            <p>Export a print-ready book via your browser's native Save-as-PDF dialog with clean page breaks, or bundle cover, Table of Contents, and images into one self-contained offline HTML document.</p>
           </article>
 
           <article class="card">
@@ -255,14 +255,19 @@
     <section class="section">
       <div class="container">
         <div class="section-header">
-          <h2>3. Inside Advanced Options &amp; Diagnostic Logs</h2>
-          <p><strong>Advanced Options</strong> spans six independent configuration modules—each with its own <strong>Restore Default</strong> reset button—plus a dedicated <strong>Logs</strong> tab. Modifying any field switches your Reader Profile to <strong>Custom</strong> so manual setups stay preserved.</p>
+          <h2>3. Inside Settings, Export Options &amp; Diagnostic Logs</h2>
+          <p><strong>Settings</strong> organizes preferences into independent sections—each with its own <strong>Restore Default</strong> reset button—alongside dedicated <strong>Logs</strong> and <strong>About</strong> tabs. Interface language and theme sit right under <strong>General &amp; Reader Profile</strong> so the top bar stays uncluttered on desktop and Android.</p>
         </div>
 
         <div class="grid-3">
           <article class="card">
-            <h3>Files &amp; EPUB Standard</h3>
-            <p>Choose a direct PC folder in Chromium (<code>showDirectoryPicker</code>) or structured Downloads subfolders with naming tokens (<code>%Root%</code>, <code>%Title%</code>, <code>%Filename%</code>, <code>%Author%</code>, <code>%Volume%</code>, <code>%Format%</code>, <code>%Language%</code>), control Save-As prompts, switch EPUB 3/2, toggle pop-up footnotes, and pick which fields appear on Information and End pages.</p>
+            <h3>Files &amp; Destination</h3>
+            <p>Save books inside organized subfolders under <code>Downloads</code> using naming tokens (<code>%Root%</code>, <code>%Title%</code>, <code>%Filename%</code>, <code>%Author%</code>, <code>%Volume%</code>, <code>%Format%</code>, <code>%Language%</code>), or pick a custom PC folder (such as <em>Documents</em>) when your browser supports it (desktop Chrome, Edge, and Brave—Firefox Desktop saves inside <code>Downloads</code> and Firefox Android saves directly to device <code>Downloads</code>). Also control Save-As prompts and filename sanitization.</p>
+          </article>
+
+          <article class="card">
+            <h3>Export &amp; Formats (EPUB, PDF, Markdown)</h3>
+            <p>Configure EPUB 3/2, pop-up footnotes, Information/TOC/End pages, and max chapters per EPUB; customize <strong>PDF</strong> page size (<code>Auto</code>, <code>A4</code>, <code>Letter</code>, <code>A5</code>), margins (<code>Standard</code>, <code>Compact</code>, <code>Wide</code>), and chapter page breaks; or enable optional <strong>YAML frontmatter</strong> on Markdown exports for Obsidian and Logseq.</p>
           </article>
 
           <article class="card">
@@ -276,25 +281,20 @@
           </article>
 
           <article class="card">
-            <h3>Images &amp; Cover Processing</h3>
-            <p>Inspects magic bytes on every asset (PNG, JPEG, GIF, WebP, AVIF, BMP), rejects disguised HTML/SVG payloads or 1×1 tracking pixels, deduplicates identical images by content hash, preserves animated GIF/APNG/WebP, flattens transparent JPEGs on white, scales and compresses illustrations, and supports optional <code>&lt;svg&gt;</code> cover wrappers.</p>
-          </article>
-
-          <article class="card">
-            <h3>Typography &amp; Book Stylesheet (CSS)</h3>
-            <p>Fine-tune reading comfort inside generated EPUB and HTML files: pick the default font family, base size, line height, paragraph spacing, text alignment, and printed-book first-line indentation—or inspect and edit the resulting stylesheet live before packing.</p>
+            <h3>Images, Cover &amp; Typography (Book CSS)</h3>
+            <p>Inspects magic bytes on every asset (PNG, JPEG, GIF, WebP, AVIF, BMP), rejects disguised HTML/SVG payloads or 1×1 tracking pixels, deduplicates identical images, preserves animated GIF/APNG/WebP, flattens transparent JPEGs on white, and lets you tune font family, line height, alignment, first-line indentation, and live book CSS.</p>
           </article>
 
           <article class="card">
             <h3>Global Backup, Reset &amp; Logs Tab</h3>
-            <p>Export or import all global preferences alongside saved Domain Rules as a single portable JSON file, reset all Advanced Options in one click, and inspect timestamped extraction events inside the filterable <strong>Logs</strong> tab with one-click <strong>Copy Log</strong> and <strong>Download Log</strong>.</p>
+            <p>Export or import all global preferences alongside saved Domain Rules as a single portable JSON file, reset all Settings in one click, and inspect timestamped extraction events inside the filterable <strong>Logs</strong> tab with <strong>Copy Log</strong>, <strong>Download Log</strong>, and a confirmation guard before clearing.</p>
           </article>
         </div>
 
         <div class="screenshot-grid" style="margin-block-start: 2rem;">
           <figure class="screenshot-card">
-            <img src="assets/screenshots/workspace-settings.png" alt="WebPullBook Advanced Options tab showing Reader Profiles, file path templates, and visual Pick CSS selector buttons" width="1280" height="800" loading="lazy">
-            <figcaption><strong>Advanced Options:</strong> manage file path tokens, isolated per-domain CSS selectors, regex cleanup rules, and Reader Profiles.</figcaption>
+            <img src="assets/screenshots/workspace-settings.png" alt="WebPullBook Settings tab showing Reader Profiles, file path templates, and visual Pick CSS selector buttons" width="1280" height="800" loading="lazy">
+            <figcaption><strong>Settings:</strong> manage language and theme, Reader Profiles, file path tokens, EPUB/PDF/Markdown export options, and isolated per-domain CSS selectors.</figcaption>
           </figure>
 
           <figure class="screenshot-card">
@@ -418,7 +418,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.8.1-beta</span></span>
+        <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.9.0-beta</span></span>
         <span>Zero runtime dependencies • Local browser execution</span>
       </div>
     </div>

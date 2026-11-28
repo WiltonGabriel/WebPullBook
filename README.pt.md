@@ -36,7 +36,7 @@ Ler obras longas, artigos ou séries com muitos capítulos em abas do navegador 
 - **Perfis de Leitor & Estrutura do Livro:** Predefinições para **Kindle (Moderno / Antigo)**, **Kobo**, **Padrão Moderno**, **Somente Texto** e **Padrão Antigo** ([guia](docs/pt/READER_PRESETS.pt.md)), com **Sumário** no início do livro, **Página de Informações**, **Página Final do Livro (Colofão)** configurável e **Notas Pop-up EPUB 3**.
 - **Pré-visualização, Edição, Mesclagem & Pipeline de Imagens:** Pré-visualize e edite capítulos antes de exportar, mescle capítulos selecionados, envie uma capa ou utilize a capa padrão gerada automaticamente (com o emblema do WebPullBook e o título da obra quando nenhuma capa é detectada na página) e empacote imagens com detecção por *magic bytes*, deduplicação por hash de conteúdo e fallback automático.
 - **Seleção por Volumes/Intervalos & Juntar Abas:** Marque ou desmarque todos os volumes de uma vez, use **`Ctrl+Clique`** e **`Shift+Clique`** para selecionar volumes e capítulos em intervalo, ou combine abas abertas (**Juntar Abas**) em um único livro ou livros separados.
-- **Modo Seguro Adaptativo, Latência Manual & Cache Local:** Ative o **Modo Seguro** durante a exportação (adapta o ritmo à latência do servidor e respeita `Retry-After`), ajuste a **latência manual entre capítulos (0–30.000 ms)** em Opções Avançadas de forma independente do Modo Seguro e retome downloads pelo cache em **IndexedDB (7 dias)**.
+- **Modo Seguro Adaptativo, Latência Manual & Cache Local:** Ative o **Modo Seguro** durante a exportação (adapta o ritmo à latência do servidor e respeita `Retry-After`), ajuste a **latência manual entre capítulos (0–30.000 ms)** em **Configurações** de forma independente do Modo Seguro e retome downloads pelo cache em **IndexedDB (7 dias)**.
 - **Biblioteca & Atualizações em Lote:** Acompanhe obras salvas (unificadas ou separadas por site) e baixe capítulos novos das séries acompanhadas com **Baixar Novidades**.
 - **Pastas Personalizadas, Logs & 4 Temas:** Escolha a pasta de destino e estrutura de subpastas (`%Root%/%Author%/%Title%`), consulte logs de execução com filtros e alterne entre os temas **Claro**, **Escuro**, **Sépia** e **Meia-noite** no Chrome e Firefox 128+.
 
@@ -45,15 +45,15 @@ Ler obras longas, artigos ou séries com muitos capítulos em abas do navegador 
 ![Tela Principal do WebPullBook](website/assets/screenshots/workspace-main.png)
 
 <details>
-<summary>Mais Telas da Extensão (Prévia &amp; Edição, Biblioteca &amp; Cache, Opções Avançadas, Exportação EPUB)</summary>
+<summary>Mais Telas da Extensão (Prévia &amp; Edição, Biblioteca &amp; Cache, Configurações, Exportação EPUB)</summary>
 
 | Pré-visualização e Edição de Capítulo | Biblioteca e Cache Local (IndexedDB) |
 | :---: | :---: |
 | ![Pré-visualização e Edição](website/assets/screenshots/workspace-preview-edit.png) | ![Biblioteca e Cache Local](website/assets/screenshots/workspace-library.png) |
 
-| Opções Avançadas e Perfis de Leitor | Exportação EPUB Concluída |
+| Configurações e Perfis de Leitor | Exportação EPUB Concluída |
 | :---: | :---: |
-| ![Opções Avançadas](website/assets/screenshots/workspace-settings.png) | ![Exportação EPUB Concluída](website/assets/screenshots/workspace-epub-export.png) |
+| ![Configurações](website/assets/screenshots/workspace-settings.png) | ![Exportação EPUB Concluída](website/assets/screenshots/workspace-epub-export.png) |
 
 </details>
 
@@ -92,12 +92,12 @@ Não é necessário compilar código nem instalar pacotes.
 1. Abra no navegador a página de índice de capítulos (ou qualquer capítulo) da obra desejada.
 2. Clique no ícone do **WebPullBook** na barra do navegador para abrir a aba de trabalho — metadados, volumes e capítulos são lidos a partir da aba ativa.
 3. Escolha **1 Arquivo por Volume** ou **Arquivo Único**, selecione o **Perfil de Leitor** e o formato de saída (**EPUB**, **PDF**, **HTML**, **MD** ou **TXT**) e ajuste a seleção de capítulos se necessário.
-4. Clique em **Empacotar EPUB**. Por padrão, os arquivos são salvos em `Downloads/WebPullBook/<Título>/` — ou em qualquer pasta do PC e estrutura de subpastas configurada em **Opções Avançadas → Arquivos & Padrão EPUB**.
+4. Clique em **Empacotar EPUB**. Por padrão, os arquivos são salvos em `Downloads/WebPullBook/<Título>/` — ou em qualquer pasta do PC e estrutura de subpastas configurada em **Configurações → Arquivos & Destino** (com opções de EPUB, tamanho/margens/quebra de PDF e YAML no Markdown em **Configurações → Exportação & Formatos**).
 5. Para acompanhar capítulos futuros, clique em **Salvar na Biblioteca**.
 
 ### Configurando Layouts Desconhecidos sem Programar
 
-Ao abrir um site desconhecido, o WebPullBook verifica automaticamente se o **Modo SPA / JavaScript** é necessário e sugere seletores CSS quando possível. Para ajustar manualmente em **Opções Avançadas**, use **Apontar** diretamente na página ou clique em **Auto-detectar seletores**:
+Ao abrir um site desconhecido, o WebPullBook verifica automaticamente se o **Modo SPA / JavaScript** é necessário e sugere seletores CSS quando possível. Para ajustar manualmente em **Configurações**, use **Apontar** diretamente na página ou clique em **Auto-detectar seletores**:
 
 ```text
 Seleção de Parser:                   Genérico (Qualquer página HTML)
@@ -157,7 +157,7 @@ Para detalhes do pipeline em 5 etapas, mapa de módulos e guia passo a passo de 
 
 - **Funciona no Kindle e no Kobo?** Sim. Escolha **Kindle (Antigo)** (EPUB 2 clássico compatível com envio pelo *Send to Kindle* da Amazon), **Kindle (Moderno)** (EPUB 3 a 1200px para conversão via Calibre/USB) ou **Kobo e Leitores Digitais** (EPUB 3 a 1080px mantendo as cores originais). Veja detalhes em [docs/pt/READER_PRESETS.pt.md](docs/pt/READER_PRESETS.pt.md).
 - **Como o WebPullBook lida com meus dados e requisições de rede?** O WebPullBook não possui servidores intermediários, telemetria ou análise de uso. Toda a análise de HTML, sanitização XHTML, conversão de imagens e empacotamento ZIP/EPUB acontece localmente dentro do seu navegador, e suas preferências/biblioteca/cache ficam salvos localmente no dispositivo (`chrome.storage.local` e `IndexedDB`). Seu navegador realiza apenas requisições HTTP/HTTPS diretas aos sites e CDNs das obras que você escolheu baixar (utilizando os cookies da sua sessão aberta quando necessário, com fallback anônimo em erros de CDN). Consulte a [Política de Privacidade](https://wiltongabriel.github.io/WebPullBook/pt/privacy.html).
-- **Um site específico não carregou os capítulos. O que fazer?** O WebPullBook tenta renderização SPA e detecção heurística automaticamente; para ajustes em layouts personalizados, use **Apontar** nas **Opções Avançadas**, clique em **Auto-detectar seletores** e salve uma **Regra por Domínio** — ou abra uma issue utilizando o modelo de suporte a sites.
+- **Um site específico não carregou os capítulos. O que fazer?** O WebPullBook tenta renderização SPA e detecção heurística automaticamente; para ajustes em layouts personalizados, use **Apontar** em **Configurações**, clique em **Auto-detectar seletores** e salve uma **Regra por Domínio** — ou abra uma issue utilizando o modelo de suporte a sites.
 
 ---
 

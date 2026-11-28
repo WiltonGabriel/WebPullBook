@@ -181,10 +181,10 @@ async function runE2E() {
       { timeout: 10000 }
     );
     assert.equal(await page.inputValue('#meta-cover-url'), origCoverUrl, 'Reload Cover should restore the original series cover');
-    const langLabels = await page.$$eval('#ui-lang-top option', (opts) => opts.map((o) => o.textContent.trim()));
+    const langLabels = await page.$$eval('#opt-ui-lang option', (opts) => opts.map((o) => o.textContent.trim()));
     assert.deepEqual(langLabels, ['Português', 'English']);
-    const themeLabels = await page.$$eval('#ui-theme-top option', (opts) => opts.map((o) => o.textContent.trim()));
-    assert.ok(themeLabels.every((l) => /^[\p{L}\- ]+$/u.test(l)), `Theme options must have no emojis: ${themeLabels.join(', ')}`);
+    const themeLabels = await page.$$eval('#opt-theme option', (opts) => opts.map((o) => o.textContent.trim()));
+    assert.ok(themeLabels.every((l) => /^[\p{L}\- ()]+$/u.test(l)), `Theme options must have no emojis: ${themeLabels.join(', ')}`);
     await page.fill('#meta-cover-url', origCoverUrl);
 
     // 4. Test Domain Rule persistence & Library batch check
@@ -283,7 +283,7 @@ async function runE2E() {
     assert.equal(await page.inputValue('#opt-custom-filename'), '%Filename%');
     assert.equal(await page.inputValue('#opt-root-folder'), 'WebPullBook');
     assert.equal(await page.inputValue('#opt-folder-layout'), 'root-title');
-    assert.match(await page.textContent('#status-banner'), /Todas as opções avançadas foram restauradas/);
+    assert.match(await page.textContent('#status-banner'), /Todas as configurações foram restauradas/);
 
     // Configure custom root folder + author/title organization before exporting E2E EPUB
     await page.fill('#opt-root-folder', 'MinhaEstante');
@@ -603,13 +603,26 @@ async function runE2E() {
     assert.equal(await page.inputValue('#reader-preset'), 'kobo', 'Toggling Safe Mode must preserve active preset');
     await page.check('#opt-safe-mode');
 
-    await page.selectOption('#ui-lang-top', 'en');
+    await page.selectOption('#opt-ui-lang', 'en');
     assert.equal(
       await page.textContent('#opt-parser option[value="auto"]'),
       'Automatic (DOM Scoring)',
       'Switching to English should translate #opt-parser auto option'
     );
-    await page.selectOption('#ui-lang-top', 'pt');
+    assert.equal(await page.inputValue('#reader-preset'), 'kobo', 'Changing language must preserve active preset');
+    await page.selectOption('#opt-theme', 'midnight');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'midnight');
+    assert.equal(await page.inputValue('#reader-preset'), 'kobo', 'Changing theme must preserve active preset');
+    await page.selectOption('#opt-theme', 'system');
+    await page.selectOption('#opt-ui-lang', 'pt');
+
+    // Verify Clear Logs asks for confirmation before clearing
+    await page.click('[data-tab="logs"]');
+    await page.click('#btn-clear-logs');
+    await page.waitForSelector('#confirm-clear-logs-modal[open]', { timeout: 5000 });
+    await page.click('#btn-confirm-clear-logs');
+    await page.waitForSelector('#confirm-clear-logs-modal[open]', { state: 'detached' });
+    assert.match(await page.textContent('#log-output'), /limpo/i);
 
     // Verify HTML/MD/TXT exporters on current chapters
     await page.click('[data-tab="main"]');

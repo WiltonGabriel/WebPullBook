@@ -4,6 +4,15 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [1.9.0] - 2026-11-28 (Beta)
+
+### UX do Workspace, Configurações & Polimento Mobile
+- **Aba Configurações & Cabeçalho Limpo (`src/workspace/`):** renomeada **Opções Avançadas** para **Configurações** (`Settings`), removidos os seletores de idioma e tema do cabeçalho superior para deixar desktop e Android mais limpos e movidos **Idioma da Interface** e **Tema da Interface** para logo abaixo de **Perfil de Leitor** em **Geral & Perfil de Leitor** (sem alterar o perfil ativo para Personalizado).
+- **Separação de Arquivos vs. Exportação & Formatos (`src/workspace/workspace.html`, `src/workspace/settings-io.js`):** dividido o bloco unificado em **Arquivos & Destino** e **Exportação & Formatos**, cada um com botão próprio de **Restaurar Padrão**.
+- **Opções de Exportação para PDF & Markdown (`src/exporters/html-exporter.js`, `src/exporters/markdown-exporter.js`):** adicionadas opções de **PDF** para tamanho da página (`Automático`, `A4`, `Carta`, `A5`), margens (`Padrão`, `Compacta`, `Ampla`) e quebra de página por capítulo (`pdfPageSize`, `pdfMargins`, `pdfChapterBreak`), além de **YAML frontmatter** opcional (`mdYamlFrontmatter`) no Markdown para Obsidian e Logseq.
+- **Aviso Pós-Download, Nota de Pasta & Confirmação ao Limpar Log (`src/workspace/logger.js`, `src/workspace/download-storage.js`, `src/workspace/workspace.js`):** adicionado toast discreto exibindo o caminho exato salvo após o download, aviso sobre suporte do navegador ao escolher pasta fora de `Downloads` e modal de confirmação antes de limpar os logs.
+- **Aba Sobre Ampliada, Rodapé, Abas Deslizáveis & Correção de Download no Firefox Android (`src/workspace/`):** adicionada a aba **Sobre** (visão geral, guia em 3 passos, resumo de formatos, atalhos/solução rápida e links do projeto/releases), rodapé discreto, barra de abas com arrasto lateral por toque e roteamento automático para `<a download>` no Firefox para Android (evitando travamento na API `chrome.downloads.download` no celular), validados diretamente no Firefox para Android.
+
 ## [1.8.1] - 2026-11-28 (Beta)
 
 ### Interface do Workspace, Localização & Higienização

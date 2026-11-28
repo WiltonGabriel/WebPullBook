@@ -215,6 +215,69 @@ export function hideBanner() {
   if (rep) rep.classList.add('hidden');
 }
 
+let toastHideTimer = null;
+
+export function hideToast() {
+  if (toastHideTimer) {
+    clearTimeout(toastHideTimer);
+    toastHideTimer = null;
+  }
+  const toast = $('status-toast');
+  if (!toast) return;
+  toast.classList.add('hidden');
+  toast.replaceChildren();
+}
+
+export function showToast(msg, type = 'info', { title = '', location = '', durationMs = 8000 } = {}) {
+  const toast = $('status-toast');
+  if (!toast) return;
+  if (toastHideTimer) {
+    clearTimeout(toastHideTimer);
+    toastHideTimer = null;
+  }
+
+  toast.className = `status-toast ${type}`;
+  const icon = createIcon(STATUS_ICON_MAP[type] || 'info', { size: 18, className: 'toast-icon' });
+  const body = document.createElement('div');
+  body.className = 'toast-body';
+
+  if (title) {
+    const strong = document.createElement('strong');
+    strong.textContent = title;
+    body.appendChild(strong);
+  }
+
+  const msgEl = document.createElement('span');
+  msgEl.className = 'toast-msg';
+  msgEl.textContent = msg;
+  body.appendChild(msgEl);
+
+  if (location) {
+    const pathEl = document.createElement('code');
+    pathEl.className = 'toast-path';
+    pathEl.textContent = location;
+    body.appendChild(pathEl);
+  }
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'btn ghost sm toast-close';
+  closeBtn.setAttribute('aria-label', t('ariaCloseModal'));
+  closeBtn.appendChild(createIcon('x', { size: 14 }));
+  closeBtn.addEventListener('click', hideToast);
+
+  toast.replaceChildren(icon, body, closeBtn);
+  toast.classList.remove('hidden');
+
+  if (durationMs > 0) {
+    toastHideTimer = setTimeout(() => {
+      toastHideTimer = null;
+      hideToast();
+    }, durationMs);
+    toastHideTimer.unref?.();
+  }
+}
+
 export function renderExportReport({ okCount, chapterErrors, imageWarnings }) {
   state.lastReport = { okCount, chapterErrors, imageWarnings };
   const box = $('export-report');

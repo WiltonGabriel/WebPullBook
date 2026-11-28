@@ -111,7 +111,7 @@
       <div class="container">
         <div class="section-header">
           <h2 id="profiles-heading-pt">1. Perfis de Leitor &amp; Formatos de Exportação</h2>
-          <p>Os Perfis de Leitor são predefinições fixas disponíveis na aba <strong>Obra</strong> e em <strong>Opções Avançadas</strong>. Escolher um perfil define versão do EPUB, notas pop-up, conversão da capa para JPEG, resolução máxima, compressão e tipografia de uma só vez. Ao editar qualquer campo individual, o seletor muda para <strong>Personalizado</strong> preservando seus ajustes.</p>
+          <p>Os Perfis de Leitor são predefinições fixas disponíveis na aba <strong>Obra</strong> e em <strong>Configurações</strong>. Escolher um perfil define versão do EPUB, notas pop-up, conversão da capa para JPEG, resolução máxima, compressão e tipografia de uma só vez. Ao editar qualquer campo individual de exportação ou extração, o seletor muda para <strong>Personalizado</strong> preservando seus ajustes.</p>
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="profiles-heading-pt">
@@ -189,7 +189,7 @@
                 <td>Manual</td>
                 <td>Manual</td>
                 <td>Manual</td>
-                <td>Ativado automaticamente ao editar qualquer opção avançada</td>
+                <td>Ativado automaticamente ao editar qualquer opção de exportação ou extração</td>
               </tr>
             </tbody>
           </table>
@@ -202,8 +202,8 @@
           </article>
 
           <article class="card">
-            <h3>HTML Único Offline (<code>.html</code>)</h3>
-            <p>Agrupa capa, sumário clicável e ilustrações em URIs embutidas dentro de uma única página offline com tipografia confortável e modo claro/escuro.</p>
+            <h3>PDF &amp; HTML Único Offline (<code>.pdf</code> / <code>.html</code>)</h3>
+            <p>Gere PDFs diagramados como livro pelo diálogo nativo de impressão do navegador, ou agrupe capa, sumário e imagens em uma única página HTML offline com tema claro/escuro.</p>
           </article>
 
           <article class="card">
@@ -255,14 +255,19 @@
     <section class="section">
       <div class="container">
         <div class="section-header">
-          <h2>3. Por Dentro das Opções Avançadas &amp; Aba Logs</h2>
-          <p>As <strong>Opções Avançadas</strong> são divididas em seis blocos independentes — cada um com botão próprio de <strong>Restaurar Padrão</strong> — além da aba <strong>Logs</strong>. Alterar qualquer opção muda o Perfil de Leitor para <strong>Personalizado</strong> automaticamente para preservar seu ajuste.</p>
+          <h2>3. Por Dentro de Configurações, Exportação &amp; Aba Logs</h2>
+          <p>A aba <strong>Configurações</strong> organiza todas as preferências em blocos independentes — cada um com botão próprio de <strong>Restaurar Padrão</strong> — ao lado das abas <strong>Logs</strong> e <strong>Sobre</strong>. Idioma e tema ficam logo abaixo de <strong>Geral &amp; Perfil de Leitor</strong>, mantendo o cabeçalho limpo no desktop e no Android.</p>
         </div>
 
         <div class="grid-3">
           <article class="card">
-            <h3>Arquivos &amp; Padrão EPUB</h3>
-            <p>Escolha uma pasta direta no PC via Chromium (<code>showDirectoryPicker</code>) ou subpastas organizadas em Downloads com tokens dinâmicos (<code>%Root%</code>, <code>%Title%</code>, <code>%Filename%</code>, <code>%Author%</code>, <code>%Volume%</code>, <code>%Format%</code>, <code>%Language%</code>), silencie a janela <em>Salvar como</em>, escolha EPUB 3 ou EPUB 2, ative notas pop-up e marque quais campos entram nas páginas de Informações e Encerramento.</p>
+            <h3>Arquivos &amp; Destino</h3>
+            <p>Organize livros em subpastas dentro de <code>Downloads</code> usando tokens (<code>%Root%</code>, <code>%Title%</code>, <code>%Filename%</code>, <code>%Author%</code>, <code>%Volume%</code>, <code>%Format%</code>, <code>%Language%</code>) ou escolha outra pasta no PC (como <em>Documentos</em>) nos navegadores compatíveis (Chrome, Edge e Brave no computador — no Firefox Desktop salva em subpastas de <code>Downloads</code> e no Firefox Android direto em <code>Downloads</code>). Também ajusta <em>Salvar como</em> e limpeza de caracteres inválidos.</p>
+          </article>
+
+          <article class="card">
+            <h3>Exportação &amp; Formatos (EPUB, PDF, Markdown)</h3>
+            <p>Configure EPUB 3/2, notas pop-up, páginas de Informações/Índice/Encerramento e limite de capítulos por EPUB; personalize o <strong>PDF</strong> com tamanho da página (<code>Automático</code>, <code>A4</code>, <code>Carta</code>, <code>A5</code>), margens (<code>Padrão</code>, <code>Compacta</code>, <code>Ampla</code>) e quebra por capítulo; ou ative <strong>YAML frontmatter</strong> opcional no Markdown para Obsidian e Logseq.</p>
           </article>
 
           <article class="card">
@@ -276,25 +281,20 @@
           </article>
 
           <article class="card">
-            <h3>Imagens &amp; Processamento de Capa</h3>
-            <p>Verifica os <em>magic bytes</em> de cada imagem (PNG, JPEG, GIF, WebP, AVIF, BMP), descarta respostas HTML/SVG disfarçadas ou pixels 1×1, deduplica figuras repetidas por hash de conteúdo, preserva GIF/APNG/WebP animados, achata fundos transparentes no JPEG, redimensiona e comprime imagens ou permite embrulhar a capa em <code>&lt;svg&gt;</code>.</p>
-          </article>
-
-          <article class="card">
-            <h3>Tipografia &amp; Stylesheet (CSS do Livro)</h3>
-            <p>Personalize conforto visual dentro dos EPUBs e HTMLs gerados: defina família tipográfica, tamanho base, altura de linha, espaçamento entre parágrafos, alinhamento e recuo de primeira linha estilo livro impresso — ou edite o CSS gerado ao vivo antes de exportar.</p>
+            <h3>Imagens, Capa &amp; Tipografia (CSS do Livro)</h3>
+            <p>Verifica os <em>magic bytes</em> de cada imagem (PNG, JPEG, GIF, WebP, AVIF, BMP), descarta respostas HTML/SVG disfarçadas ou pixels 1×1, deduplica figuras repetidas, preserva GIF/APNG/WebP animados, achata fundos transparentes no JPEG e permite ajustar fonte, altura de linha, alinhamento, recuo de primeira linha e CSS do livro ao vivo.</p>
           </article>
 
           <article class="card">
             <h3>Backup Global, Restauração &amp; Aba Logs</h3>
-            <p>Exporte e importe todas as preferências junto com suas Regras por Domínio em um único arquivo JSON portável, restaure todas as configurações avançadas em um clique e acompanhe eventos detalhados na aba <strong>Logs</strong> com filtros por severidade, <strong>Copiar Log</strong> e <strong>Baixar Log</strong>.</p>
+            <p>Exporte e importe todas as preferências junto com suas Regras por Domínio em um único arquivo JSON portável, restaure todas as configurações em um clique e acompanhe eventos detalhados na aba <strong>Logs</strong> com filtros por severidade, <strong>Copiar Log</strong>, <strong>Baixar Log</strong> e confirmação antes de limpar.</p>
           </article>
         </div>
 
         <div class="screenshot-grid" style="margin-block-start: 2rem;">
           <figure class="screenshot-card">
-            <img src="../assets/screenshots/workspace-settings.png" alt="Aba Opções Avançadas do WebPullBook exibindo Perfis de Leitor, modelos de caminho de saída e botões do seletor visual CSS" width="1280" height="800" loading="lazy">
-            <figcaption><strong>Opções Avançadas:</strong> configure modelos de pastas, seletores visuais isolados por domínio, filtros regex e Perfis de Leitor.</figcaption>
+            <img src="../assets/screenshots/workspace-settings.png" alt="Aba Configurações do WebPullBook exibindo Perfis de Leitor, modelos de caminho de saída e botões do seletor visual CSS" width="1280" height="800" loading="lazy">
+            <figcaption><strong>Configurações:</strong> gerencie idioma e tema, Perfis de Leitor, modelos de pastas, opções de EPUB/PDF/Markdown e seletores visuais isolados por domínio.</figcaption>
           </figure>
 
           <figure class="screenshot-card">
@@ -418,7 +418,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.8.1-beta</span></span>
+        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.9.0-beta</span></span>
         <span>Zero dependências de runtime • Execução local no navegador</span>
       </div>
     </div>

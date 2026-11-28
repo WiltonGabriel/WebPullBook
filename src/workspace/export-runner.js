@@ -14,7 +14,7 @@ import { exporterRegistry } from '../exporters/index.js';
 import { applyNavigationHeaderRules, clearNavigationHeaderRules } from '../core/dnr-rules.js';
 import { resolveParserForChapterUrl } from '../parsers/index.js';
 import { $, getCacheKey, getCurrentSeriesKey, state, t } from './state.js';
-import { appendLog, hideBanner, renderExportReport, showBanner } from './logger.js';
+import { appendLog, hideBanner, renderExportReport, showBanner, showToast } from './logger.js';
 import { readMetadataFromUi, readOptionsFromUi, saveOptions } from './options-storage.js';
 import { getChapterFromCaches, persistSessionSnapshot, renderChaptersTable } from './chapters-ui.js';
 import {
@@ -27,6 +27,21 @@ import {
 } from './download-storage.js';
 
 export { downloadBlobToChrome, formatOutputFilename, handlePickSaveFolder, handleUseDownloadsFolder };
+
+function summarizeSavedLocation(paths) {
+  if (!Array.isArray(paths) || paths.length === 0) return '';
+  if (paths.length === 1) return paths[0];
+  const parentDirs = paths.map((p) => {
+    const str = String(p || '');
+    const slashIdx = str.lastIndexOf('/');
+    return slashIdx > 0 ? str.slice(0, slashIdx) : '';
+  });
+  const firstDir = parentDirs[0];
+  if (firstDir && parentDirs.every((d) => d === firstDir)) {
+    return `${firstDir}/`;
+  }
+  return `${paths[0]} (+${paths.length - 1})`;
+}
 
 export async function waitWhilePaused(signal) {
   let announcedPause = false;
@@ -223,6 +238,7 @@ export async function handlePackEpub(arg = {}) {
   const allPackagedChapters = [];
   const chapterErrors = [];
   const imageWarnings = [];
+  const savedPaths = [];
   const extUpper = exporter.extension.toUpperCase();
   const seriesKey = getCurrentSeriesKey();
 
@@ -510,6 +526,7 @@ export async function handlePackEpub(arg = {}) {
       const savedPath = await saveBookOutput(outBlob, outName, activeDirHandle, {
         deliveryMode: exporter.deliveryMode || 'download'
       });
+      savedPaths.push(savedPath);
       filesGenerated++;
       appendLog(`Arquivo salvo: ${savedPath} (${(outBlob.size / 1024).toFixed(1)} KB, ${parsedChapters.length} caps)`);
     }
@@ -531,23 +548,42 @@ export async function handlePackEpub(arg = {}) {
     $('progress-label').textContent = t('progressDone');
     $('progress-detail').textContent = `${filesGenerated} ${extUpper}`;
 
+    const savedLocation = summarizeSavedLocation(savedPaths) || 'Downloads';
     if (filesGenerated > 0 && totalFailedChapters === 0) {
       showBanner(
         t('msgPackComplete', {
           files: filesGenerated,
           ext: extUpper,
-          ok: totalOkChapters
+          ok: totalOkChapters,
+          location: savedLocation
         }),
         imageWarnings.length > 0 ? 'info' : 'success'
+      );
+      showToast(
+        t('toastPackDoneMsg', { files: filesGenerated, ext: extUpper, ok: totalOkChapters }),
+        imageWarnings.length > 0 ? 'info' : 'success',
+        {
+          title: isPrintDelivery ? t('toastPdfReadyTitle') : t('toastDownloadDoneTitle'),
+          location: savedLocation
+        }
       );
     } else if (filesGenerated > 0 && totalFailedChapters > 0) {
       showBanner(
         t('msgPackPartialWarning', {
           files: filesGenerated,
           ext: extUpper,
-          failed: totalFailedChapters
+          failed: totalFailedChapters,
+          location: savedLocation
         }),
         'info'
+      );
+      showToast(
+        t('toastPackPartialMsg', { files: filesGenerated, ext: extUpper, failed: totalFailedChapters }),
+        'info',
+        {
+          title: isPrintDelivery ? t('toastPdfReadyTitle') : t('toastDownloadDoneTitle'),
+          location: savedLocation
+        }
       );
     } else {
       showBanner(t('msgPackAllFailed', { failed: totalFailedChapters }), 'error');

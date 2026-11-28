@@ -28,28 +28,50 @@ async function runFirefoxE2E() {
     const ffCaps = await ff.execAsync(`
       const rules = await chrome.declarativeNetRequest.getSessionRules();
       const saveBtn = document.querySelector('#btn-pick-save-folder');
+      saveBtn?.click();
+      const toastText = document.querySelector('#status-toast')?.textContent || '';
+      const aboutBtn = document.querySelector('#tab-btn-about');
+      aboutBtn?.click();
+      const aboutVisible = !document.querySelector('#tab-about')?.classList.contains('hidden');
+      document.querySelector('#tab-btn-main')?.click();
       return {
         rule1: rules.find((r) => r.id === 1) || null,
-        saveBtnHidden: saveBtn ? saveBtn.classList.contains('hidden') : false
+        saveBtnUnsupported: saveBtn ? saveBtn.classList.contains('is-unsupported') : false,
+        toastText,
+        aboutVisible
       };
     `);
     assert.ok(ffCaps.rule1, 'Firefox MV3 DNR Rule ID 1 (Origin removal) must be installed');
-    assert.equal(ffCaps.saveBtnHidden, true, 'Custom directory picker should be hidden on Firefox');
+    assert.equal(ffCaps.saveBtnUnsupported, true, 'Custom directory picker should be marked unsupported on Firefox');
+    assert.match(ffCaps.toastText, /Downloads/i, 'Clicking unsupported folder button should show friendly Downloads toast');
+    assert.equal(ffCaps.aboutVisible, true, 'Clicking About tab should display #tab-about panel');
 
-    // 2. Verify language switcher translates #opt-parser auto option & theme switcher updates data-theme
-    await ff.selectOption('#ui-lang-top', 'en');
+    // 2. Verify language & theme switchers inside Settings translate #opt-parser auto option, update data-theme, and preserve preset
+    await ff.click('[data-tab="advanced"]');
+    await ff.selectOption('#adv-reader-preset', 'kobo');
+    await ff.selectOption('#opt-ui-lang', 'en');
     assert.equal(
       await ff.execAsync(`return document.querySelector('#opt-parser option[value="auto"]')?.textContent?.trim();`),
       'Automatic (DOM Scoring)'
     );
-    await ff.selectOption('#ui-lang-top', 'pt');
+    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'kobo');
+    await ff.selectOption('#opt-ui-lang', 'pt');
     assert.equal(
       await ff.execAsync(`return document.querySelector('#opt-parser option[value="auto"]')?.textContent?.trim();`),
       'Automático (Pontuação DOM)'
     );
-    await ff.selectOption('#ui-theme-top', 'midnight');
+    await ff.selectOption('#opt-theme', 'midnight');
     assert.equal(await ff.execAsync(`return document.documentElement.dataset.theme;`), 'midnight');
-    await ff.selectOption('#ui-theme-top', 'system');
+    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'kobo');
+    await ff.selectOption('#opt-theme', 'system');
+
+    // Verify Clear Logs confirmation dialog
+    await ff.click('[data-tab="logs"]');
+    await ff.click('#btn-clear-logs');
+    await ff.waitFor(`return Boolean(document.querySelector('#confirm-clear-logs-modal')?.open);`, 5000);
+    await ff.click('#btn-confirm-clear-logs');
+    await ff.waitFor(`return !document.querySelector('#confirm-clear-logs-modal')?.open;`, 5000);
+    await ff.click('[data-tab="main"]');
 
     // 3. Verify Safe Mode toggle does NOT flip Reader Preset to 'custom'
     await ff.selectOption('#reader-preset', 'kobo');

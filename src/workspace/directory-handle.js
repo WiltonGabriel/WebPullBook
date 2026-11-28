@@ -125,11 +125,18 @@ export async function checkCustomDirStatus() {
   return state.customDirPermission;
 }
 
+export function isFirefoxAndroid() {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /Android/i.test(ua) && /Firefox|Gecko/i.test(ua);
+}
+
 export function isDirectAnchorDownloadOnly() {
   const inExtension = typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id);
+  if (!inExtension) return false;
+  if (isFirefoxAndroid()) return true;
   const hasDownloadsApi = Boolean(chrome?.downloads?.download);
   const hasDirPicker = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
-  return inExtension && !hasDownloadsApi && !hasDirPicker;
+  return !hasDownloadsApi && !hasDirPicker;
 }
 
 export function updateSaveLocationUi() {
@@ -138,7 +145,11 @@ export function updateSaveLocationUi() {
   const pickBtn = $('btn-pick-save-folder');
   if (pickBtn) {
     const canPickFolder = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
-    pickBtn.classList.toggle('hidden', !canPickFolder);
+    pickBtn.classList.remove('hidden');
+    pickBtn.classList.toggle('is-unsupported', !canPickFolder);
+    if ($('save-folder-note')) {
+      pickBtn.setAttribute('aria-describedby', 'save-folder-note');
+    }
   }
   if (!pill || !clearBtn) return;
 

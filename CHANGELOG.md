@@ -4,6 +4,15 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [1.9.0] - 2026-11-28 (Beta)
+
+### Workspace UX, Settings Reorganization & Mobile Polish
+- **Settings Tab & Cleaner Header (`src/workspace/`):** Renamed **Advanced Options** to **Settings** (`Configurações`), removed the topbar language and theme dropdowns for an uncluttered desktop and Android header, and moved **Interface Language** and **Interface Theme** directly below **Reader Profile** inside **General & Reader Profile** (preserving your active Reader Profile when switching language or theme).
+- **Split Files vs. Export & Formats (`src/workspace/workspace.html`, `src/workspace/settings-io.js`):** Separated the combined files card into dedicated **Files & Destination** and **Export & Formats** sections, each with its own **Restore Default** button.
+- **PDF & Markdown Export Options (`src/exporters/html-exporter.js`, `src/exporters/markdown-exporter.js`):** Added configurable **PDF** page size (`Auto`, `A4`, `Letter`, `A5`), margins (`Standard`, `Compact`, `Wide`), and per-chapter page breaks (`pdfPageSize`, `pdfMargins`, `pdfChapterBreak`), plus optional **YAML frontmatter** metadata (`mdYamlFrontmatter`) on Markdown exports for Obsidian and Logseq.
+- **Post-Export Toast, Save-Folder Hint & Log Confirmation (`src/workspace/logger.js`, `src/workspace/download-storage.js`, `src/workspace/workspace.js`):** Added a discreet post-export toast showing the exact saved destination path, browser-compatibility guidance when choosing a custom folder outside `Downloads`, and a confirmation dialog before clearing execution logs.
+- **Expanded About Tab, Footer, Touch-Swipe Tabs & Firefox for Android Download Fix (`src/workspace/`):** Added the **About** tab (overview, 3-step guide, output formats summary, shortcuts/troubleshooting tips, and project/release links), a minimalist workspace footer, a horizontal touch-swipe tab bar with soft edge-fade hints, and automatic `<a download>` routing on Firefox for Android (preventing exports from stalling on Android's stubbed `chrome.downloads.download` API) verified natively on Firefox for Android.
+
 ## [1.8.1] - 2026-11-28 (Beta)
 
 ### Workspace UI, Localization & Cleanup

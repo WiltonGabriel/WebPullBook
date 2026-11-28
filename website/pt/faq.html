@@ -184,7 +184,7 @@
           <details>
             <summary>Por que meu Perfil de Leitor mudou para "Personalizado" automaticamente?</summary>
             <div class="details-body">
-              <p>Os Perfis de Leitor são predefinições fixas. Sempre que você altera qualquer configuração individual em <strong>Opções Avançadas</strong> (inclusive opções fora de tipografia ou imagens, como a latência manual entre capítulos), o seletor muda para <strong>Personalizado</strong> para preservar seus ajustes manuais. Ao selecionar novamente um perfil nomeado, os valores daquele perfil são restaurados.</p>
+              <p>Os Perfis de Leitor são predefinições fixas. Sempre que você altera qualquer configuração individual de exportação ou extração em <strong>Configurações</strong> (inclusive opções fora de tipografia ou imagens, como a latência manual entre capítulos), o seletor muda para <strong>Personalizado</strong> para preservar seus ajustes manuais. Alterar Idioma ou Tema mantém o perfil intacto, e selecionar novamente um perfil nomeado restaura os valores dele.</p>
             </div>
           </details>
 
@@ -219,7 +219,7 @@
           <details>
             <summary>Consigo personalizar fonte, espaçamento ou recuo de parágrafo dentro do EPUB?</summary>
             <div class="details-body">
-              <p>Sim. Em <strong>Opções Avançadas &rarr; Tipografia &amp; Stylesheet (CSS do Livro)</strong>, você pode ajustar família de fontes, tamanho base, altura de linha, espaçamento entre parágrafos, alinhamento e recuo de primeira linha estilo livro impresso, além de editar o CSS diretamente.</p>
+              <p>Sim. Em <strong>Configurações &rarr; Tipografia &amp; Stylesheet (CSS do Livro)</strong>, você pode ajustar família de fontes, tamanho base, altura de linha, espaçamento entre parágrafos, alinhamento e recuo de primeira linha estilo livro impresso, além de editar o CSS diretamente.</p>
             </div>
           </details>
         </div>
@@ -242,7 +242,7 @@
           <details>
             <summary>O que fazer quando um site carrega 0 capítulos ou não encontra o texto?</summary>
             <div class="details-body">
-              <p>Abra <strong>Opções Avançadas &rarr; Extração, Parser &amp; Regras</strong>, clique em <strong>Apontar</strong> ao lado do seletor da lista ou do conteúdo para clicar direto na página aberta (ou use <strong>Auto-detectar seletores</strong>), confira em <strong>Testar seletores</strong> e clique em <strong>Salvar p/ Domínio</strong> antes de clicar em <strong>Carregar Obra</strong>. Regras por domínio ficam isoladas e nunca interferem em outros sites.</p>
+              <p>Abra <strong>Configurações &rarr; Extração, Parser &amp; Regras</strong>, clique em <strong>Apontar</strong> ao lado do seletor da lista ou do conteúdo para clicar direto na página aberta (ou use <strong>Auto-detectar seletores</strong>), confira em <strong>Testar seletores</strong> e clique em <strong>Salvar p/ Domínio</strong> antes de clicar em <strong>Carregar Obra</strong>. Regras por domínio ficam isoladas e nunca interferem em outros sites.</p>
             </div>
           </details>
 
@@ -309,7 +309,7 @@
           <details>
             <summary>Posso ajustar a velocidade manualmente ou pausar e continuar um download?</summary>
             <div class="details-body">
-              <p>Sim. Você pode ligar ou desligar o <strong>Modo Seguro</strong> ao vivo durante qualquer exportação, clicar em <strong>Pausar</strong> para interromper com segurança entre capítulos ou definir um intervalo manual em milissegundos (<code>0–30000 ms</code>) em <strong>Opções Avançadas &rarr; Rede, SPA &amp; Resiliência</strong>.</p>
+              <p>Sim. Você pode ligar ou desligar o <strong>Modo Seguro</strong> ao vivo durante qualquer exportação, clicar em <strong>Pausar</strong> para interromper com segurança entre capítulos ou definir um intervalo manual em milissegundos (<code>0–30000 ms</code>) em <strong>Configurações &rarr; Rede, SPA &amp; Resiliência</strong>.</p>
             </div>
           </details>
 
@@ -330,7 +330,7 @@
           <details>
             <summary>Posso escolher a pasta de saída ou fazer backup das configurações para outro PC?</summary>
             <div class="details-body">
-              <p>Dentro da pasta Downloads, modelos relativos de subpastas (ex.: <code>WebPullBook/%Author%/%Title%</code>) funcionam tanto no <strong>Firefox quanto no Chromium</strong>. No <strong>Chrome, Edge e Brave</strong>, você também pode clicar em <strong>Escolher Pasta no PC...</strong> para gravar direto em qualquer diretório. Para salvar ou levar preferências e Regras por Domínio a outro computador, use o backup JSON em <strong>Opções Avançadas &rarr; Backup &amp; Restauração Global</strong>.</p>
+              <p>Por padrão, os arquivos são salvos na pasta <code>Downloads</code> com modelos relativos de subpastas personalizáveis no Firefox Desktop e no Chromium (ex.: <code>WebPullBook/%Author%/%Title%</code>; no Firefox para Android salvam direto em <code>Downloads</code>). Escolher uma pasta fora de Downloads (como <em>Documentos</em>) em <strong>Escolher Pasta no PC...</strong> depende de suporte do navegador e funciona no <strong>Chrome, Edge e Brave</strong> no computador. Para salvar ou levar preferências e Regras por Domínio a outro computador, use o backup JSON em <strong>Configurações &rarr; Backup &amp; Restauração Global</strong>.</p>
             </div>
           </details>
         </div>
@@ -431,7 +431,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.8.1-beta</span></span>
+        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.9.0-beta</span></span>
         <span>Zero dependências de runtime • Execução local no navegador</span>
       </div>
     </div>

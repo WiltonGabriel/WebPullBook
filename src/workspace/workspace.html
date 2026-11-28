@@ -43,37 +43,28 @@
       </form>
 
       <div class="topbar-right">
-        <nav class="tabs" role="tablist" data-i18n-aria="ariaMainTabs" aria-label="Seções">
-          <button type="button" id="tab-btn-main" class="tab-btn active" role="tab" aria-selected="true" tabindex="0" data-tab="main" data-wpb-icon="book-open">
-            <span data-i18n="tabMain">Obra</span>
-          </button>
-          <button type="button" id="tab-btn-library" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="library" data-wpb-icon="library">
-            <span data-i18n="tabLibrary">Biblioteca</span>
-            <span id="library-badge" class="badge hidden">0</span>
-          </button>
-          <button type="button" id="tab-btn-advanced" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="advanced" data-wpb-icon="sliders">
-            <span data-i18n="tabAdvanced">Opções Avançadas</span>
-          </button>
-          <button type="button" id="tab-btn-logs" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="logs" data-wpb-icon="terminal">
-            <span data-i18n="tabLogs">Logs</span>
-            <span id="log-badge" class="badge hidden">0</span>
-            <span id="log-warn-badge" class="badge warn hidden" data-i18n-title="logWarnsTitle" title="Avisos leves">0</span>
-            <span id="log-error-badge" class="badge danger hidden" data-i18n-title="logErrorsTitle" title="Erros graves">0</span>
-          </button>
-        </nav>
-
-        <div class="topbar-selectors">
-          <select id="ui-lang-top" class="lang-select" data-i18n-aria="ariaLangSelect" aria-label="Idioma">
-            <option value="pt">Português</option>
-            <option value="en">English</option>
-          </select>
-          <select id="ui-theme-top" class="theme-select" data-i18n-aria="ariaThemeSelect" aria-label="Tema da interface" data-i18n-title="labelTheme" title="Tema da Interface">
-            <option value="system" data-i18n="themeSystemTop">Auto</option>
-            <option value="light" data-i18n="themeLightTop">Claro</option>
-            <option value="dark" data-i18n="themeDarkTop">Escuro</option>
-            <option value="sepia" data-i18n="themeSepiaTop">Sépia</option>
-            <option value="midnight" data-i18n="themeMidnightTop">Meia-noite</option>
-          </select>
+        <div class="tabs-scroll-shell" id="tabs-scroll-shell">
+          <nav class="tabs" role="tablist" data-i18n-aria="ariaMainTabs" aria-label="Seções">
+            <button type="button" id="tab-btn-main" class="tab-btn active" role="tab" aria-selected="true" tabindex="0" data-tab="main" data-wpb-icon="book-open">
+              <span data-i18n="tabMain">Obra</span>
+            </button>
+            <button type="button" id="tab-btn-library" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="library" data-wpb-icon="library">
+              <span data-i18n="tabLibrary">Biblioteca</span>
+              <span id="library-badge" class="badge hidden">0</span>
+            </button>
+            <button type="button" id="tab-btn-advanced" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="advanced" data-wpb-icon="sliders">
+              <span data-i18n="tabAdvanced">Configurações</span>
+            </button>
+            <button type="button" id="tab-btn-logs" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="logs" data-wpb-icon="terminal">
+              <span data-i18n="tabLogs">Logs</span>
+              <span id="log-badge" class="badge hidden">0</span>
+              <span id="log-warn-badge" class="badge warn hidden" data-i18n-title="logWarnsTitle" title="Avisos leves">0</span>
+              <span id="log-error-badge" class="badge danger hidden" data-i18n-title="logErrorsTitle" title="Erros graves">0</span>
+            </button>
+            <button type="button" id="tab-btn-about" class="tab-btn" role="tab" aria-selected="false" tabindex="-1" data-tab="about" data-wpb-icon="info">
+              <span data-i18n="tabAbout">Sobre</span>
+            </button>
+          </nav>
         </div>
       </div>
     </div>
@@ -106,7 +97,7 @@
               <input type="file" id="input-upload-cover" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
             </div>
             <p id="cover-format-note" class="inline-warn-note hidden" role="note" data-i18n="coverWebpWarning">
-              Capa em formato WebP/AVIF pode falhar em alguns leitores EPUB. Ative "Converter capa para JPEG" em Opções Avançadas.
+              Capa em formato WebP/AVIF pode falhar em alguns leitores EPUB. Ative "Converter capa para JPEG" em Configurações.
             </p>
           </div>
 
@@ -399,14 +390,14 @@
       </section>
     </section>
 
-    <!-- TAB 3: ADVANCED OPTIONS -->
+    <!-- TAB 3: SETTINGS -->
     <section id="tab-advanced" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-advanced" hidden>
       <div class="adv-grid">
         <section class="card span-2">
           <div class="card-header">
             <div>
-              <h2 data-i18n="advPresetHeading">Perfil de Leitor</h2>
-              <p class="muted sm mt-xs" data-i18n="advPresetDesc">Cada perfil é um conjunto fixo de opções e preenche as opções avançadas abaixo. Ao alterar qualquer opção avançada, o perfil muda automaticamente para Personalizado.</p>
+              <h2 data-i18n="advPresetHeading">Geral &amp; Perfil de Leitor</h2>
+              <p class="muted sm mt-xs" data-i18n="advPresetDesc">Escolha o perfil do seu leitor, o idioma e o tema da interface. Alterar qualquer opção de exportação abaixo muda o perfil automaticamente para Personalizado.</p>
             </div>
           </div>
           <div class="form-grid mt-sm">
@@ -425,12 +416,29 @@
                 Gera EPUB 2 clássico (recursos modernos limitados). Use apenas em leitores antigos.
               </p>
             </div>
+            <div class="field">
+              <label for="opt-ui-lang" data-i18n="labelUiLang">Idioma da Interface</label>
+              <select id="opt-ui-lang" data-i18n-aria="ariaLangSelect" aria-label="Idioma">
+                <option value="pt">Português</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="opt-theme" data-i18n="labelTheme">Tema da Interface</label>
+              <select id="opt-theme" data-i18n-aria="ariaThemeSelect" aria-label="Tema da interface">
+                <option value="system" data-i18n="themeSystem">Sistema (Automático)</option>
+                <option value="light" data-i18n="themeLight">Claro</option>
+                <option value="dark" data-i18n="themeDark">Escuro</option>
+                <option value="sepia" data-i18n="themeSepia">Sépia</option>
+                <option value="midnight" data-i18n="themeMidnight">Meia-noite</option>
+              </select>
+            </div>
           </div>
         </section>
 
         <section class="card">
           <div class="card-header">
-            <h2 data-i18n="advFilesHeading">Arquivos &amp; Padrão EPUB</h2>
+            <h2 data-i18n="advFilesHeading">Arquivos &amp; Destino</h2>
             <button type="button" id="btn-reset-files" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
           </div>
           <div class="form-grid mt-sm">
@@ -443,6 +451,9 @@
                   <button type="button" id="btn-use-downloads-folder" class="btn ghost sm hidden" data-i18n="btnUseDownloadsFolder">Usar Downloads</button>
                 </div>
               </div>
+              <small id="save-folder-note" class="muted" data-i18n="saveTargetBrowserNote">
+                Escolher uma pasta personalizada fora de Downloads (ex.: Documentos) depende do suporte do navegador (Chrome, Edge e Brave no PC). No Firefox e no celular, os arquivos são salvos na pasta Downloads.
+              </small>
             </div>
             <div class="field">
               <label for="opt-root-folder" data-i18n="labelRootFolder">Nome da Pasta Principal</label>
@@ -477,10 +488,6 @@
                 <code id="path-preview-text" class="path-preview-code">Downloads/WebPullBook/Minha Obra/Minha Obra.epub</code>
               </div>
             </div>
-            <div class="field span-2">
-              <label for="opt-max-chapters" data-i18n="labelMaxChapters">Máx. capítulos por EPUB (modo único)</label>
-              <input id="opt-max-chapters" type="number" min="1" max="10000" value="10000">
-            </div>
           </div>
 
           <div class="checks-col">
@@ -492,6 +499,24 @@
               <input type="checkbox" id="opt-remove-illegal" checked>
               <span data-i18n="optRemoveIllegal">Remover caracteres inválidos do nome de arquivo</span>
             </label>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 data-i18n="advExportHeading">Exportação &amp; Formatos</h2>
+            <button type="button" id="btn-reset-export" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+          </div>
+
+          <h3 class="sub-section-title" data-i18n="exportSubEpub">EPUB &amp; Estrutura do Livro</h3>
+          <div class="form-grid mt-sm">
+            <div class="field span-2">
+              <label for="opt-max-chapters" data-i18n="labelMaxChapters">Máx. capítulos por EPUB (modo único)</label>
+              <input id="opt-max-chapters" type="number" min="1" max="10000" value="10000">
+            </div>
+          </div>
+
+          <div class="checks-col">
             <label class="checkbox-row">
               <input type="checkbox" id="opt-epub3" checked>
               <span data-i18n="optEpub3">Padrão EPUB 3 (recomendado para leitores modernos; desmarque para EPUB 2 clássico)</span>
@@ -579,6 +604,43 @@
               </label>
             </div>
           </details>
+
+          <hr class="sub-divider">
+          <h3 class="sub-section-title" data-i18n="exportSubPdf">PDF (Imprimir / Salvar PDF)</h3>
+          <div class="form-grid mt-sm">
+            <div class="field">
+              <label for="opt-pdf-page-size" data-i18n="labelPdfPageSize">Tamanho da página</label>
+              <select id="opt-pdf-page-size">
+                <option value="auto" data-i18n="pdfPageSizeAuto">Automático (navegador)</option>
+                <option value="a4" data-i18n="pdfPageSizeA4">A4</option>
+                <option value="letter" data-i18n="pdfPageSizeLetter">Carta (Letter)</option>
+                <option value="a5" data-i18n="pdfPageSizeA5">A5 (livro / tablet)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="opt-pdf-margins" data-i18n="labelPdfMargins">Margens</label>
+              <select id="opt-pdf-margins">
+                <option value="standard" data-i18n="pdfMarginsStandard">Padrão (18 mm)</option>
+                <option value="compact" data-i18n="pdfMarginsCompact">Compacta (10 mm)</option>
+                <option value="wide" data-i18n="pdfMarginsWide">Ampla (24 mm)</option>
+              </select>
+            </div>
+          </div>
+          <div class="checks-col">
+            <label class="checkbox-row">
+              <input type="checkbox" id="opt-pdf-chapter-break" checked>
+              <span data-i18n="optPdfChapterBreak">Quebrar página a cada capítulo</span>
+            </label>
+          </div>
+
+          <hr class="sub-divider">
+          <h3 class="sub-section-title" data-i18n="exportSubMarkdown">Markdown (.md)</h3>
+          <div class="checks-col">
+            <label class="checkbox-row">
+              <input type="checkbox" id="opt-md-yaml">
+              <span data-i18n="optMdYaml">Incluir metadados em YAML frontmatter (Obsidian / Logseq)</span>
+            </label>
+          </div>
         </section>
 
         <section class="card">
@@ -714,12 +776,12 @@
           </div>
         </section>
 
-        <section class="card">
+        <section class="card span-2">
           <div class="card-header">
             <h2 data-i18n="advImagesHeading">Imagens &amp; Capa</h2>
             <button type="button" id="btn-reset-images" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
           </div>
-          <div class="form-grid mt-sm">
+          <div class="form-grid images-grid mt-sm">
             <div class="field">
               <label for="opt-img-res" data-i18n="labelImgRes">Resolução máxima das imagens (px)</label>
               <input id="opt-img-res" type="number" min="200" max="4000" step="20" value="1080">
@@ -731,7 +793,7 @@
                 <option value="png">PNG</option>
               </select>
             </div>
-            <div class="field span-2">
+            <div class="field">
               <label for="opt-image-quality" data-i18n="labelImageQuality">Qualidade JPEG na compressão (%)</label>
               <input id="opt-image-quality" type="number" min="40" max="98" step="5" value="85">
             </div>
@@ -805,7 +867,7 @@
           <div class="card-header">
             <div>
               <h2 data-i18n="advBackupHeading">Backup &amp; Restauração Global</h2>
-              <p class="muted sm mt-xs" data-i18n="advBackupDesc">Exporte/importe suas preferências e regras de domínio ou restaure todas as opções avançadas de uma vez.</p>
+              <p class="muted sm mt-xs" data-i18n="advBackupDesc">Exporte/importe suas preferências e regras de domínio ou restaure todas as configurações de uma vez.</p>
             </div>
             <button type="button" id="btn-reset-all-opts" class="btn danger sm" data-i18n="btnResetAllOpts">Restaurar Tudo</button>
           </div>
@@ -843,7 +905,91 @@
         <div id="log-output" class="log-box" role="log" data-i18n="logsEmpty">Nenhuma atividade registrada ainda.</div>
       </section>
     </section>
+
+    <!-- TAB 5: ABOUT -->
+    <section id="tab-about" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-about" hidden>
+      <div class="about-grid">
+        <section class="card">
+          <div class="about-brand-row">
+            <img src="../../icons/icon.svg" alt="" class="brand-icon" width="36" height="36">
+            <div>
+              <div class="row-gap">
+                <h2>WebPullBook</h2>
+                <span id="about-version-badge" class="status-pill">v1.9.0-beta</span>
+              </div>
+              <p class="muted sm" data-i18n="aboutOverviewHeading">Sobre a Extensão</p>
+            </div>
+          </div>
+          <p data-i18n="aboutOverviewDesc">
+            Extrai web novels, light novels, artigos e abas abertas diretamente no navegador e empacota em arquivos EPUB 2/3, PDF (Salvar como PDF), HTML Único Offline, Markdown e TXT organizados por volumes.
+          </p>
+          <p class="muted sm" data-i18n="aboutPrivacyDesc">
+            Execução 100% local: sem conta, sem servidores próprios e sem telemetria. Código aberto sob licença GNU AGPLv3.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="aboutHowToHeading">Como Usar em 3 Passos</h2>
+          <ol class="about-steps">
+            <li data-i18n="aboutStep1">Abra a página da obra ou capítulo no navegador e clique no ícone do WebPullBook (ou use Juntar Abas para transformar abas abertas em um livro).</li>
+            <li data-i18n="aboutStep2">Escolha o Perfil de Leitor (Kindle, Kobo, Padrão Moderno etc.) e o Formato de Saída desejado.</li>
+            <li data-i18n="aboutStep3">Selecione volumes ou capítulos, mantenha o Modo Seguro ativado em obras longas e clique em Empacotar (ou pressione Ctrl+Enter).</li>
+          </ol>
+          <ul class="about-tips muted sm">
+            <li data-i18n="aboutTipSelection">Use Ctrl+Clique ou Shift+Clique na tabela para marcar intervalos rapidamente.</li>
+            <li data-i18n="aboutTipLibrary">Salve séries na Biblioteca para buscar e baixar apenas capítulos novos depois.</li>
+            <li data-i18n="aboutTipCustomFolder">O destino padrão é a pasta Downloads; escolher outra pasta fora de Downloads (ex.: Documentos) depende de suporte do navegador (Chrome, Edge e Brave no PC).</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="aboutFormatsHeading">Formatos de Saída</h2>
+          <ul class="about-list">
+            <li data-i18n="aboutFormatEpub">EPUB 3 / EPUB 2: livros completos com capa, sumário por volume, notas pop-up e perfis para Kindle, Kobo e leitores modernos ou antigos.</li>
+            <li data-i18n="aboutFormatPdf">PDF (Imprimir / Salvar PDF): layout pronto para impressão com tamanho de página (A4, Carta, A5), margens e quebra de capítulo em Configurações.</li>
+            <li data-i18n="aboutFormatHtml">HTML Único Offline: arquivo autocontido com capa, imagens embutidas, sumário e tema claro/escuro adaptativo.</li>
+            <li data-i18n="aboutFormatMdTxt">Markdown (.md) e Texto Puro (.txt): saída limpa para leitura simples ou notas no Obsidian/Logseq (com opção de YAML frontmatter).</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="aboutHelpHeading">Atalhos &amp; Solução Rápida</h2>
+          <ul class="about-list">
+            <li data-i18n="aboutHelpShortcuts">Atalhos: pressione Ctrl+Enter (ou Cmd+Enter) para iniciar a exportação; use Ctrl+Clique e Shift+Clique para marcar capítulos ou volumes rapidamente.</li>
+            <li data-i18n="aboutHelpSelectors">Site sem detecção automática? Em Configurações → Extração, Parser &amp; Regras, use Auto-detectar ou Apontar na página aberta e salve uma Regra por Domínio.</li>
+            <li data-i18n="aboutHelpProtection">Página vazia ou bloqueio 403/503? Ative o Modo Seguro e o Modo SPA; se o site pedir verificação humana (CAPTCHA), conclua na aba normal e recarregue.</li>
+            <li data-i18n="aboutHelpLocalData">Dados locais: preferências, Biblioteca, Regras por Domínio e cache (IndexedDB) ficam somente no seu navegador e podem ser exportados ou limpos a qualquer momento.</li>
+          </ul>
+        </section>
+
+        <section class="card span-2">
+          <div class="card-header">
+            <h2 data-i18n="aboutLinksHeading">Projeto, Código-Fonte &amp; Suporte</h2>
+          </div>
+          <div class="about-links-row">
+            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook" target="_blank" rel="noopener noreferrer" data-i18n="aboutLinkRepo">Repositório no GitHub</a>
+            <a class="btn secondary sm" href="https://wiltongabriel.github.io/WebPullBook/" target="_blank" rel="noopener noreferrer" data-i18n="aboutLinkWebsite">Site Oficial &amp; Documentação</a>
+            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/releases" target="_blank" rel="noopener noreferrer" data-i18n="aboutLinkReleases">Notas da Versão (Releases)</a>
+            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/issues" target="_blank" rel="noopener noreferrer" data-i18n="aboutLinkIssues">Relatar Problema (Issues)</a>
+            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="aboutLinkLicense">Licença GNU AGPLv3</a>
+          </div>
+        </section>
+      </div>
+    </section>
   </main>
+
+  <footer class="workspace-footer">
+    <div class="workspace-footer-inner">
+      <span>WebPullBook <span id="workspace-version-footer">v1.9.0-beta</span> • GNU AGPLv3</span>
+      <nav class="workspace-footer-links" data-i18n-aria="ariaFooterLinks" aria-label="Links do projeto">
+        <a href="https://github.com/WiltonGabriel/WebPullBook" target="_blank" rel="noopener noreferrer" data-i18n="footerLinkRepo">Repositório GitHub</a>
+        <a href="https://wiltongabriel.github.io/WebPullBook/" target="_blank" rel="noopener noreferrer" data-i18n="footerLinkWebsite">Site Oficial</a>
+        <a href="https://github.com/WiltonGabriel/WebPullBook/issues" target="_blank" rel="noopener noreferrer" data-i18n="footerLinkIssues">Issues</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div id="status-toast" class="status-toast hidden" role="status" aria-live="polite"></div>
 
   <!-- MODAL: DEFINIR VOLUMES MANUALMENTE -->
   <dialog id="volume-modal" closedby="any" aria-labelledby="volume-modal-title">
@@ -1031,12 +1177,30 @@
       </form>
     </div>
     <div class="dialog-body">
-      <p id="confirm-reset-desc" data-i18n="modalResetDesc">Isso restaurará TODAS as seções de Opções Avançadas para o padrão de fábrica. Suas Regras por Domínio, Biblioteca e Cache não serão apagados.</p>
+      <p id="confirm-reset-desc" data-i18n="modalResetDesc">Isso restaurará TODAS as seções de Configurações para o padrão de fábrica. Suas Regras por Domínio, Biblioteca e Cache não serão apagados.</p>
     </div>
     <div class="dialog-footer">
       <form method="dialog" class="row-gap">
         <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCancelModal">Cancelar</button>
         <button type="button" id="btn-confirm-reset-all" class="btn danger" autofocus data-i18n="btnConfirmResetAll">Sim, restaurar tudo</button>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-clear-logs-modal" closedby="any" aria-labelledby="confirm-clear-logs-title">
+    <div class="dialog-header">
+      <h2 id="confirm-clear-logs-title" data-i18n="modalClearLogsTitle">Limpar o registro de execução?</h2>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p id="confirm-clear-logs-desc" data-i18n="modalClearLogsDesc">Você tem certeza que deseja limpar o log? Todas as entradas registradas nesta sessão serão removidas.</p>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog" class="row-gap">
+        <button type="submit" value="cancel" class="btn secondary" autofocus data-i18n="btnCancelModal">Cancelar</button>
+        <button type="button" id="btn-confirm-clear-logs" class="btn danger" data-i18n="btnConfirmClearLogs">Sim, limpar</button>
       </form>
     </div>
   </dialog>

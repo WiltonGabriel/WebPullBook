@@ -74,7 +74,7 @@ Portuguese (Brazil) & English (Bilingual UI)
 - **Screenshot 1 (`workspace-main.png`):** Main Workspace showing a multi-volume book loaded with cover art, Reader Profile selector, volume chips, and chapter table.
 - **Screenshot 2 (`workspace-preview-edit.png`):** Dry-run Chapter Preview and inline Quick Edit modal displaying sanitized prose and footnote references.
 - **Screenshot 3 (`workspace-library.png`):** Library & Local Cache tab showing a resumable local session and tracked series with new chapter badges.
-- **Screenshot 4 (`workspace-settings.png`):** Advanced Options tab showing Reader Profiles, output folder templates, and visual selector picker controls.
+- **Screenshot 4 (`workspace-settings.png`):** Settings tab showing General & Reader Profiles, destination folder templates, export options (EPUB/PDF/Markdown), and visual selector picker controls.
 - **Screenshot 5 (`workspace-epub-export.png`):** Completed 100% EPUB packaging with per-chapter status badges.
 
 ---

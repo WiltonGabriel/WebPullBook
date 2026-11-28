@@ -2,11 +2,11 @@
 
 **English** | [Português](pt/READER_PRESETS.pt.md)
 
-**WebPullBook** includes **Reader Profiles** (available both in the main **Series** tab and at the top of **Advanced Options**). Each profile configures multiple technical settings at once—everything a profile changes can also be inspected and adjusted individually under **Advanced Options**.
+**WebPullBook** includes **Reader Profiles** (available both in the main **Series** tab and at the top of **Settings**). Each profile configures multiple technical settings at once—everything a profile changes can also be inspected and adjusted individually under **Settings**.
 
-Profiles are **fixed presets** and cannot be edited. Whenever you change **any** option under **Advanced Options** (even one a profile does not control, such as the request delay), the selector switches to **Custom** and stays there until you pick a profile again. Picking a profile fills in all of its options at once.
+Profiles are **fixed presets** and cannot be edited. Whenever you change **any** export or extraction setting under **Settings** (even one a profile does not control, such as the request delay), the selector switches to **Custom** and stays there until you pick a profile again. Changing **Interface Language** or **Interface Theme** keeps your selected profile intact. Picking a profile fills in all of its options at once.
 
-Each profile sets the same group of Advanced Options: EPUB standard, pop-up footnotes, cover JPEG, image optimization and resolution, image format/quality, skip images, font, text alignment, line height, and paragraph indent. Picking a profile (from the **Series** tab or from **Advanced Options**) updates all of those fields on screen. The selector lists profiles in this order: Modern Default, Kobo & E-Readers, Kindle (Modern), Kindle (Legacy), Text Only, Legacy Default, Custom.
+Each profile sets the same group of Settings: EPUB standard, pop-up footnotes, cover JPEG, image optimization and resolution, image format/quality, skip images, font, text alignment, line height, and paragraph indent. Picking a profile (from the **Series** tab or from **Settings**) updates all of those fields on screen. The selector lists profiles in this order: Modern Default, Kobo & E-Readers, Kindle (Modern), Kindle (Legacy), Text Only, Legacy Default, Custom.
 
 ---
 
@@ -20,7 +20,7 @@ Each profile sets the same group of Advanced Options: EPUB standard, pop-up foot
 | **Kindle (Legacy)** (`kindle`) | EPUB 2 | No | Yes | Compressed JPEG | 1200px | Justified | *Send to Kindle* email/web/app (compatible with Amazon's cloud converter) |
 | **Text Only** (`textonly`) | EPUB 3 | Yes | Yes | Images skipped | — | Justified | Text-only books without inline images |
 | **Legacy Default** (`legacy`) | EPUB 2 | No | Yes | Compressed JPEG | 1080px | Justified | Older Sony Reader, early Nook, CoolReader, legacy firmwares |
-| **Custom** (`custom`) | User-defined | User-defined | User-defined | User-defined | User-defined | User-defined | Activated automatically when any Advanced Option is edited |
+| **Custom** (`custom`) | User-defined | User-defined | User-defined | User-defined | User-defined | User-defined | Activated automatically when any export or extraction setting is edited |
 
 ---
 

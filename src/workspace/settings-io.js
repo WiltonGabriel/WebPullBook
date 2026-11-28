@@ -48,7 +48,14 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
 
   const advInputs = document.querySelectorAll('#tab-advanced input, #tab-advanced select, #tab-advanced textarea');
   for (const el of advInputs) {
-    if (typoIds.includes(el.id) || el.id === 'opt-safe-mode' || el.id === 'adv-reader-preset' || el.type === 'file') {
+    if (
+      typoIds.includes(el.id) ||
+      el.id === 'opt-safe-mode' ||
+      el.id === 'adv-reader-preset' ||
+      el.id === 'opt-ui-lang' ||
+      el.id === 'opt-theme' ||
+      el.type === 'file'
+    ) {
       continue;
     }
     el.addEventListener('change', async () => {
@@ -97,27 +104,8 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
         'folderLayout',
         'customFolderTemplate',
         'customFilename',
-        'maxChaptersPerEpub',
         'noSaveAs',
-        'removeIllegal',
-        'createEpub3',
-        'popupFootnotes',
-        'addInfoPage',
-        'infoPageTitle',
-        'infoShowTitle',
-        'infoShowAuthor',
-        'infoShowGenres',
-        'infoShowSource',
-        'infoShowSynopsis',
-        'includeTocPage',
-        'tocTitle',
-        'addEndPage',
-        'endPageTitle',
-        'endPageMessage',
-        'endShowSummary',
-        'endShowSource',
-        'endShowGenerator',
-        'removeNavLinks'
+        'removeIllegal'
       ],
       async () => {
         await clearSavedDirectoryHandle();
@@ -125,6 +113,34 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
         updatePathPreview();
       }
     )
+  );
+
+  $('btn-reset-export').addEventListener('click', () =>
+    resetOptionSection('advExportHeading', [
+      'maxChaptersPerEpub',
+      'createEpub3',
+      'popupFootnotes',
+      'addInfoPage',
+      'infoPageTitle',
+      'infoShowTitle',
+      'infoShowAuthor',
+      'infoShowGenres',
+      'infoShowSource',
+      'infoShowSynopsis',
+      'includeTocPage',
+      'tocTitle',
+      'addEndPage',
+      'endPageTitle',
+      'endPageMessage',
+      'endShowSummary',
+      'endShowSource',
+      'endShowGenerator',
+      'removeNavLinks',
+      'pdfPageSize',
+      'pdfMargins',
+      'pdfChapterBreak',
+      'mdYamlFrontmatter'
+    ])
   );
 
   $('btn-reset-extraction').addEventListener('click', () =>

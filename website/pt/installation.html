@@ -107,7 +107,7 @@
         <div class="cta-row" style="margin-block-start: 1.25rem; margin-block-end: 0;">
           <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Firefox Add-ons (Desktop e Android)</a>
           <a class="btn secondary" href="#chromium-install">Chrome, Edge e Chromium</a>
-          <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">Download Manual (Releases)</a>
+          <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.9.0" data-wpb-link="releasesLatest">Download Manual (Releases)</a>
         </div>
       </div>
     </section>
@@ -139,13 +139,13 @@
             <span class="badge accent">Chrome • Edge • Brave • Vivaldi • Opera</span>
             <h3>Chrome e Navegadores Baseados em Chromium (Beta)</h3>
             <ol>
-              <li>Baixe o pacote para Chrome (<code>WebPullBook-v*-chrome.zip</code>) na versão mais recente em <a href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">GitHub Releases</a> e extraia para uma <strong>pasta permanente</strong> (ex.: <code>Documentos/Extensoes/WebPullBook/</code> — não apague nem mova essa pasta depois). A publicação na Chrome Web Store está em andamento.</li>
+              <li>Baixe o pacote para Chrome (<code>WebPullBook-v*-chrome.zip</code>) na versão mais recente em <a href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.9.0" data-wpb-link="releasesLatest">GitHub Releases</a> e extraia para uma <strong>pasta permanente</strong> (ex.: <code>Documentos/Extensoes/WebPullBook/</code> — não apague nem mova essa pasta depois). A publicação na Chrome Web Store está em andamento.</li>
               <li>No Google Chrome, Microsoft Edge, Brave, Vivaldi ou Opera, abra <code>chrome://extensions/</code> (ou <code>edge://extensions/</code> / <code>brave://extensions/</code>).</li>
               <li>Ative o <strong>Modo do desenvolvedor</strong> no canto superior direito.</li>
               <li>Clique em <strong>Carregar sem compactação</strong> e selecione a pasta extraída que contém <code>manifest.json</code>.</li>
             </ol>
             <div class="cta-row card-actions">
-              <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">Baixar Pacote Chrome</a>
+              <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.9.0" data-wpb-link="releasesLatest">Baixar Pacote Chrome</a>
             </div>
           </article>
         </div>
@@ -156,14 +156,14 @@
             <p>O GitHub Releases publica <strong>ambos</strong> os pacotes (<code>WebPullBook-v*-chrome.zip</code> e <code>WebPullBook-v*-firefox.zip</code>) junto dos checksums <code>.sha256</code> para quem prefere download direto ou instalação manual — ou veja abaixo como <a href="#from-source">rodar direto do código-fonte</a>.</p>
           </div>
           <div class="cta-row" style="margin-block-end: 0;">
-            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.8.1" data-wpb-link="releasesLatest">Última Release</a>
+            <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.9.0" data-wpb-link="releasesLatest">Última Release</a>
             <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/releases" data-wpb-link="releases">Todas as Releases &amp; Checksums</a>
           </div>
         </div>
 
         <div class="callout" style="margin-block-start: 1.5rem;">
           <strong>Atualizando ou Trocando de Computador Sem Perder Nada</strong>
-          <p>Quando sair uma versão nova no Chromium, extraia o novo <code>.zip</code> por cima da mesma pasta (ou rode <code>git pull</code>) e clique no botão circular de recarregar em <code>chrome://extensions/</code>. Suas preferências, séries da Biblioteca e regras de domínio permanecem intactas no <code>chrome.storage.local</code>. Vai formatar ou trocar de PC? Use <strong>Opções Avançadas &rarr; Backup &amp; Restauração Global</strong> para salvar tudo em JSON.</p>
+          <p>Quando sair uma versão nova no Chromium, extraia o novo <code>.zip</code> por cima da mesma pasta (ou rode <code>git pull</code>) e clique no botão circular de recarregar em <code>chrome://extensions/</code>. Suas preferências, séries da Biblioteca e regras de domínio permanecem intactas no <code>chrome.storage.local</code>. Vai formatar ou trocar de PC? Use <strong>Configurações &rarr; Backup &amp; Restauração Global</strong> para salvar tudo em JSON.</p>
         </div>
       </div>
     </section>
@@ -271,7 +271,7 @@
 
           <article class="card">
             <h3>Onde Ficam Salvos os Meus Ebooks?</h3>
-            <p>Por padrão, vão para <code>Downloads/WebPullBook/&lt;Título&gt;/</code>. Você pode personalizar subpastas por tokens ou — no Chrome, Edge e Brave — clicar em <strong>Escolher Pasta no PC...</strong> nas <strong>Opções Avançadas</strong>.</p>
+            <p>Por padrão, vão para <code>Downloads/WebPullBook/&lt;Título&gt;/</code> (ou direto em <code>Downloads</code> no Firefox para Android). Escolher outra pasta fora de Downloads (como <em>Documentos</em>) em <strong>Escolher Pasta no PC...</strong> depende do suporte do navegador e funciona no Chrome, Edge e Brave no computador. Ao concluir, o WebPullBook mostra o caminho exato salvo no aviso da tela.</p>
           </article>
         </div>
       </div>
@@ -348,7 +348,7 @@ REQUIRE_EPUBCHECK=1 npm run test:e2e:firefox</code></pre>
       </div>
 
       <div class="footer-bottom">
-        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.8.1-beta</span></span>
+        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.9.0-beta</span></span>
         <span>Zero dependências de runtime • Execução local no navegador</span>
       </div>
     </div>

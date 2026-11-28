@@ -13,9 +13,11 @@ import { applyI18nToDom } from '../src/workspace/i18n.js';
 import { sanitizeDomainRules } from '../src/workspace/domain-rules-ui.js';
 import {
   downloadBlobToChrome,
+  handlePickSaveFolder,
   saveBookOutput,
   writeBlobToDirectoryHandle
 } from '../src/workspace/download-storage.js';
+import { hideToast, showToast } from '../src/workspace/logger.js';
 import {
   isDirectAnchorDownloadOnly,
   updatePathPreview,
@@ -66,15 +68,29 @@ test('sanitizeImportedOptions rejects invalid payloads, strips polluted keys, va
   assert.equal(clean.grayscaleImages, false);
 
   assert.equal(sanitizeImportedOptions({ outputFormat: 'pdf' }).outputFormat, 'pdf');
+  const exportOpts = sanitizeImportedOptions({
+    pdfPageSize: 'a5',
+    pdfMargins: 'compact',
+    pdfChapterBreak: false,
+    mdYamlFrontmatter: true
+  });
+  assert.equal(exportOpts.pdfPageSize, 'a5');
+  assert.equal(exportOpts.pdfMargins, 'compact');
+  assert.equal(exportOpts.pdfChapterBreak, false);
+  assert.equal(exportOpts.mdYamlFrontmatter, true);
 
   const fallbackEnum = sanitizeImportedOptions({
     saveTargetMode: 'invalid-target',
     outputFormat: 'docx',
+    pdfPageSize: 'tabloid',
+    pdfMargins: 'huge',
     parserId: 'nonexistent-parser',
     readerPreset: 'nonexistent-preset'
   });
   assert.equal(fallbackEnum.saveTargetMode, DEFAULT_OPTIONS.saveTargetMode);
   assert.equal(fallbackEnum.outputFormat, DEFAULT_OPTIONS.outputFormat);
+  assert.equal(fallbackEnum.pdfPageSize, DEFAULT_OPTIONS.pdfPageSize);
+  assert.equal(fallbackEnum.pdfMargins, DEFAULT_OPTIONS.pdfMargins);
   assert.equal(fallbackEnum.parserId, DEFAULT_OPTIONS.parserId);
   assert.equal(fallbackEnum.readerPreset, DEFAULT_OPTIONS.readerPreset);
 });
@@ -109,8 +125,8 @@ test('getCacheKey separates entries by explicit parserId and applyThemeChoice pr
     `<html data-theme="dark">
       <head><meta name="color-scheme" content="dark"></head>
       <body>
-        <select id="ui-theme-top">
-          <option value="system">Auto</option>
+        <select id="opt-theme">
+          <option value="system">Sistema (Automático)</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
@@ -127,7 +143,7 @@ test('getCacheKey separates entries by explicit parserId and applyThemeChoice pr
 
   applyThemeChoice('system');
   assert.equal(doc.documentElement.dataset.theme, undefined);
-  assert.equal(doc.getElementById('ui-theme-top').value, 'system');
+  assert.equal(doc.getElementById('opt-theme').value, 'system');
   assert.equal(store.has('wpb-color-scheme'), false);
 
   const keyA = getCacheKey('https://example.org/ch1', 'royalroad');
@@ -260,14 +276,14 @@ test('populateRegistries tags parser auto option and output formats with data-i1
 
 test('workspace.html tab buttons declare minimalist SVG icons supported by icons.js', () => {
   const doc = globalThis.document;
-  for (const iconName of ['book-open', 'library', 'sliders', 'terminal']) {
+  for (const iconName of ['book-open', 'library', 'sliders', 'terminal', 'info']) {
     const svg = createIcon(iconName);
     assert.ok(svg.children.length >= 2, `icon "${iconName}" should have SVG child shapes`);
   }
   const html = fs.readFileSync(new URL('../src/workspace/workspace.html', import.meta.url), 'utf8');
   const parsed = new doc.defaultView.DOMParser().parseFromString(html, 'text/html');
   const tabs = Array.from(parsed.querySelectorAll('.tab-btn'));
-  assert.equal(tabs.length, 4);
+  assert.equal(tabs.length, 5);
   for (const tab of tabs) {
     assert.ok(tab.getAttribute('data-wpb-icon'), `tab ${tab.id} missing data-wpb-icon`);
   }
@@ -389,11 +405,12 @@ test('saveBookOutput print delivery mounts hidden iframe, sets title, triggers p
   }
 });
 
-test('directory-handle adapts save location and path preview on mobile anchor-only browsers', () => {
-  const doc = new DOMParser().parseFromString(
-    `<div id="save-folder-status"></div>
+test('directory-handle adapts save location and path preview on mobile anchor-only browsers', async () => {
+  const doc = globalThis.document;
+  doc.body.innerHTML = `<div id="save-folder-status"></div>
      <button id="btn-use-downloads-folder"></button>
      <button id="btn-pick-save-folder"></button>
+     <small id="save-folder-note"></small>
      <span id="path-preview-text"></span>
      <select id="opt-folder-layout"><option value="root-title">Root</option></select>
      <select id="output-format"><option value="epub">EPUB</option></select>
@@ -404,10 +421,7 @@ test('directory-handle adapts save location and path preview on mobile anchor-on
      <input id="opt-root-folder" value="WebPullBook"/>
      <input id="opt-folder-template" value="%Root%/%Title%"/>
      <input id="opt-custom-filename" value="%Filename%"/>
-     <input id="opt-remove-illegal" type="checkbox" checked/>`,
-    'text/html'
-  );
-  globalThis.document = doc;
+     <input id="opt-remove-illegal" type="checkbox" checked/>`;
   globalThis.chrome = { runtime: { id: 'webpullbook-android' } };
   state.options.uiLang = 'en';
   state.options.saveTargetMode = 'downloads';
@@ -417,6 +431,101 @@ test('directory-handle adapts save location and path preview on mobile anchor-on
   updatePathPreview();
 
   assert.equal(doc.getElementById('save-folder-status').textContent, 'Device Downloads (saved directly without subfolders on mobile)');
-  assert.equal(doc.getElementById('btn-pick-save-folder').classList.contains('hidden'), true);
+  assert.equal(doc.getElementById('btn-pick-save-folder').classList.contains('hidden'), false);
+  assert.equal(doc.getElementById('btn-pick-save-folder').classList.contains('is-unsupported'), true);
   assert.equal(doc.getElementById('path-preview-text').textContent, 'Downloads/My Story.epub');
+
+  const AnchorProto = doc.defaultView.HTMLAnchorElement.prototype;
+  const origAnchorClick = AnchorProto.click;
+  const origCreateObjectURL = URL.createObjectURL;
+  const origRevokeObjectURL = URL.revokeObjectURL;
+  AnchorProto.click = () => {};
+  URL.createObjectURL = () => 'blob:mock-mobile';
+  URL.revokeObjectURL = () => {};
+  try {
+    const out = await saveBookOutput(new Blob(['epub']), 'WebPullBook/My Story/My Story.epub');
+    assert.equal(out, 'Downloads/My Story.epub');
+  } finally {
+    AnchorProto.click = origAnchorClick;
+    URL.createObjectURL = origCreateObjectURL;
+    URL.revokeObjectURL = origRevokeObjectURL;
+  }
+});
+
+test('showToast displays exact saved path, dismisses cleanly, and handlePickSaveFolder notifies when unsupported', async () => {
+  const doc = globalThis.document;
+  doc.body.innerHTML = `<div id="status-banner" class="banner hidden"></div>
+    <div id="status-toast" class="status-toast hidden"></div>`;
+  state.options.uiLang = 'pt';
+
+  showToast('1 arquivo EPUB salvo em:', 'success', {
+    title: 'Download concluído',
+    location: 'Downloads/WebPullBook/Obra/Obra.epub',
+    durationMs: 0
+  });
+  const toastEl = doc.getElementById('status-toast');
+  assert.equal(toastEl.classList.contains('hidden'), false);
+  assert.equal(toastEl.classList.contains('success'), true);
+  assert.equal(toastEl.querySelector('strong').textContent, 'Download concluído');
+  assert.equal(toastEl.querySelector('.toast-path').textContent, 'Downloads/WebPullBook/Obra/Obra.epub');
+
+  toastEl.querySelector('.toast-close').click();
+  assert.equal(toastEl.classList.contains('hidden'), true);
+
+  const prevWindow = globalThis.window;
+  globalThis.window = doc.defaultView;
+  try {
+    await handlePickSaveFolder();
+    assert.equal(doc.getElementById('status-banner').classList.contains('hidden'), false);
+    assert.equal(toastEl.classList.contains('hidden'), false);
+    assert.match(toastEl.textContent, /Downloads/);
+    hideToast();
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+});
+
+test('downloadBlobToChrome routes Firefox for Android directly to anchor download even when chrome.downloads exists', async () => {
+  const doc = globalThis.document;
+  const origNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const AnchorProto = doc.defaultView.HTMLAnchorElement.prototype;
+  const origAnchorClick = AnchorProto.click;
+  const origCreateObjectURL = URL.createObjectURL;
+  const origRevokeObjectURL = URL.revokeObjectURL;
+
+  let downloadsApiCalled = false;
+  let clickedDownloadName = '';
+  globalThis.chrome = {
+    runtime: { id: 'webpullbook-fenix' },
+    downloads: {
+      download: () => {
+        downloadsApiCalled = true;
+        return new Promise(() => {});
+      }
+    }
+  };
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { userAgent: 'Mozilla/5.0 (Android 17; Mobile; rv:161.0) Gecko/161.0 Firefox/161.0' }
+  });
+  AnchorProto.click = function () {
+    clickedDownloadName = this.download;
+  };
+  URL.createObjectURL = () => 'blob:mock-fenix';
+  URL.revokeObjectURL = () => {};
+
+  try {
+    assert.equal(isDirectAnchorDownloadOnly(), true);
+    const out = await saveBookOutput(new Blob(['epub']), 'WebPullBook/Crônica E2E/Crônica E2E.epub');
+    assert.equal(downloadsApiCalled, false);
+    assert.equal(clickedDownloadName, 'Crônica E2E.epub');
+    assert.equal(out, 'Downloads/Crônica E2E.epub');
+  } finally {
+    AnchorProto.click = origAnchorClick;
+    URL.createObjectURL = origCreateObjectURL;
+    URL.revokeObjectURL = origRevokeObjectURL;
+    if (origNavDesc) Object.defineProperty(globalThis, 'navigator', origNavDesc);
+    else delete globalThis.navigator;
+  }
 });

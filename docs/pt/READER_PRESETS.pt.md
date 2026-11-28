@@ -2,11 +2,11 @@
 
 [English](../READER_PRESETS.md) | **Português**
 
-O **WebPullBook** inclui **Perfis de Leitor** (disponíveis tanto na aba principal **Obra** quanto no topo de **Opções Avançadas**). Cada perfil ajusta várias configurações técnicas de uma vez — tudo o que um perfil altera também pode ser conferido e modificado individualmente nas **Opções Avançadas**.
+O **WebPullBook** inclui **Perfis de Leitor** (disponíveis tanto na aba principal **Obra** quanto no topo de **Configurações**). Cada perfil ajusta várias configurações técnicas de uma vez — tudo o que um perfil altera também pode ser conferido e modificado individualmente em **Configurações**.
 
-Os perfis são **predefinições fixas** e não podem ser editados. Sempre que você altera **qualquer** opção em **Opções Avançadas** (mesmo uma que o perfil não controla, como o atraso entre requisições), o seletor muda para **Personalizado** e permanece assim até você escolher um perfil novamente. Ao escolher um perfil, todas as opções dele são preenchidas de uma vez.
+Os perfis são **predefinições fixas** e não podem ser editados. Sempre que você altera **qualquer** opção de exportação ou extração em **Configurações** (mesmo uma que o perfil não controla, como o atraso entre requisições), o seletor muda para **Personalizado** e permanece assim até você escolher um perfil novamente. Alterar **Idioma da Interface** ou **Tema da Interface** preserva o perfil selecionado. Ao escolher um perfil, todas as opções dele são preenchidas de uma vez.
 
-Cada perfil define o mesmo conjunto de Opções Avançadas: padrão EPUB, notas pop-up, capa JPEG, otimização e resolução de imagens, formato/qualidade das imagens, ignorar imagens, fonte, alinhamento, espaçamento entre linhas e recuo de parágrafo. Ao escolher um perfil (na aba **Obra** ou em **Opções Avançadas**), todos esses campos são atualizados na tela. O seletor lista os perfis nesta ordem: Padrão Moderno, Kobo e Leitores Digitais, Kindle (Moderno), Kindle (Antigo), Somente Texto, Padrão Antigo, Personalizado.
+Cada perfil define o mesmo conjunto de Configurações: padrão EPUB, notas pop-up, capa JPEG, otimização e resolução de imagens, formato/qualidade das imagens, ignorar imagens, fonte, alinhamento, espaçamento entre linhas e recuo de parágrafo. Ao escolher um perfil (na aba **Obra** ou em **Configurações**), todos esses campos são atualizados na tela. O seletor lista os perfis nesta ordem: Padrão Moderno, Kobo e Leitores Digitais, Kindle (Moderno), Kindle (Antigo), Somente Texto, Padrão Antigo, Personalizado.
 
 ---
 
@@ -20,7 +20,7 @@ Cada perfil define o mesmo conjunto de Opções Avançadas: padrão EPUB, notas 
 | **Kindle (Antigo)** (`kindle`) | EPUB 2 | Não | Sim | JPEG comprimido | 1200px | Justificado | Envio por *Send to Kindle* (e-mail/web/app) compatível com conversor Amazon |
 | **Somente Texto** (`textonly`) | EPUB 3 | Sim | Sim | Ignora imagens | — | Justificado | Livros compostos apenas por texto sem imagens internas |
 | **Padrão Antigo** (`legacy`) | EPUB 2 | Não | Sim | JPEG comprimido | 1080px | Justificado | Aparelhos antigos (Sony Reader, Nook antigo, CoolReader) |
-| **Personalizado** (`custom`) | Manual | Manual | Manual | Manual | Manual | Manual | Ativado automaticamente ao editar qualquer opção avançada |
+| **Personalizado** (`custom`) | Manual | Manual | Manual | Manual | Manual | Manual | Ativado automaticamente ao editar qualquer opção de exportação ou extração |
 
 ---
 

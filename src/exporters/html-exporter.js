@@ -150,6 +150,20 @@ export class HtmlExporter extends BaseExporter {
     }
 
     const tocHeading = String(options.tocTitle || '').trim() || labels.toc;
+    const includeToc = options.includeTocPage !== false;
+    const tocBlock = includeToc
+      ? `\n  <nav class="toc-box">\n    <h2>${escapeXml(tocHeading)} (${parsedChapters.length} ${labels.chapterWord(parsedChapters.length)})</h2>\n    <ol>\n      ${tocLinks}\n    </ol>\n  </nav>`
+      : '';
+    const PAGE_SIZE_CSS = { a4: 'A4', letter: 'letter', a5: 'A5' };
+    const PAGE_MARGIN_CSS = { compact: '10mm 10mm', standard: '18mm 16mm', wide: '24mm 22mm' };
+    const pageSizeRule = PAGE_SIZE_CSS[options.pdfPageSize] ? `size: ${PAGE_SIZE_CSS[options.pdfPageSize]}; ` : '';
+    const pageMarginRule = PAGE_MARGIN_CSS[options.pdfMargins] || PAGE_MARGIN_CSS.standard;
+    const pdfChapterBreak = options.pdfChapterBreak !== false;
+    const chapterPrintBreakCss = pdfChapterBreak
+      ? `.chapter { break-before: page; page-break-before: always; }
+      .chapter-sep { display: none; }`
+      : `.chapter { break-before: auto; page-break-before: auto; }
+      .chapter-sep { margin: 1.5rem 0; border-top: 1px solid #cbd5e1; }`;
     const html = `<!DOCTYPE html>
 <html lang="${escapeXml(safeLang)}">
 <head>
@@ -164,15 +178,14 @@ export class HtmlExporter extends BaseExporter {
     .toc-box { border: 1px solid #8884; padding: 1rem 1.25rem; border-radius: 10px; margin: 1.5rem 0 2.5rem; }
     .toc-box ol { max-height: 360px; overflow-y: auto; }
     .chapter-sep { margin: 3rem 0; border: none; border-top: 2px solid #8884; }
-    @page { margin: 18mm 16mm; }
+    @page { ${pageSizeRule}margin: ${pageMarginRule}; }
     @media print {
       :root { color-scheme: light; }
       body { max-width: none; margin: 0; padding: 0; color: #111; background: #fff; font-size: 11pt; }
       header { break-after: page; page-break-after: always; }
       .toc-box { border-color: #cbd5e1; break-after: page; page-break-after: always; }
       .toc-box ol { max-height: none; overflow: visible; }
-      .chapter { break-before: page; page-break-before: always; }
-      .chapter-sep { display: none; }
+      ${chapterPrintBreakCss}
       h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
       img, figure, blockquote, pre, table { break-inside: avoid; page-break-inside: avoid; }
       p { orphans: 3; widows: 3; }
@@ -188,13 +201,7 @@ export class HtmlExporter extends BaseExporter {
     <h1>${escapeXml(bookTitle)}</h1>
     <p class="wpb-center"><strong>${labels.author}:</strong> ${escapeXml(metadata.author || '<unknown>')}</p>
     ${metadata.synopsis ? `<div class="info-box"><p>${escapeXml(metadata.synopsis).replace(/\n+/g, '</p><p>')}</p></div>` : ''}
-  </header>
-  <nav class="toc-box">
-    <h2>${escapeXml(tocHeading)} (${parsedChapters.length} ${labels.chapterWord(parsedChapters.length)})</h2>
-    <ol>
-      ${tocLinks}
-    </ol>
-  </nav>
+  </header>${tocBlock}
   <main>
     ${sections.join('\n<hr class="chapter-sep"/>\n')}
   </main>${endBlock}

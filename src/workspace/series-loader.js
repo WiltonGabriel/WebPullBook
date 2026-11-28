@@ -208,7 +208,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
     );
     if (series.chapters.length === 0) {
       appendLog(
-        `Aviso: nenhum capítulo localizado em ${url}. Tente Modo SPA ou Apontar nas Opções Avançadas.`,
+        `Aviso: nenhum capítulo localizado em ${url}. Tente Modo SPA ou Apontar em Configurações.`,
         'warn'
       );
       showBanner(t('msgLoadedZero'), 'info');

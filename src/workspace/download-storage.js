@@ -1,10 +1,11 @@
 import { buildOutputPath } from '../core/parser-engine.js';
 import { state, t } from './state.js';
-import { appendLog, showBanner } from './logger.js';
+import { appendLog, showBanner, showToast } from './logger.js';
 import { saveOptions } from './options-storage.js';
 import {
   checkCustomDirStatus,
   clearSavedDirectoryHandle,
+  isDirectAnchorDownloadOnly,
   loadSavedDirectoryHandle,
   persistDirectoryHandle,
   updatePathPreview,
@@ -213,12 +214,17 @@ export async function saveBookOutput(
     }
   }
   await downloadBlobToChrome(blob, relativePath);
+  if (isDirectAnchorDownloadOnly()) {
+    const flatName = String(relativePath || '').split('/').pop() || 'webpullbook-ebook.epub';
+    return `Downloads/${flatName}`;
+  }
   return `Downloads/${relativePath}`;
 }
 
 export async function handlePickSaveFolder() {
-  if (typeof window.showDirectoryPicker !== 'function') {
-    showBanner(t('saveTargetUnsupported'), 'error');
+  if (typeof window === 'undefined' || typeof window.showDirectoryPicker !== 'function') {
+    showToast(t('saveTargetUnsupported'), 'info');
+    showBanner(t('saveTargetUnsupported'), 'info');
     return;
   }
   try {
@@ -266,7 +272,7 @@ async function triggerAnchorDownload(url, filename, revokeNow) {
     // Brief yield keeps sequential multi-volume <a download> triggers from colliding on mobile browsers
     await new Promise((resolve) => setTimeout(resolve, 250));
   } finally {
-    const revokeTimer = setTimeout(revokeNow, 30000);
+    const revokeTimer = setTimeout(revokeNow, 60000);
     revokeTimer.unref?.();
   }
 }
@@ -283,21 +289,37 @@ export async function downloadBlobToChrome(blob, filename) {
     URL.revokeObjectURL(url);
   };
 
-  if (chrome?.downloads?.download) {
+  if (chrome?.downloads?.download && !isDirectAnchorDownloadOnly()) {
     let downloadId = null;
     try {
-      downloadId = await chrome.downloads.download({
-        url,
-        filename,
-        saveAs,
-        conflictAction: 'uniquify'
-      });
+      const startPromise = Promise.resolve(
+        chrome.downloads.download({
+          url,
+          filename,
+          saveAs,
+          conflictAction: 'uniquify'
+        })
+      );
+      if (saveAs) {
+        downloadId = await startPromise;
+      } else {
+        let startTimer = null;
+        downloadId = await Promise.race([
+          startPromise,
+          new Promise((_, reject) => {
+            startTimer = setTimeout(() => reject(new Error('downloads.download start timed out')), 15000);
+            startTimer.unref?.();
+          })
+        ]).finally(() => {
+          if (startTimer) clearTimeout(startTimer);
+        });
+      }
     } catch (err) {
       if (/cancel/i.test(err?.message || '')) {
         revokeNow();
         throw err;
       }
-      // Fall back to DOM anchor download when chrome.downloads is unsupported (e.g. Firefox for Android)
+      // Fall back to DOM anchor download when chrome.downloads is unsupported or stalls (e.g. Firefox for Android)
       await triggerAnchorDownload(url, filename, revokeNow);
       return;
     }

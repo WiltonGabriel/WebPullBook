@@ -134,6 +134,16 @@ async function checkFirefoxHostPermissions() {
   }
 }
 
+function updateTabsScrollHints() {
+  const shell = $('tabs-scroll-shell');
+  const tabs = shell?.querySelector('.tabs');
+  if (!shell || !tabs) return;
+  const canLeft = tabs.scrollLeft > 4;
+  const canRight = tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 4;
+  shell.classList.toggle('can-scroll-left', canLeft);
+  shell.classList.toggle('can-scroll-right', canRight);
+}
+
 function applyLanguageChoice(lang) {
   state.options.uiLang = lang === 'en' ? 'en' : 'pt';
   applyI18nToDom(state.options.uiLang);
@@ -152,13 +162,21 @@ function applyLanguageChoice(lang) {
   }
   renderLibrary();
   renderCacheSessions();
+  requestAnimationFrame?.(updateTabsScrollHints);
 }
 
 function wireEvents() {
+  const tabsNav = document.querySelector('.tabs');
+  if (tabsNav) {
+    tabsNav.addEventListener('scroll', updateTabsScrollHints, { passive: true });
+    window.addEventListener('resize', updateTabsScrollHints);
+  }
+
   for (const btn of document.querySelectorAll('.tab-btn')) {
     btn.addEventListener('click', () => {
       switchTab(btn.dataset.tab);
       if (btn.dataset.tab === 'library') renderCacheSessions();
+      requestAnimationFrame?.(updateTabsScrollHints);
     });
   }
 
@@ -178,6 +196,7 @@ function wireEvents() {
         const nextTab = tabs[nextIdx];
         switchTab(nextTab.dataset.tab);
         if (nextTab.dataset.tab === 'library') renderCacheSessions();
+        requestAnimationFrame?.(updateTabsScrollHints);
         nextTab.focus();
       }
     });
@@ -309,14 +328,14 @@ function wireEvents() {
     showBanner(t('msgCacheCleared'), 'info');
   });
 
-  $('ui-lang-top').addEventListener('change', async () => {
-    const newLang = $('ui-lang-top').value;
+  $('opt-ui-lang').addEventListener('change', async () => {
+    const newLang = $('opt-ui-lang').value;
     applyLanguageChoice(newLang);
     await saveOptions();
   });
 
-  $('ui-theme-top').addEventListener('change', async () => {
-    const newTheme = $('ui-theme-top').value;
+  $('opt-theme').addEventListener('change', async () => {
+    const newTheme = $('opt-theme').value;
     state.options.theme = newTheme;
     applyThemeChoice(newTheme);
     await saveOptions();
@@ -553,7 +572,13 @@ function wireEvents() {
       showBanner(err?.message || 'Clipboard error', 'error');
     }
   });
+  const clearLogsDialog = $('confirm-clear-logs-modal');
   $('btn-clear-logs').addEventListener('click', () => {
+    if (state.logs.length === 0) return;
+    clearLogsDialog.showModal();
+  });
+  $('btn-confirm-clear-logs').addEventListener('click', () => {
+    clearLogsDialog.close('confirm');
     state.logs = [];
     $('log-output').textContent = t('logsCleared');
     updateLogBadges();
@@ -649,6 +674,12 @@ async function init() {
 
     populateRegistries();
     applyStaticIcons();
+    const manifestVer = typeof chrome !== 'undefined' ? chrome.runtime?.getManifest?.()?.version_name || chrome.runtime?.getManifest?.()?.version : '';
+    if (manifestVer) {
+      const label = manifestVer.startsWith('v') ? manifestVer : `v${manifestVer}`;
+      if ($('about-version-badge')) $('about-version-badge').textContent = label;
+      if ($('workspace-version-footer')) $('workspace-version-footer').textContent = label;
+    }
     await loadOptions(applyLanguageChoice);
     await checkFirefoxHostPermissions();
     await loadDomainRules();
@@ -656,6 +687,7 @@ async function init() {
     await loadLibrary(renderLibrary);
     await renderCacheSessions();
     wireEvents();
+    updateTabsScrollHints();
 
     if (hasInitialUrl) {
       $('starting-url').value = initialUrl;

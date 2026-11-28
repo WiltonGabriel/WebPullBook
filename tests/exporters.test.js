@@ -276,16 +276,31 @@ test('PdfExporter configures print delivery and produces print-ready HTML with c
 
   const blob = await pdfExp.exportBook(makeBookContext());
   const html = await blob.text();
-  assert.match(html, /@page\s*\{/);
+  assert.match(html, /@page\s*\{\s*margin:\s*18mm 16mm;/);
   assert.match(html, /@media print\s*\{/);
+  assert.match(html, /\.chapter\s*\{\s*break-before:\s*page;/);
   assert.match(html, /href="#ch-1"/);
   assert.match(html, /Um aviso antigo/);
+
+  const customCtx = makeBookContext();
+  customCtx.options = {
+    ...customCtx.options,
+    pdfPageSize: 'a5',
+    pdfMargins: 'compact',
+    pdfChapterBreak: false,
+    includeTocPage: false
+  };
+  const customHtml = await (await pdfExp.exportBook(customCtx)).text();
+  assert.match(customHtml, /@page\s*\{\s*size:\s*A5;\s*margin:\s*10mm 10mm;/);
+  assert.match(customHtml, /\.chapter\s*\{\s*break-before:\s*auto;/);
+  assert.doesNotMatch(customHtml, /<nav class="toc-box">/);
 });
 
-test('MarkdownExporter and TxtExporter render readable formatted documents', async () => {
+test('MarkdownExporter and TxtExporter render readable formatted documents and optional YAML frontmatter', async () => {
   const ctx = makeBookContext();
 
   const md = await (await exporterRegistry.get('md').exportBook(ctx)).text();
+  assert.doesNotMatch(md, /^---\ntitle:/);
   assert.match(md, /^# Crônica de Teste/m);
   assert.match(md, /\*\*negrito\*\*/);
   assert.match(md, /\*itálico\*/);
@@ -293,6 +308,11 @@ test('MarkdownExporter and TxtExporter render readable formatted documents', asy
   assert.match(md, /> Um aviso antigo\./);
   assert.match(md, /```\ncodigo\(\)\n```/);
   assert.match(md, /- Item A/);
+
+  const yamlCtx = makeBookContext();
+  yamlCtx.options = { ...yamlCtx.options, mdYamlFrontmatter: true };
+  const mdYaml = await (await exporterRegistry.get('md').exportBook(yamlCtx)).text();
+  assert.match(mdYaml, /^---\ntitle: "Crônica de Teste"\nauthor: "Autora Exemplo"\nlanguage: "pt"\nsource: "https:\/\/example\.com\/series\/chronicle"\ntags:\n  - "Fantasia"\n  - "Mistério"\n---\n\n# Crônica de Teste/m);
 
   const txt = await (await exporterRegistry.get('txt').exportBook(ctx)).text();
   assert.match(txt, /^Crônica de Teste/m);

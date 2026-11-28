@@ -184,7 +184,7 @@
           <details>
             <summary>Why did my Reader Profile switch to "Custom" automatically?</summary>
             <div class="details-body">
-              <p>Reader Profiles are fixed presets. Whenever you modify any individual setting under <strong>Advanced Options</strong> (including options outside typography or images, such as manual request latency), the selector switches to <strong>Custom</strong> so your manual edits are preserved. Selecting a named profile again restores all fields of that profile.</p>
+              <p>Reader Profiles are fixed presets. Whenever you modify any individual export or extraction setting under <strong>Settings</strong> (including options outside typography or images, such as manual request latency), the selector switches to <strong>Custom</strong> so your manual edits are preserved. Changing Interface Language or Theme keeps your profile intact, and selecting a named profile again restores all fields of that profile.</p>
             </div>
           </details>
 
@@ -219,7 +219,7 @@
           <details>
             <summary>Can I customize fonts, spacing, or first-line paragraph indentation inside my EPUB?</summary>
             <div class="details-body">
-              <p>Yes. Open <strong>Advanced Options &rarr; Typography &amp; Stylesheet (Book CSS)</strong> to configure font family, base text size, line height, paragraph spacing, alignment, and printed-book first-line indentation, or edit the generated stylesheet directly.</p>
+              <p>Yes. Open <strong>Settings &rarr; Typography &amp; Stylesheet (Book CSS)</strong> to configure font family, base text size, line height, paragraph spacing, alignment, and printed-book first-line indentation, or edit the generated stylesheet directly.</p>
             </div>
           </details>
         </div>
@@ -242,14 +242,14 @@
           <details>
             <summary>What should I do if a website loads 0 chapters or misses chapter content?</summary>
             <div class="details-body">
-              <p>Open <strong>Advanced Options &rarr; Extraction, Parser &amp; Rules</strong>, click <strong>Pick</strong> next to <em>Chapter list CSS selector</em> or <em>Chapter content CSS selector</em> to click directly on the open page (or click <strong>Auto-detect selectors</strong>), test with <strong>Test selectors</strong>, and click <strong>Save for Domain</strong> before clicking <strong>Load Series</strong> again. Domain rules stay isolated so they never interfere with other websites.</p>
+              <p>Open <strong>Settings &rarr; Extraction, Parser &amp; Rules</strong>, click <strong>Pick</strong> next to <em>Chapter list CSS selector</em> or <em>Chapter content CSS selector</em> to click directly on the open page (or click <strong>Auto-detect selectors</strong>), test with <strong>Test selectors</strong>, and click <strong>Save for Domain</strong> before clicking <strong>Load Series</strong> again. Domain rules stay isolated so they never interfere with other websites.</p>
             </div>
           </details>
 
           <details>
             <summary>How do I remove recurring translator notes, banners, or ads from chapters?</summary>
             <div class="details-body">
-              <p>Built-in sanitization automatically removes scripts, ads, adjacent chapter navigation links, and hidden CSS decoy classes. For recurring text specific to one translation or site, add either an <strong>Excluded elements CSS selector</strong> (via <strong>Pick</strong>) or lines/regular expressions (like <code>/[Translator Note:.*?]/gi</code>) inside <strong>Text / Regex strip filter</strong> in Advanced Options.</p>
+              <p>Built-in sanitization automatically removes scripts, ads, adjacent chapter navigation links, and hidden CSS decoy classes. For recurring text specific to one translation or site, add either an <strong>Excluded elements CSS selector</strong> (via <strong>Pick</strong>) or lines/regular expressions (like <code>/[Translator Note:.*?]/gi</code>) inside <strong>Text / Regex strip filter</strong> in Settings.</p>
             </div>
           </details>
 
@@ -272,7 +272,7 @@
           <details>
             <summary>Why were some images resized, converted, or skipped inside my EPUB?</summary>
             <div class="details-body">
-              <p>Depending on your Reader Profile, WebPullBook resizes and compresses oversized illustrations (1080px for Kobo, 1200px for Kindle), flattens transparent JPEGs cleanly, and discards tracking pixels (<code>1x1</code>) or broken non-image responses disguised as HTML/SVG. To keep full original resolution, select <strong>Modern Default</strong> or turn off compression in Advanced Options.</p>
+              <p>Depending on your Reader Profile, WebPullBook resizes and compresses oversized illustrations (1080px for Kobo, 1200px for Kindle), flattens transparent JPEGs cleanly, and discards tracking pixels (<code>1x1</code>) or broken non-image responses disguised as HTML/SVG. To keep full original resolution, select <strong>Modern Default</strong> or turn off compression in Settings.</p>
             </div>
           </details>
 
@@ -309,7 +309,7 @@
           <details>
             <summary>Can I manually adjust download speed or pause and resume a running export?</summary>
             <div class="details-body">
-              <p>Yes. Toggle <strong>Safe Mode</strong> live at any point during export, click <strong>Pause</strong> to halt cleanly between chapters, or set an explicit manual delay between chapters (<code>0–30000 ms</code>) in <strong>Advanced Options &rarr; Network, SPA &amp; Resilience</strong>.</p>
+              <p>Yes. Toggle <strong>Safe Mode</strong> live at any point during export, click <strong>Pause</strong> to halt cleanly between chapters, or set an explicit manual delay between chapters (<code>0–30000 ms</code>) in <strong>Settings &rarr; Network, SPA &amp; Resilience</strong>.</p>
             </div>
           </details>
 
@@ -330,7 +330,7 @@
           <details>
             <summary>Can I save books directly to a custom folder or back up my settings?</summary>
             <div class="details-body">
-              <p>Inside your Downloads folder, custom relative folder templates work on <strong>both Firefox and Chromium</strong> (for example <code>WebPullBook/%Author%/%Title%</code>). In <strong>Chrome, Edge, and Brave</strong>, you can also click <strong>Choose PC Folder</strong> to write directly to any local directory. To back up or move preferences and Domain Rules between computers, export JSON under <strong>Advanced Options &rarr; Global Backup &amp; Restore</strong>.</p>
+              <p>Files save inside <code>Downloads</code> by default using customizable relative subfolder templates on Desktop Firefox and Chromium (for example <code>WebPullBook/%Author%/%Title%</code>; Firefox for Android saves flat inside device <code>Downloads</code>). Choosing a folder outside Downloads (such as <em>Documents</em>) via <strong>Choose PC Folder...</strong> depends on browser support and is available on desktop <strong>Chrome, Edge, and Brave</strong>. To back up or move preferences and Domain Rules between computers, export JSON under <strong>Settings &rarr; Global Backup &amp; Restore</strong>.</p>
             </div>
           </details>
         </div>
@@ -431,7 +431,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.8.1-beta</span></span>
+        <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.9.0-beta</span></span>
         <span>Zero runtime dependencies • Local browser execution</span>
       </div>
     </div>

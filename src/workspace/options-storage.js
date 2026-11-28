@@ -82,7 +82,9 @@ export function sanitizeImportedOptions(raw) {
     ]),
     compressedFormat: new Set(['jpg', 'png', 'webp']),
     fontFamily: new Set(['reader-default', 'serif', 'sans', 'monospace']),
-    textAlign: new Set(['justify', 'left', 'start'])
+    textAlign: new Set(['justify', 'left', 'start']),
+    pdfPageSize: new Set(['auto', 'a4', 'letter', 'a5']),
+    pdfMargins: new Set(['standard', 'compact', 'wide'])
   };
 
   for (const key of Object.keys(DEFAULT_OPTIONS)) {
@@ -141,9 +143,9 @@ export function applyThemeChoice(theme) {
       // ignore
     }
   }
-  const topThemeEl = $('ui-theme-top');
-  if (topThemeEl) {
-    topThemeEl.value = VALID_THEMES.has(theme) ? theme : 'system';
+  const themeEl = $('opt-theme');
+  if (themeEl) {
+    themeEl.value = VALID_THEMES.has(theme) ? theme : 'system';
   }
 }
 
@@ -348,9 +350,9 @@ export function updateCoverPreview() {
 
 export function syncOptionsToUi() {
   const o = state.options;
-  $('ui-lang-top').value = o.uiLang || 'pt';
+  $('opt-ui-lang').value = o.uiLang || 'pt';
   $('output-format').value = o.outputFormat || 'epub';
-  $('ui-theme-top').value = o.theme || 'system';
+  $('opt-theme').value = o.theme || 'system';
   if ($('opt-library-view-mode')) {
     $('opt-library-view-mode').value = o.libraryViewMode === 'by-site' ? 'by-site' : 'unified';
   }
@@ -378,6 +380,10 @@ export function syncOptionsToUi() {
   $('opt-info-show-source').checked = o.infoShowSource !== false;
   $('opt-info-show-synopsis').checked = o.infoShowSynopsis !== false;
   $('opt-remove-nav').checked = o.removeNavLinks;
+  $('opt-pdf-page-size').value = o.pdfPageSize || 'auto';
+  $('opt-pdf-margins').value = o.pdfMargins || 'standard';
+  $('opt-pdf-chapter-break').checked = o.pdfChapterBreak !== false;
+  $('opt-md-yaml').checked = Boolean(o.mdYamlFrontmatter);
   $('opt-parser').value = o.parserId;
   $('opt-list-selector').value = o.customListSelector;
   $('opt-content-selector').value = o.customContentSelector;
@@ -433,8 +439,8 @@ export function readOptionsFromUi({ markCustom = false } = {}) {
   const qualityParsed = parseInt($('opt-image-quality').value, 10);
   state.options = {
     readerPreset: markCustom ? 'custom' : prevPreset,
-    uiLang: $('ui-lang-top').value || 'pt',
-    theme: $('ui-theme-top').value || 'system',
+    uiLang: $('opt-ui-lang').value || 'pt',
+    theme: $('opt-theme').value || 'system',
     libraryViewMode: $('opt-library-view-mode')?.value === 'by-site' ? 'by-site' : 'unified',
     outputFormat: $('output-format').value || 'epub',
     saveTargetMode: state.options.saveTargetMode || 'downloads',
@@ -463,6 +469,10 @@ export function readOptionsFromUi({ markCustom = false } = {}) {
     infoShowSource: $('opt-info-show-source').checked,
     infoShowSynopsis: $('opt-info-show-synopsis').checked,
     removeNavLinks: $('opt-remove-nav').checked,
+    pdfPageSize: $('opt-pdf-page-size').value || 'auto',
+    pdfMargins: $('opt-pdf-margins').value || 'standard',
+    pdfChapterBreak: $('opt-pdf-chapter-break').checked,
+    mdYamlFrontmatter: $('opt-md-yaml').checked,
     parserId: $('opt-parser').value || 'auto',
     customListSelector: $('opt-list-selector').value.trim(),
     customContentSelector: $('opt-content-selector').value.trim(),
