@@ -121,7 +121,6 @@ export async function printHtmlBlobAsPdf(blob, suggestedTitle = 'WebPullBook') {
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Timed out preparing PDF print view')), 10000);
-      timer.unref?.();
       iframe.addEventListener(
         'load',
         () => {
@@ -147,13 +146,15 @@ export async function printHtmlBlobAsPdf(blob, suggestedTitle = 'WebPullBook') {
     if (frameDoc) {
       const imgs = Array.from(frameDoc.querySelectorAll('img')).slice(0, 60);
       if (imgs.length > 0) {
+        let decodeTimer = null;
         await Promise.race([
           Promise.allSettled(imgs.map((img) => img.decode?.().catch(() => {}))),
           new Promise((r) => {
-            const tmr = setTimeout(r, 2000);
-            tmr.unref?.();
+            decodeTimer = setTimeout(r, 2000);
           })
-        ]);
+        ]).finally(() => {
+          if (decodeTimer) clearTimeout(decodeTimer);
+        });
       }
     }
 
@@ -171,7 +172,6 @@ export async function printHtmlBlobAsPdf(blob, suggestedTitle = 'WebPullBook') {
         resolve();
       };
       const fallbackTimer = setTimeout(done, 1500);
-      fallbackTimer.unref?.();
       frameWin?.addEventListener?.('afterprint', done, { once: true });
       globalThis.window?.addEventListener?.('afterprint', done, { once: true });
       frameWin?.focus?.();
@@ -264,10 +264,7 @@ async function triggerAnchorDownload(url, filename, revokeNow) {
     a.click();
     a.remove();
     // Brief yield keeps sequential multi-volume <a download> triggers from colliding on mobile browsers
-    await new Promise((resolve) => {
-      const yieldTimer = setTimeout(resolve, 250);
-      yieldTimer.unref?.();
-    });
+    await new Promise((resolve) => setTimeout(resolve, 250));
   } finally {
     const revokeTimer = setTimeout(revokeNow, 30000);
     revokeTimer.unref?.();
