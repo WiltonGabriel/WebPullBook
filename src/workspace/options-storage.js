@@ -7,6 +7,7 @@ import {
   $,
   DEFAULT_OPTIONS,
   READER_PRESETS,
+  normalizeReaderPresetId,
   resolveReaderPreset,
   state,
   t
@@ -84,7 +85,10 @@ export function sanitizeImportedOptions(raw) {
     fontFamily: new Set(['reader-default', 'serif', 'sans', 'monospace']),
     textAlign: new Set(['justify', 'left', 'start']),
     pdfPageSize: new Set(['auto', 'a4', 'letter', 'a5']),
-    pdfMargins: new Set(['standard', 'compact', 'wide'])
+    pdfMargins: new Set(['standard', 'compact', 'wide']),
+    infoPageMode: new Set(['always', 'auto', 'none']),
+    tocPageMode: new Set(['always', 'auto', 'none']),
+    bookStartPage: new Set(['chapter', 'cover', 'info', 'toc'])
   };
 
   for (const key of Object.keys(DEFAULT_OPTIONS)) {
@@ -107,7 +111,8 @@ export function sanitizeImportedOptions(raw) {
           continue;
         }
         if (key === 'readerPreset') {
-          if (val === 'custom' || Object.hasOwn(READER_PRESETS, val)) clean[key] = val;
+          const normalized = normalizeReaderPresetId(val);
+          if (normalized) clean[key] = normalized;
           continue;
         }
         const enumSet = allowedEnums[key];
@@ -117,6 +122,14 @@ export function sanitizeImportedOptions(raw) {
       }
     }
   }
+  if (!Object.hasOwn(raw, 'infoPageMode') && typeof raw.addInfoPage === 'boolean') {
+    clean.infoPageMode = raw.addInfoPage ? 'always' : 'none';
+  }
+  clean.addInfoPage = clean.infoPageMode !== 'none';
+  if (!Object.hasOwn(raw, 'tocPageMode') && typeof raw.includeTocPage === 'boolean') {
+    clean.tocPageMode = raw.includeTocPage ? 'always' : 'none';
+  }
+  clean.includeTocPage = clean.tocPageMode !== 'none';
   clean.grayscaleImages = false;
   return clean;
 }
@@ -165,8 +178,17 @@ export async function loadOptions(onLoadedLanguage) {
         stored.folderLayout = 'flat';
       }
       delete stored.subfolder;
+      if (stored.infoPageMode === undefined && typeof stored.addInfoPage === 'boolean') {
+        stored.infoPageMode = stored.addInfoPage ? 'always' : 'none';
+      }
+      if (stored.tocPageMode === undefined && typeof stored.includeTocPage === 'boolean') {
+        stored.tocPageMode = stored.includeTocPage ? 'always' : 'none';
+      }
       // Preserve color on reader presets by never leaving grayscale forced
       stored.grayscaleImages = false;
+      if (stored.readerPreset) {
+        stored.readerPreset = normalizeReaderPresetId(stored.readerPreset) || DEFAULT_OPTIONS.readerPreset;
+      }
       state.options = { ...DEFAULT_OPTIONS, ...stored };
     }
   }
@@ -235,12 +257,44 @@ export function updateTypographyPreview() {
   el.classList.toggle('indent', indent);
 }
 
+export function updateReaderPresetSummary() {
+  const preset = $('reader-preset')?.value || state.options.readerPreset || 'standard';
+  const fmt = $('output-format')?.value || state.options.outputFormat || 'epub';
+  const fmtGroup = fmt === 'epub' ? 'Epub' : fmt === 'pdf' || fmt === 'html' ? 'Visual' : 'Text';
+  const presetCap =
+    preset === 'standard'
+      ? 'Standard'
+      : preset === 'compact'
+        ? 'Compact'
+        : preset === 'textonly'
+          ? 'TextOnly'
+          : preset === 'compat'
+            ? 'Compat'
+            : 'Custom';
+  const key =
+    presetCap === 'TextOnly' || presetCap === 'Custom'
+      ? `presetSummary${presetCap}`
+      : `presetSummary${presetCap}${fmtGroup}`;
+  const text = t(key);
+  for (const sumId of ['reader-preset-summary', 'adv-reader-preset-summary']) {
+    const el = $(sumId);
+    if (el) el.textContent = text;
+  }
+}
+
 export function updateReaderPresetWarning() {
-  const isLegacy = ($('reader-preset')?.value || state.options.readerPreset) === 'legacy';
+  const preset = $('reader-preset')?.value || state.options.readerPreset;
+  const fmt = $('output-format')?.value || state.options.outputFormat || 'epub';
+  const isCompat = preset === 'compat';
+  const warnText = fmt === 'epub' ? t('presetLegacyWarning') : t('presetCompatNonEpubNote');
   for (const warnId of ['legacy-preset-warning', 'adv-legacy-preset-warning']) {
     const warnEl = $(warnId);
-    if (warnEl) warnEl.classList.toggle('hidden', !isLegacy);
+    if (warnEl) {
+      warnEl.textContent = warnText;
+      warnEl.classList.toggle('hidden', !isCompat);
+    }
   }
+  updateReaderPresetSummary();
 }
 
 export function applyReaderPreset(presetKey) {
@@ -331,12 +385,14 @@ export function updateCoverPreview() {
   const img = $('cover-preview');
   const placeholder = $('cover-placeholder');
   const formatNote = $('cover-format-note');
+  const editBtn = $('btn-edit-cover');
   const restrictJpeg = Boolean($('opt-cover-jpeg')?.checked ?? state.options.restrictCoverJpeg);
 
   if (safeUrl) {
     img.src = safeUrl;
     img.hidden = false;
     placeholder.classList.add('hidden');
+    if (editBtn) editBtn.classList.remove('hidden');
     const isWebpOrAvif =
       /\.(?:webp|avif)(?:$|\?)/i.test(safeUrl) || /^data:image\/(?:webp|avif);/i.test(safeUrl);
     if (formatNote) formatNote.classList.toggle('hidden', !(isWebpOrAvif && !restrictJpeg));
@@ -344,6 +400,7 @@ export function updateCoverPreview() {
     img.removeAttribute('src');
     img.hidden = true;
     placeholder.classList.remove('hidden');
+    if (editBtn) editBtn.classList.add('hidden');
     if (formatNote) formatNote.classList.add('hidden');
   }
 }
@@ -364,8 +421,9 @@ export function syncOptionsToUi() {
   $('opt-remove-illegal').checked = o.removeIllegal;
   $('opt-epub3').checked = o.createEpub3;
   $('opt-popup-footnotes').checked = o.popupFootnotes !== false;
-  $('opt-add-info').checked = o.addInfoPage !== false;
-  $('opt-include-toc').checked = o.includeTocPage !== false;
+  $('opt-info-page-mode').value = o.infoPageMode || (o.addInfoPage === false ? 'none' : 'always');
+  $('opt-toc-page-mode').value = o.tocPageMode || (o.includeTocPage === false ? 'none' : 'always');
+  $('opt-book-start-page').value = o.bookStartPage || 'chapter';
   $('opt-toc-title').value = o.tocTitle || '';
   $('opt-add-end-page').checked = o.addEndPage !== false;
   $('opt-end-title').value = o.endPageTitle || '';
@@ -437,6 +495,9 @@ export function readOptionsFromUi({ markCustom = false } = {}) {
   const retriesParsed = parseInt($('opt-retries').value, 10);
   const renderWaitParsed = parseInt($('opt-render-wait-ms').value, 10);
   const qualityParsed = parseInt($('opt-image-quality').value, 10);
+  const infoPageMode = $('opt-info-page-mode').value || 'always';
+  const tocPageMode = $('opt-toc-page-mode').value || 'always';
+  const bookStartPage = $('opt-book-start-page').value || 'chapter';
   state.options = {
     readerPreset: markCustom ? 'custom' : prevPreset,
     uiLang: $('opt-ui-lang').value || 'pt',
@@ -453,8 +514,11 @@ export function readOptionsFromUi({ markCustom = false } = {}) {
     removeIllegal: $('opt-remove-illegal').checked,
     createEpub3: $('opt-epub3').checked,
     popupFootnotes: $('opt-popup-footnotes').checked,
-    addInfoPage: $('opt-add-info').checked,
-    includeTocPage: $('opt-include-toc').checked,
+    addInfoPage: infoPageMode !== 'none',
+    infoPageMode,
+    includeTocPage: tocPageMode !== 'none',
+    tocPageMode,
+    bookStartPage,
     tocTitle: $('opt-toc-title').value.trim(),
     addEndPage: $('opt-add-end-page').checked,
     endPageTitle: $('opt-end-title').value.trim(),

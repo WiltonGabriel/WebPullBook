@@ -2,7 +2,7 @@ import { downloadAndParseChapter, normalizeSpaces, resolveSafeHttpUrl } from '..
 import { cacheStore, serializeNodesForCache } from '../core/cache-store.js';
 import { sanitizeChapterContent } from '../core/sanitizer.js';
 import { genericHtmlParser } from '../parsers/generic-html.js';
-import { resolveParserForChapterUrl } from '../parsers/index.js';
+import { parserRegistry, resolveParserForChapterUrl } from '../parsers/index.js';
 import { setButtonLabel } from './icons.js';
 import { $, getCacheKey, getCurrentSeriesKey, state, t } from './state.js';
 import { appendLog, showBanner } from './logger.js';
@@ -342,6 +342,7 @@ export async function openChapterPreviewForTarget(
       const effectiveOptions = {
         ...state.options,
         renderWithTab: state.options.renderWithTab || state.seriesRequiresTab,
+        detectChapterParser: (doc, targetUrl) => parserRegistry.detect(doc, targetUrl, state.options.parserId || 'auto'),
         onLog: appendLog
       };
       parsed = await downloadAndParseChapter(ch, effectiveParser, effectiveOptions);
@@ -355,7 +356,7 @@ export async function openChapterPreviewForTarget(
     metaEl.textContent = t('previewMetaInfo', {
       words,
       images,
-      parser: effectiveParser?.name || 'Universal Smart Extractor'
+      parser: parsed.detectedParser?.name || effectiveParser?.name || 'Universal Smart Extractor'
     });
 
     const frag = buildSafePreviewFragment(parsed.nodes, ch.url);

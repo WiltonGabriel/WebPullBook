@@ -7,10 +7,17 @@ import {
 import { cacheStore } from '../core/cache-store.js';
 import { applyStaticIcons, createIcon } from './icons.js';
 import { applyI18nToDom } from './i18n.js';
-import { $, state, switchTab, t } from './state.js';
+import {
+  $,
+  formatBytes,
+  state,
+  switchTab,
+  t
+} from './state.js';
 import {
   appendLog,
   formatLogsPlainText,
+  openConfirmModal,
   renderExportReport,
   renderLogsOutput,
   setLogFilter,
@@ -26,7 +33,8 @@ import {
   readOptionsFromUi,
   saveOptions,
   updateCoverPreview,
-  updatePackButtonLabel
+  updatePackButtonLabel,
+  updateReaderPresetWarning
 } from './options-storage.js';
 import { updatePathPreview, updateSaveLocationUi } from './directory-handle.js';
 import { loadDomainRules, renderDomainRules, sanitizeDomainRules } from './domain-rules-ui.js';
@@ -44,6 +52,7 @@ import {
   handleReloadCover,
   handleUploadCoverFile
 } from './cover-ui.js';
+import { openCoverEditorModal } from './cover-editor.js';
 import {
   applyMergeSelectedChapters,
   handleSavePreviewEdit,
@@ -74,6 +83,12 @@ import {
   renderMergeTabsList,
   setMergeCandidates
 } from './tab-picker.js';
+import {
+  clearBatchQueue,
+  handlePackBatchQueue,
+  handleSaveQueueToLibrary,
+  renderBatchQueueBar
+} from './batch-queue-ui.js';
 import { wireVolumeAndUrlModalEvents } from './volume-modals.js';
 import { wireSettingsIoEvents } from './settings-io.js';
 
@@ -153,6 +168,7 @@ function applyLanguageChoice(lang) {
   renderDomainRules();
   updatePathPreview();
   updatePackButtonLabel();
+  updateReaderPresetWarning();
   updateSaveLocationUi();
   if (state.logs.length === 0) {
     renderLogsOutput();
@@ -162,6 +178,7 @@ function applyLanguageChoice(lang) {
   }
   renderLibrary();
   renderCacheSessions();
+  renderBatchQueueBar();
   requestAnimationFrame?.(updateTabsScrollHints);
 }
 
@@ -252,7 +269,13 @@ function wireEvents() {
     renderMergeTabsList();
   });
   $('merge-organize-mode').addEventListener('change', renderMergeTabsList);
+  for (const r of document.querySelectorAll('input[name="merge-primary-mode"]')) {
+    r.addEventListener('change', renderMergeTabsList);
+  }
   $('btn-confirm-merge-tabs').addEventListener('click', applyMergedTabsSelection);
+  $('btn-pack-batch-queue').addEventListener('click', handlePackBatchQueue);
+  $('btn-save-queue-library').addEventListener('click', handleSaveQueueToLibrary);
+  $('btn-clear-batch-queue').addEventListener('click', clearBatchQueue);
   $('btn-save-library').addEventListener('click', saveCurrentSeriesToLibrary);
   $('btn-save-library-tab').addEventListener('click', saveCurrentSeriesToLibrary);
   $('btn-check-all-library').addEventListener('click', handleCheckAllLibrary);
@@ -318,14 +341,26 @@ function wireEvents() {
   });
 
   $('btn-clear-all-cache').addEventListener('click', async () => {
-    await cacheStore.clearAll();
-    state.chapterCache.clear();
-    for (const ch of state.chapters) {
-      if (ch.status === 'ok') ch.status = 'pending';
+    const { sessions, totalChapters, totalBytes } = await cacheStore.listSessionsWithStats();
+    if (totalChapters === 0 && sessions.length === 0) {
+      showBanner(t('msgCacheAlreadyEmpty'), 'info');
+      return;
     }
-    await renderCacheSessions();
-    renderChaptersTable();
-    showBanner(t('msgCacheCleared'), 'info');
+    openConfirmModal({
+      title: t('modalClearCacheTitle'),
+      desc: t('modalClearCacheDesc', { count: totalChapters, size: formatBytes(totalBytes) }),
+      confirmLabel: t('btnConfirmClearCache'),
+      onConfirm: async () => {
+        await cacheStore.clearAll();
+        state.chapterCache.clear();
+        for (const ch of state.chapters) {
+          if (ch.status === 'ok') ch.status = 'pending';
+        }
+        await renderCacheSessions();
+        renderChaptersTable();
+        showBanner(t('msgCacheCleared'), 'info');
+      }
+    });
   });
 
   $('opt-ui-lang').addEventListener('change', async () => {
@@ -397,6 +432,7 @@ function wireEvents() {
     e.target.value = '';
   });
   $('btn-generate-cover').addEventListener('click', handleGenerateCover);
+  $('btn-edit-cover').addEventListener('click', openCoverEditorModal);
   $('btn-clear-cover').addEventListener('click', () => {
     $('meta-cover-url').value = '';
     state.metadata.coverUrl = '';

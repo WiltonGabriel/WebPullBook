@@ -3,7 +3,8 @@ import {
   TabRenderPool,
   clearSpaDomainCircuit,
   downloadAndParseChapter,
-  extractVolumeNumber
+  extractVolumeNumber,
+  sanitizeFilename
 } from '../core/parser-engine.js';
 import {
   cacheStore,
@@ -12,11 +13,12 @@ import {
 } from '../core/cache-store.js';
 import { exporterRegistry } from '../exporters/index.js';
 import { applyNavigationHeaderRules, clearNavigationHeaderRules } from '../core/dnr-rules.js';
-import { resolveParserForChapterUrl } from '../parsers/index.js';
+import { parserRegistry, resolveParserForChapterUrl } from '../parsers/index.js';
 import { $, getCacheKey, getCurrentSeriesKey, state, t } from './state.js';
 import { appendLog, hideBanner, renderExportReport, showBanner, showToast } from './logger.js';
 import { readMetadataFromUi, readOptionsFromUi, saveOptions } from './options-storage.js';
 import { getChapterFromCaches, persistSessionSnapshot, renderChaptersTable } from './chapters-ui.js';
+import { generateDefaultCoverDataUrl } from './cover-ui.js';
 import {
   downloadBlobToChrome,
   ensureCustomDirWritable,
@@ -135,6 +137,7 @@ export async function handlePackEpub(arg = {}) {
   }
 
   state.running = true;
+  state.lastDownloadBrowserPrompted = false;
   $('btn-pack-epub').disabled = true;
 
   const packController = new AbortController();
@@ -297,6 +300,8 @@ export async function handlePackEpub(arg = {}) {
           pageDomCache: state.pageDomCache,
           tabPool,
           nextPrevUrls: nextPrevMap.get(ch) || [],
+          detectChapterParser: (doc, targetUrl) => parserRegistry.detect(doc, targetUrl, state.options.parserId || 'auto'),
+          extractPageMetadata: Boolean(state.metadata.separateBooksMode),
           onLog: appendLog
         };
         const parsed = await downloadAndParseChapter(ch, chapterParser, chapterFetchOptions, signal);
@@ -330,7 +335,9 @@ export async function handlePackEpub(arg = {}) {
         ch.status = 'ok';
         ch.errorMsg = '';
         ch.logId = '';
-        return { kind: 'ok', ch, hydrated: hydrateCachedChapter(ch, cacheRec), fromNetwork: true };
+        const hydrated = hydrateCachedChapter(ch, cacheRec);
+        if (parsed.pageMetadata) hydrated.pageMetadata = parsed.pageMetadata;
+        return { kind: 'ok', ch, hydrated, fromNetwork: true };
       } catch (err) {
         if (err.name === 'AbortError') {
           if (fatalChapterError) return { kind: 'aborted-by-fatal', ch, fromNetwork: true };
@@ -493,8 +500,32 @@ export async function handlePackEpub(arg = {}) {
       }
 
       $('progress-label').textContent = `${extUpper}: ${job.bookTitle}...`;
+      const isSeparateTabBook = Boolean(state.metadata.separateBooksMode);
+      let jobMetadata = state.metadata;
+      if (isSeparateTabBook) {
+        const pageMeta = parsedChapters[0]?.pageMetadata || {};
+        const tabAuthor =
+          (pageMeta.author && pageMeta.author !== '<unknown>' ? pageMeta.author : '') ||
+          (state.metadata.author && state.metadata.author !== 'WebPullBook' ? state.metadata.author : '<unknown>');
+        const fallbackBookCover = generateDefaultCoverDataUrl({
+          title: job.bookTitle,
+          author: tabAuthor
+        });
+        jobMetadata = {
+          ...state.metadata,
+          startingUrl: pageMeta.startingUrl || parsedChapters[0]?.chapter?.url || state.metadata.startingUrl,
+          title: job.bookTitle,
+          author: tabAuthor,
+          language: pageMeta.language || state.metadata.language,
+          genres: Array.isArray(pageMeta.genres) && pageMeta.genres.length > 0 ? pageMeta.genres : [],
+          synopsis: pageMeta.synopsis || '',
+          coverUrl: pageMeta.coverUrl || pageMeta.coverThumbUrl || fallbackBookCover,
+          coverThumbUrl: pageMeta.coverThumbUrl || pageMeta.coverUrl || fallbackBookCover
+        };
+      }
+
       const outBlob = await exporter.exportBook({
-        metadata: state.metadata,
+        metadata: jobMetadata,
         bookTitle: job.bookTitle,
         seriesName: job.seriesName,
         seriesIndex: job.seriesIndex,
@@ -516,10 +547,12 @@ export async function handlePackEpub(arg = {}) {
       });
 
       const outName = formatOutputFilename({
-        baseFilename: state.metadata.filename,
-        title: state.metadata.title,
-        author: state.metadata.author,
-        volumeLabel: job.volumeLabel,
+        baseFilename: isSeparateTabBook
+          ? sanitizeFilename(job.bookTitle, state.options.removeIllegal !== false)
+          : state.metadata.filename,
+        title: isSeparateTabBook ? job.bookTitle : state.metadata.title,
+        author: jobMetadata.author,
+        volumeLabel: isSeparateTabBook ? '' : job.volumeLabel,
         extension: exporter.extension
       });
 
@@ -549,15 +582,19 @@ export async function handlePackEpub(arg = {}) {
     $('progress-detail').textContent = `${filesGenerated} ${extUpper}`;
 
     const savedLocation = summarizeSavedLocation(savedPaths) || 'Downloads';
+    const saveAsPromptHint =
+      filesGenerated > 0 && state.options.noSaveAs && !activeDirHandle && !isPrintDelivery && state.lastDownloadBrowserPrompted
+        ? ` ${t('msgBrowserSaveAsHint')}`
+        : '';
     if (filesGenerated > 0 && totalFailedChapters === 0) {
       showBanner(
-        t('msgPackComplete', {
+        `${t('msgPackComplete', {
           files: filesGenerated,
           ext: extUpper,
           ok: totalOkChapters,
           location: savedLocation
-        }),
-        imageWarnings.length > 0 ? 'info' : 'success'
+        })}${saveAsPromptHint}`,
+        imageWarnings.length > 0 || saveAsPromptHint ? 'info' : 'success'
       );
       showToast(
         t('toastPackDoneMsg', { files: filesGenerated, ext: extUpper, ok: totalOkChapters }),
@@ -569,12 +606,12 @@ export async function handlePackEpub(arg = {}) {
       );
     } else if (filesGenerated > 0 && totalFailedChapters > 0) {
       showBanner(
-        t('msgPackPartialWarning', {
+        `${t('msgPackPartialWarning', {
           files: filesGenerated,
           ext: extUpper,
           failed: totalFailedChapters,
           location: savedLocation
-        }),
+        })}${saveAsPromptHint}`,
         'info'
       );
       showToast(

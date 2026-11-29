@@ -420,3 +420,47 @@ test('HtmlSanitizer strips Sphinx/MkDocs heading permalink anchors while preserv
   assert.match(xhtml, /href="#fn1"[^>]*>\[1\]<\/a>/);
   assert.match(xhtml, /paragraph mark ¶ in prose/);
 });
+
+test('HtmlSanitizer converts <br>-separated loose prose and giant <p> blocks into individual <p> paragraphs while preserving short poems', () => {
+  const longLines = Array.from(
+    { length: 6 },
+    (_, i) => `Parágrafo longo número ${i + 1} com conteúdo narrativo suficiente para ultrapassar o limite de bloco único no tradutor.`
+  );
+  const root = parseHtmlBodyFragment(`
+    <div id="loose-wrap">Primeiro bloco solto.<br><br>Segundo bloco solto com <i>ênfase</i>.<br><br>Terceiro bloco solto.</div>
+    <p id="giant-p" class="wpb-left">${longLines.join('<br>')}</p>
+    <p id="poem-p">Verso um curto<br>Verso dois curto<br>Verso três curto</p>
+    <p id="fn-p">Texto antes.<br><br>Nota <a id="ref-br" href="#fn-br">[1]</a> depois.</p>
+    <p id="fn-br">Rodapé preservado <a href="#ref-br">↩</a></p>
+  `);
+
+  const res = sanitizeChapterContent(root, 'https://example.com/br-prose');
+  const xhtml = serializeChapterXhtml({
+    title: 'Parágrafos Br',
+    xmlDoc: res.xmlDoc,
+    nodes: res.nodes,
+    epub3: true
+  });
+
+  const parsed = new DOMParser().parseFromString(xhtml, 'application/xhtml+xml');
+  assert.equal(parsed.querySelector('parsererror'), null);
+
+  const pTexts = Array.from(parsed.querySelectorAll('.chapter-content p')).map((p) => p.textContent.trim());
+  assert.ok(pTexts.includes('Primeiro bloco solto.'));
+  assert.ok(pTexts.includes('Segundo bloco solto com ênfase.'));
+  assert.ok(pTexts.includes('Terceiro bloco solto.'));
+  for (const line of longLines) {
+    assert.ok(pTexts.includes(line), `Expected split paragraph: ${line}`);
+  }
+  // Short poem stays a single <p> with <br>
+  const poemEl = parsed.querySelector('#poem-p');
+  assert.ok(poemEl);
+  assert.equal(poemEl.querySelectorAll('br').length, 2);
+
+  // IDs must never be duplicated on split <p> elements
+  assert.equal(parsed.querySelectorAll('#loose-wrap').length, 1);
+  assert.equal(parsed.querySelectorAll('#giant-p').length, 1);
+  assert.equal(parsed.querySelectorAll('#fn-p').length, 1);
+  assert.equal(parsed.querySelectorAll('#ref-br').length, 1);
+  assert.equal(parsed.querySelectorAll('#fn-br').length, 1);
+});

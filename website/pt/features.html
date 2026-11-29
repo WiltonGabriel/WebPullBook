@@ -102,23 +102,23 @@
   <main id="main-content">
     <section class="page-hero">
       <div class="container">
-        <h1>Funcionalidades, Perfis de Leitor &amp; Arquitetura</h1>
-        <p>Dos perfis prontos para Kindle e Kobo até controle adaptativo de velocidade, cache local e o motor de extração sem dependências externas.</p>
+        <h1>Funcionalidades, Perfis de Exportação &amp; Arquitetura</h1>
+        <p>Perfis práticos para EPUB, PDF, HTML, Markdown e TXT, controle adaptativo de velocidade, cache local e motor de extração sem dependências externas.</p>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
         <div class="section-header">
-          <h2 id="profiles-heading-pt">1. Perfis de Leitor &amp; Formatos de Exportação</h2>
-          <p>Os Perfis de Leitor são predefinições fixas disponíveis na aba <strong>Obra</strong> e em <strong>Configurações</strong>. Escolher um perfil define versão do EPUB, notas pop-up, conversão da capa para JPEG, resolução máxima, compressão e tipografia de uma só vez. Ao editar qualquer campo individual de exportação ou extração, o seletor muda para <strong>Personalizado</strong> preservando seus ajustes.</p>
+          <h2 id="profiles-heading-pt">1. Perfis de Exportação &amp; Formatos de Saída</h2>
+          <p>Os Perfis de Exportação são predefinições independentes do formato disponíveis na aba <strong>Obra</strong> e em <strong>Configurações</strong>. Escolher um perfil ajusta versão do EPUB, notas pop-up, capa JPEG, resolução máxima, compressão e tipografia de uma só vez sem trocar seu Formato de Saída. Ao editar qualquer campo individual de exportação ou extração, o seletor muda para <strong>Personalizado</strong> preservando seus ajustes.</p>
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="profiles-heading-pt">
           <table>
             <thead>
               <tr>
-                <th>Perfil de Leitor</th>
+                <th>Perfil de Exportação</th>
                 <th>Padrão EPUB</th>
                 <th>Notas Pop-up</th>
                 <th>Capa JPEG</th>
@@ -129,40 +129,22 @@
             </thead>
             <tbody data-sync-table="reader-presets">
               <tr>
-                <td><strong>Padrão Moderno</strong> (<code>modern</code>)</td>
+                <td><strong>Padrão</strong> (<code>standard</code>)</td>
                 <td>EPUB 3</td>
                 <td>Sim</td>
                 <td>Sim</td>
                 <td>Original (sem compressão)</td>
                 <td>Original</td>
-                <td>Celulares, tablets, Apple Books, Thorium, Calibre Viewer</td>
+                <td>Celulares, tablets, leitores no PC e HTML/PDF/MD/TXT com qualidade original</td>
               </tr>
               <tr>
-                <td><strong>Kobo e Leitores Digitais</strong> (<code>kobo</code>)</td>
+                <td><strong>Compacto</strong> (<code>compact</code>)</td>
                 <td>EPUB 3</td>
                 <td>Sim</td>
                 <td>Sim</td>
-                <td>JPEG comprimido</td>
-                <td>1080px</td>
-                <td>Kobo (inclusive Clara/Libra Colour), Tolino, PocketBook</td>
-              </tr>
-              <tr>
-                <td><strong>Kindle (Moderno)</strong> (<code>kindle-modern</code>)</td>
-                <td>EPUB 3</td>
-                <td>Sim</td>
-                <td>Sim</td>
-                <td>JPEG comprimido</td>
+                <td>JPEG comprimido (85%)</td>
                 <td>1200px</td>
-                <td>Conversão via Calibre (KFX/AZW3 por USB), Kindle Colorsoft</td>
-              </tr>
-              <tr>
-                <td><strong>Kindle (Antigo)</strong> (<code>kindle</code>)</td>
-                <td>EPUB 2</td>
-                <td>Não</td>
-                <td>Sim</td>
-                <td>JPEG comprimido</td>
-                <td>1200px</td>
-                <td>Envio por <em>Send to Kindle</em> (e-mail/web/app) compatível com conversor Amazon</td>
+                <td>Leitores E-Ink (Kobo, Kindle via Calibre, PocketBook) e HTML/PDF mais leves</td>
               </tr>
               <tr>
                 <td><strong>Somente Texto</strong> (<code>textonly</code>)</td>
@@ -171,16 +153,16 @@
                 <td>Sim</td>
                 <td>Ignora imagens</td>
                 <td>&mdash;</td>
-                <td>Livros compostos apenas por texto sem imagens internas</td>
+                <td>Livros somente texto em EPUB, PDF, HTML, Markdown (sem imagens) e TXT</td>
               </tr>
               <tr>
-                <td><strong>Padrão Antigo</strong> (<code>legacy</code>)</td>
+                <td><strong>Compatibilidade</strong> (<code>compat</code>)</td>
                 <td>EPUB 2</td>
                 <td>Não</td>
                 <td>Sim</td>
-                <td>JPEG comprimido</td>
-                <td>1080px</td>
-                <td>Aparelhos antigos (Sony Reader, Nook antigo, CoolReader)</td>
+                <td>JPEG comprimido (85%)</td>
+                <td>1200px</td>
+                <td><em>Send to Kindle</em> clássico e aparelhos antigos que só abrem EPUB 2</td>
               </tr>
               <tr>
                 <td><strong>Personalizado</strong> (<code>custom</code>)</td>
@@ -418,7 +400,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.9.0-beta</span></span>
+        <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.10.0-beta</span></span>
         <span>Zero dependências de runtime • Execução local no navegador</span>
       </div>
     </div>

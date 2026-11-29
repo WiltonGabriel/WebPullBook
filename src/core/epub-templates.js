@@ -4,6 +4,101 @@
  */
 import { escapeXml } from './sanitizer.js';
 
+export function normalizeChapterHrefKey(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    u.hash = '';
+    return u.toString().replace(/\/+$/, '');
+  } catch {
+    return s.replace(/\/+$/, '');
+  }
+}
+
+const SITE_TOC_TITLE_RX = /^(?:sum[áa]rio|[íi]ndice|table\s+of\s+contents|toc|lista\s+de\s+cap[íi]tulos|index)$/i;
+const SITE_INFO_TITLE_RX = /^(?:informa[çc][õo]es|ficha\s+t[ée]cnica|sinopse|synopsis|about(?:\s+the\s+book)?|apresenta[çc][ãa]o|introdu[çc][ãa]o\s+da\s+obra)$/i;
+
+/**
+ * Detect whether an initial chapter entry appears to be a site-authored Table of Contents ('toc')
+ * or Book Info/Synopsis page ('info') so automatic front-matter mode avoids duplicating it.
+ */
+export function detectFrontMatterChapterKind(chapter, parsedNodes = null, chapterUrlSet = null) {
+  const rawTitle = String(chapter?.titleText || chapter?.displayTitle || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (rawTitle) {
+    if (SITE_TOC_TITLE_RX.test(rawTitle)) return 'toc';
+    if (SITE_INFO_TITLE_RX.test(rawTitle)) return 'info';
+  }
+
+  if (Array.isArray(parsedNodes) && parsedNodes.length > 0 && chapterUrlSet?.size > 0) {
+    let totalTextLen = 0;
+    let anchorTextLen = 0;
+    let chapterLinkCount = 0;
+    const matchedTargets = new Set();
+
+    for (const root of parsedNodes) {
+      if (!root) continue;
+      totalTextLen += (root.textContent || '').replace(/\s+/g, '').length;
+      if (root.nodeType !== 1) continue;
+      const anchors =
+        root.tagName?.toLowerCase() === 'a'
+          ? [root, ...Array.from(root.querySelectorAll?.('a[href]') || [])]
+          : Array.from(root.querySelectorAll?.('a[href]') || []);
+      for (const a of anchors) {
+        const href = (a.getAttribute('href') || '').trim();
+        if (!href || href.startsWith('#')) continue;
+        const norm = normalizeChapterHrefKey(href);
+        const isInternalCh = /^ch_\d+\.xhtml(?:#.*)?$/i.test(href);
+        if (isInternalCh || (norm && chapterUrlSet.has(norm))) {
+          const targetKey = isInternalCh ? href.split('#')[0] : norm;
+          if (!matchedTargets.has(targetKey)) {
+            matchedTargets.add(targetKey);
+            chapterLinkCount++;
+          }
+          anchorTextLen += (a.textContent || '').replace(/\s+/g, '').length;
+        }
+      }
+    }
+
+    if (chapterLinkCount >= 3 && anchorTextLen / Math.max(1, totalTextLen) >= 0.5) {
+      return 'toc';
+    }
+  }
+  return null;
+}
+
+export function resolveFrontMatterModes(parsedChapters = [], options = {}) {
+  const infoMode =
+    options.infoPageMode === 'auto' || options.infoPageMode === 'none' || options.infoPageMode === 'always'
+      ? options.infoPageMode
+      : options.addInfoPage === false
+        ? 'none'
+        : 'always';
+  const tocMode =
+    options.tocPageMode === 'auto' || options.tocPageMode === 'none' || options.tocPageMode === 'always'
+      ? options.tocPageMode
+      : options.includeTocPage === false
+        ? 'none'
+        : 'always';
+
+  const chapterUrlSet = new Set(
+    parsedChapters.map((pc) => normalizeChapterHrefKey(pc?.chapter?.url)).filter(Boolean)
+  );
+  const leadingKinds = parsedChapters.slice(0, 2).map((pc) =>
+    detectFrontMatterChapterKind(pc?.chapter, pc?.nodes, chapterUrlSet)
+  );
+  const hasSiteInfo = leadingKinds.includes('info');
+  const hasSiteToc = leadingKinds.includes('toc');
+
+  return {
+    hasInfoPage: infoMode === 'always' || (infoMode === 'auto' && !hasSiteInfo),
+    includeTocPage: tocMode === 'always' || (tocMode === 'auto' && !hasSiteToc && parsedChapters.length > 1),
+    leadingKinds
+  };
+}
+
 export function normalizeBcp47Language(raw, fallback = 'pt') {
   const normalized = String(raw || '')
     .trim()
@@ -233,8 +328,10 @@ ${metaBlock}${colophonBlock}    <hr class="end-divider" />
 </html>`;
 }
 
-export function buildEpub2TocXhtml({
+export function buildVisibleTocXhtml({
   bookTitle,
+  lang = 'pt',
+  epub3 = true,
   tocHeading,
   coverLabel = 'Capa',
   hasCoverPage,
@@ -274,11 +371,22 @@ export function buildEpub2TocXhtml({
     items.push(`    <li><a href="end.xhtml">${escapeXml(endLabel)}</a></li>`);
   }
 
+  const safeLang = normalizeBcp47Language(lang, 'pt');
+  const doctype = epub3
+    ? '<!DOCTYPE html>'
+    : '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">';
+  const htmlAttrs = epub3
+    ? ` xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXml(safeLang)}" lang="${escapeXml(safeLang)}"`
+    : '';
+  const metaTag = epub3
+    ? '<meta charset="utf-8" />'
+    : '<meta http-equiv="Content-Type" content="application/xhtml+xml; charset=utf-8" />';
+
   return `<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml">
+${doctype}
+<html xmlns="http://www.w3.org/1999/xhtml"${htmlAttrs}>
 <head>
-  <meta http-equiv="Content-Type" content="application/xhtml+xml; charset=utf-8" />
+  ${metaTag}
   <title>${escapeXml(tocHeading)} — ${escapeXml(bookTitle)}</title>
   <link rel="stylesheet" type="text/css" href="../styles/stylesheet.css" />
 </head>
@@ -289,6 +397,10 @@ ${items.join('\n')}
   </ol>
 </body>
 </html>`;
+}
+
+export function buildEpub2TocXhtml(args) {
+  return buildVisibleTocXhtml({ ...args, epub3: false });
 }
 
 export function groupTocByVolume(chapterRecords, groupNestedVolumes) {
@@ -320,6 +432,7 @@ export function buildNavXhtml({
   includeTocPage = true,
   hasCoverPage,
   hasInfoPage,
+  startHref = '',
   tocGroups
 }) {
   const items = [];
@@ -357,10 +470,11 @@ export function buildNavXhtml({
     landmarkItems.push(`      <li><a epub:type="cover" href="text/cover.xhtml">${escapeXml(coverLabel)}</a></li>`);
   }
   if (includeTocPage) {
-    landmarkItems.push(`      <li><a epub:type="toc" href="nav.xhtml">${escapeXml(tocHeading)}</a></li>`);
+    landmarkItems.push(`      <li><a epub:type="toc" href="text/toc.xhtml">${escapeXml(tocHeading)}</a></li>`);
   }
-  if (tocGroups[0]?.items?.[0]) {
-    landmarkItems.push(`      <li><a epub:type="bodymatter" href="${escapeXml(tocGroups[0].items[0].href)}">${escapeXml(startLabel)}</a></li>`);
+  const effectiveStartHref = startHref || tocGroups[0]?.items?.[0]?.href || '';
+  if (effectiveStartHref) {
+    landmarkItems.push(`      <li><a epub:type="bodymatter" href="${escapeXml(effectiveStartHref)}">${escapeXml(startLabel)}</a></li>`);
   }
   const landmarksBlock = landmarkItems.length > 0
     ? `\n  <nav epub:type="landmarks" id="landmarks" hidden="hidden">\n    <ol>\n${landmarkItems.join('\n')}\n    </ol>\n  </nav>`
@@ -488,6 +602,8 @@ export function buildContentOpf({
   includeTocPage = true,
   coverLabel = 'Capa',
   tocHeading = 'Sumário',
+  startLabel = 'Início',
+  startHref = '',
   chapterRecords,
   imageRecords
 }) {
@@ -500,7 +616,8 @@ export function buildContentOpf({
   ];
   if (epub3) {
     manifestItems.push('    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>');
-  } else if (includeTocPage) {
+  }
+  if (includeTocPage) {
     manifestItems.push('    <item id="toc-page" href="text/toc.xhtml" media-type="application/xhtml+xml"/>');
   }
   if (coverItem) {
@@ -524,12 +641,11 @@ export function buildContentOpf({
     manifestItems.push('    <item id="end-page" href="text/end.xhtml" media-type="application/xhtml+xml"/>');
   }
 
-  const tocSpineId = epub3 ? 'nav' : 'toc-page';
   const spineItems = [];
   if (hasCoverPage) spineItems.push('    <itemref idref="cover-page"/>');
   if (hasInfoPage) spineItems.push('    <itemref idref="info-page"/>');
   if (includeTocPage) {
-    spineItems.push(`    <itemref idref="${tocSpineId}"/>`);
+    spineItems.push('    <itemref idref="toc-page"/>');
   }
   for (const ch of chapterRecords) {
     spineItems.push(`    <itemref idref="${escapeXml(ch.id)}"/>`);
@@ -565,8 +681,10 @@ export function buildContentOpf({
     guideRefs.push(`    <reference type="cover" title="${escapeXml(coverLabel)}" href="text/cover.xhtml"/>`);
   }
   if (includeTocPage) {
-    const tocHref = epub3 ? 'nav.xhtml' : 'text/toc.xhtml';
-    guideRefs.push(`    <reference type="toc" title="${escapeXml(tocHeading)}" href="${tocHref}"/>`);
+    guideRefs.push(`    <reference type="toc" title="${escapeXml(tocHeading)}" href="text/toc.xhtml"/>`);
+  }
+  if (startHref) {
+    guideRefs.push(`    <reference type="text" title="${escapeXml(startLabel)}" href="${escapeXml(startHref)}"/>`);
   }
   const guide = guideRefs.length > 0 ? `\n  <guide>\n${guideRefs.join('\n')}\n  </guide>` : '';
 

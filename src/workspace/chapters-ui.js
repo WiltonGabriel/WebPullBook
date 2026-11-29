@@ -1,5 +1,6 @@
 import {
   canUseTabScripting,
+  detectFrontMatterChapterKind,
   extractVolumeLabel,
   normalizeUrl
 } from '../core/parser-engine.js';
@@ -488,6 +489,16 @@ export function renderChaptersTable() {
       editBadge.className = 'badge edited';
       editBadge.textContent = t('badgeEdited');
       tdTitle.appendChild(editBadge);
+    }
+    if (idx < 2) {
+      const fmKind = detectFrontMatterChapterKind(ch);
+      if (fmKind === 'toc' || fmKind === 'info') {
+        const fmBadge = document.createElement('span');
+        fmBadge.className = 'badge frontmatter';
+        fmBadge.textContent = t(fmKind === 'toc' ? 'badgeSiteToc' : 'badgeSiteInfo');
+        fmBadge.title = t('badgeSiteFrontMatterTitle');
+        tdTitle.appendChild(fmBadge);
+      }
     }
     if (state.showUrls) {
       const urlSpan = document.createElement('span');

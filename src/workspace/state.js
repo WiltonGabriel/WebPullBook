@@ -6,7 +6,7 @@ import { translate } from './i18n.js';
 export const DEFAULT_OPTIONS = {
   uiLang: 'pt',
   theme: 'system',
-  readerPreset: 'modern',
+  readerPreset: 'standard',
   libraryViewMode: 'unified',
   outputFormat: 'epub',
   saveTargetMode: 'downloads',
@@ -20,6 +20,7 @@ export const DEFAULT_OPTIONS = {
   createEpub3: true,
   popupFootnotes: true,
   addInfoPage: true,
+  infoPageMode: 'always',
   infoPageTitle: '',
   infoShowTitle: true,
   infoShowAuthor: true,
@@ -27,7 +28,9 @@ export const DEFAULT_OPTIONS = {
   infoShowSource: true,
   infoShowSynopsis: true,
   includeTocPage: true,
+  tocPageMode: 'always',
   tocTitle: '',
+  bookStartPage: 'chapter',
   addEndPage: true,
   endPageTitle: '',
   endPageMessage: '',
@@ -75,10 +78,9 @@ export const DEFAULT_OPTIONS = {
   stylesheet: DEFAULT_EPUB_CSS
 };
 
-// Every preset sets the same group of options (EPUB standard, images, typography) so that picking a
-// profile always overwrites those fields in Advanced Options with the profile's exact values.
+// Every preset sets the same group of options (EPUB standard, images, typography) without overriding
+// outputFormat so picking a profile works consistently across EPUB, PDF, HTML, Markdown, and TXT.
 const PRESET_BASE = {
-  outputFormat: 'epub',
   restrictCoverJpeg: true,
   grayscaleImages: false,
   useSvgForImages: false,
@@ -91,7 +93,7 @@ const PRESET_BASE = {
 };
 
 export const READER_PRESETS = {
-  modern: {
+  standard: {
     ...PRESET_BASE,
     createEpub3: true,
     popupFootnotes: true,
@@ -99,29 +101,13 @@ export const READER_PRESETS = {
     skipImages: false,
     compressedResolution: 1080
   },
-  kindle: {
-    ...PRESET_BASE,
-    createEpub3: false,
-    popupFootnotes: false,
-    compressImages: true,
-    skipImages: false,
-    compressedResolution: 1200
-  },
-  'kindle-modern': {
+  compact: {
     ...PRESET_BASE,
     createEpub3: true,
     popupFootnotes: true,
     compressImages: true,
     skipImages: false,
     compressedResolution: 1200
-  },
-  kobo: {
-    ...PRESET_BASE,
-    createEpub3: true,
-    popupFootnotes: true,
-    compressImages: true,
-    skipImages: false,
-    compressedResolution: 1080
   },
   textonly: {
     ...PRESET_BASE,
@@ -131,15 +117,30 @@ export const READER_PRESETS = {
     skipImages: true,
     compressedResolution: 1080
   },
-  legacy: {
+  compat: {
     ...PRESET_BASE,
     createEpub3: false,
     popupFootnotes: false,
     compressImages: true,
     skipImages: false,
-    compressedResolution: 1080
+    compressedResolution: 1200
   }
 };
+
+const LEGACY_PRESET_MAP = {
+  modern: 'standard',
+  kobo: 'compact',
+  'kindle-modern': 'compact',
+  kindle: 'compat',
+  legacy: 'compat'
+};
+
+export function normalizeReaderPresetId(raw) {
+  const key = String(raw || '').trim();
+  if (key === 'custom' || Object.hasOwn(READER_PRESETS, key)) return key;
+  if (Object.hasOwn(LEGACY_PRESET_MAP, key)) return LEGACY_PRESET_MAP[key];
+  return null;
+}
 
 export const state = {
   metadata: {
@@ -179,12 +180,15 @@ export const state = {
   pickerRequest: null,
   running: false,
   batchRunning: false,
+  batchQueue: [],
+  activeBatchQueueIndex: -1,
   paused: false,
   abortController: null,
   logs: [],
   logSeq: 0,
   logFilter: 'all',
   lastReport: null,
+  lastDownloadBrowserPrompted: false,
   firefoxPermMissing: false,
   onCacheChanged: null,
   onLibraryUpdateAfterExport: null,
@@ -214,7 +218,8 @@ function presetMatches(key, opts) {
  * 'custom' is sticky until the user explicitly picks a preset again.
  */
 export function resolveReaderPreset(opts) {
-  const key = opts.readerPreset;
+  const normalized = normalizeReaderPresetId(opts.readerPreset);
+  const key = normalized || opts.readerPreset;
   if (key === 'custom') return 'custom';
   if (presetMatches(key, opts)) return key;
   return detectMatchingReaderPreset(opts);

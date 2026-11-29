@@ -15,8 +15,10 @@ export function updateLogBadges() {
   const errCount = state.logs.filter((l) => l.level === 'error').length;
 
   const totalBadge = $('log-badge');
-  totalBadge.textContent = String(total);
-  totalBadge.classList.toggle('hidden', total === 0);
+  if (totalBadge) {
+    totalBadge.textContent = String(total);
+    totalBadge.classList.toggle('hidden', total === 0);
+  }
 
   const warnBadge = $('log-warn-badge');
   if (warnBadge) {
@@ -388,4 +390,34 @@ export function renderExportReport({ okCount, chapterErrors, imageWarnings }) {
   }
 
   box.replaceChildren(head, list);
+}
+
+let pendingConfirmAction = null;
+let confirmModalBound = false;
+
+export function initConfirmModal() {
+  if (confirmModalBound) return;
+  const confirmBtn = $('btn-confirm-reset-all');
+  const dialog = $('confirm-reset-modal');
+  if (!confirmBtn || !dialog) return;
+  confirmModalBound = true;
+  confirmBtn.addEventListener('click', async () => {
+    const action = pendingConfirmAction;
+    pendingConfirmAction = null;
+    if (action) await action();
+    if (dialog.open) {
+      dialog.close('confirm');
+    }
+  });
+}
+
+export function openConfirmModal({ title, desc, confirmLabel, onConfirm }) {
+  const dialog = $('confirm-reset-modal');
+  if (!dialog) return;
+  initConfirmModal();
+  $('confirm-reset-title').textContent = title;
+  $('confirm-reset-desc').textContent = desc;
+  $('btn-confirm-reset-all').textContent = confirmLabel;
+  pendingConfirmAction = onConfirm;
+  dialog.showModal();
 }

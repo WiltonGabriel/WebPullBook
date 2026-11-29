@@ -77,6 +77,23 @@
 
     <!-- TAB 1: MAIN -->
     <section id="tab-main" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-main">
+      <section id="batch-queue-bar" class="card batch-queue-bar hidden" aria-live="polite">
+        <div class="batch-queue-head">
+          <div>
+            <h2 data-i18n="batchQueueHeading">Fila de Obras (Lote)</h2>
+            <p id="batch-queue-summary" class="muted sm"></p>
+          </div>
+          <div class="row-gap">
+            <button type="button" id="btn-save-queue-library" class="btn secondary sm" data-i18n="btnSaveQueueLibrary">Salvar na Biblioteca</button>
+            <button type="button" id="btn-clear-batch-queue" class="btn ghost sm" data-i18n="btnClearBatchQueue">Fechar Lote</button>
+            <button type="button" id="btn-pack-batch-queue" class="btn primary sm" data-wpb-icon="download">
+              <span class="wpb-btn-label" data-i18n="btnPackBatchQueueDefault">Empacotar Lote</span>
+            </button>
+          </div>
+        </div>
+        <div id="batch-queue-list" class="batch-queue-list"></div>
+      </section>
+
       <div class="main-layout">
         <!-- Cover + Pack Card -->
         <aside class="card pack-card">
@@ -84,6 +101,7 @@
             <div class="cover-box">
               <img id="cover-preview" data-i18n-alt="altCoverPreview" alt="Prévia da capa" hidden>
               <div id="cover-placeholder" class="cover-placeholder" data-i18n="noCover">Sem capa</div>
+              <button type="button" id="btn-edit-cover" class="cover-edit-fab hidden" data-wpb-icon="crop" data-wpb-icon-only="true" data-i18n-title="btnEditCover" data-i18n-aria="btnEditCover" title="Editar capa" aria-label="Editar capa"></button>
             </div>
             <div class="cover-actions">
               <button type="button" id="btn-upload-cover" class="btn ghost sm" data-i18n="btnUploadCover">Enviar Capa</button>
@@ -103,16 +121,15 @@
 
           <div class="pack-controls-col">
             <div class="field mt-sm">
-              <label for="reader-preset" data-i18n="labelReaderPreset">Perfil de Leitor</label>
+              <label for="reader-preset" data-i18n="labelReaderPreset">Perfil de Exportação</label>
               <select id="reader-preset">
-                <option value="modern" data-i18n="presetModern">Padrão Moderno</option>
-                <option value="kobo" data-i18n="presetKobo">Kobo e Leitores Digitais</option>
-                <option value="kindle-modern" data-i18n="presetKindleModern">Kindle (Moderno)</option>
-                <option value="kindle" data-i18n="presetKindle">Kindle (Antigo)</option>
+                <option value="standard" data-i18n="presetStandard">Padrão</option>
+                <option value="compact" data-i18n="presetCompact">Compacto</option>
                 <option value="textonly" data-i18n="presetTextOnly">Somente Texto</option>
-                <option value="legacy" data-i18n="presetLegacy" data-i18n-title="presetLegacyTitle" title="Recomendado apenas para aparelhos antigos ou leitores que não abrem livros modernos">Padrão Antigo</option>
+                <option value="compat" data-i18n="presetCompat" data-i18n-title="presetLegacyTitle" title="Recomendado apenas para aparelhos antigos ou leitores que não abrem livros modernos">Compatibilidade</option>
                 <option value="custom" data-i18n="presetCustom">Personalizado</option>
               </select>
+              <p id="reader-preset-summary" class="preset-summary-note muted sm"></p>
               <p id="legacy-preset-warning" class="inline-warn-note hidden" role="note" data-i18n="presetLegacyWarning">
                 Gera EPUB 2 clássico (recursos modernos limitados). Use apenas em leitores antigos.
               </p>
@@ -402,16 +419,15 @@
           </div>
           <div class="form-grid mt-sm">
             <div class="field span-2">
-              <label for="adv-reader-preset" data-i18n="labelReaderPreset">Perfil de Leitor</label>
+              <label for="adv-reader-preset" data-i18n="labelReaderPreset">Perfil de Exportação</label>
               <select id="adv-reader-preset">
-                <option value="modern" data-i18n="presetModern">Padrão Moderno</option>
-                <option value="kobo" data-i18n="presetKobo">Kobo e Leitores Digitais</option>
-                <option value="kindle-modern" data-i18n="presetKindleModern">Kindle (Moderno)</option>
-                <option value="kindle" data-i18n="presetKindle">Kindle (Antigo)</option>
+                <option value="standard" data-i18n="presetStandard">Padrão</option>
+                <option value="compact" data-i18n="presetCompact">Compacto</option>
                 <option value="textonly" data-i18n="presetTextOnly">Somente Texto</option>
-                <option value="legacy" data-i18n="presetLegacy" data-i18n-title="presetLegacyTitle" title="Recomendado apenas para aparelhos antigos ou leitores que não abrem livros modernos">Padrão Antigo</option>
+                <option value="compat" data-i18n="presetCompat" data-i18n-title="presetLegacyTitle" title="Recomendado apenas para aparelhos antigos ou leitores que não abrem livros modernos">Compatibilidade</option>
                 <option value="custom" data-i18n="presetCustom">Personalizado</option>
               </select>
+              <p id="adv-reader-preset-summary" class="preset-summary-note muted sm"></p>
               <p id="adv-legacy-preset-warning" class="inline-warn-note hidden" role="note" data-i18n="presetLegacyWarning">
                 Gera EPUB 2 clássico (recursos modernos limitados). Use apenas em leitores antigos.
               </p>
@@ -495,6 +511,9 @@
               <input type="checkbox" id="opt-no-save-as" checked>
               <span data-i18n="optNoSaveAs">Não abrir janela "Salvar como" (baixar direto)</span>
             </label>
+            <small class="muted checkbox-subhint" data-i18n="optNoSaveAsHint">
+              Na pasta Downloads, se o navegador estiver com "Perguntar onde salvar cada arquivo" ativado nas configurações do Chrome, ele ainda pode exibir a janela. Usar "Escolher Pasta no PC..." sempre grava direto.
+            </small>
             <label class="checkbox-row">
               <input type="checkbox" id="opt-remove-illegal" checked>
               <span data-i18n="optRemoveIllegal">Remover caracteres inválidos do nome de arquivo</span>
@@ -514,6 +533,31 @@
               <label for="opt-max-chapters" data-i18n="labelMaxChapters">Máx. capítulos por EPUB (modo único)</label>
               <input id="opt-max-chapters" type="number" min="1" max="10000" value="10000">
             </div>
+            <div class="field">
+              <label for="opt-info-page-mode" data-i18n="labelInfoPageMode">Página de Informações (Início)</label>
+              <select id="opt-info-page-mode">
+                <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
+                <option value="auto" data-i18n="frontMatterAuto">Automático (pular se já existir no livro)</option>
+                <option value="none" data-i18n="frontMatterNone">Não gerar</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="opt-toc-page-mode" data-i18n="labelTocPageMode">Página de Índice / Sumário</label>
+              <select id="opt-toc-page-mode">
+                <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
+                <option value="auto" data-i18n="frontMatterAuto">Automático (pular se já existir no livro)</option>
+                <option value="none" data-i18n="frontMatterNone">Não gerar</option>
+              </select>
+            </div>
+            <div class="field span-2">
+              <label for="opt-book-start-page" data-i18n="labelBookStartPage">Onde o livro abre inicialmente (EPUB)</label>
+              <select id="opt-book-start-page">
+                <option value="chapter" data-i18n="bookStartChapter">Início do texto (Capítulo 1)</option>
+                <option value="cover" data-i18n="bookStartCover">Capa</option>
+                <option value="info" data-i18n="bookStartInfo">Página de Informações</option>
+                <option value="toc" data-i18n="bookStartToc">Índice / Sumário</option>
+              </select>
+            </div>
           </div>
 
           <div class="checks-col">
@@ -524,14 +568,6 @@
             <label class="checkbox-row">
               <input type="checkbox" id="opt-popup-footnotes" checked>
               <span data-i18n="optPopupFootnotes">Converter notas de rodapé em pop-up nativo EPUB 3 (Kindle/Kobo/Apple Books)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-add-info" checked>
-              <span data-i18n="optAddInfo">Adicionar página de Informações (Metadados &amp; Sinopse)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-include-toc" checked>
-              <span data-i18n="optIncludeToc">Incluir página de Índice / Sumário no início do livro</span>
             </label>
             <label class="checkbox-row">
               <input type="checkbox" id="opt-add-end-page" checked>
@@ -915,7 +951,7 @@
             <div>
               <div class="row-gap">
                 <h2>WebPullBook</h2>
-                <span id="about-version-badge" class="status-pill">v1.9.0-beta</span>
+                <span id="about-version-badge" class="status-pill">v1.10.0-beta</span>
               </div>
               <p class="muted sm" data-i18n="aboutOverviewHeading">Sobre a Extensão</p>
             </div>
@@ -980,7 +1016,7 @@
 
   <footer class="workspace-footer">
     <div class="workspace-footer-inner">
-      <span>WebPullBook <span id="workspace-version-footer">v1.9.0-beta</span> • GNU AGPLv3</span>
+      <span>WebPullBook <span id="workspace-version-footer">v1.10.0-beta</span> • GNU AGPLv3</span>
       <nav class="workspace-footer-links" data-i18n-aria="ariaFooterLinks" aria-label="Links do projeto">
         <a href="https://github.com/WiltonGabriel/WebPullBook" target="_blank" rel="noopener noreferrer" data-i18n="footerLinkRepo">Repositório GitHub</a>
         <a href="https://wiltongabriel.github.io/WebPullBook/" target="_blank" rel="noopener noreferrer" data-i18n="footerLinkWebsite">Site Oficial</a>
@@ -1070,7 +1106,7 @@
   <dialog id="merge-tabs-modal" class="wide-dialog" closedby="any" aria-labelledby="merge-tabs-title">
     <div class="dialog-header">
       <div>
-        <h2 id="merge-tabs-title" data-i18n="modalMergeTitle">Abas Abertas Detectadas</h2>
+        <h2 id="merge-tabs-title" data-i18n="modalMergeTitle">Juntar Abas</h2>
         <p id="merge-tabs-summary" class="muted sm mt-xs"></p>
       </div>
       <form method="dialog">
@@ -1078,13 +1114,27 @@
       </form>
     </div>
     <div class="dialog-body">
-      <div class="merge-config-grid">
+      <div class="merge-primary-switch" role="radiogroup" data-i18n-aria="labelMergePrimaryMode" aria-label="Modo de uso das abas">
+        <label class="merge-mode-pill">
+          <input type="radio" name="merge-primary-mode" value="unify" checked>
+          <span data-i18n="mergeModeUnify">Unificar</span>
+        </label>
+        <label class="merge-mode-pill">
+          <input type="radio" name="merge-primary-mode" value="batch">
+          <span data-i18n="mergeModeBatch">Lote</span>
+        </label>
+      </div>
+      <p id="merge-primary-mode-desc" class="muted sm mb-sm" data-i18n="mergeModeUnifyDesc">
+        Cada aba vira um capítulo ou página dentro da compilação.
+      </p>
+
+      <div id="merge-unify-config" class="merge-config-grid">
         <div class="field">
           <label for="merge-organize-mode" data-i18n="labelMergeOrganizeMode">Como organizar as abas selecionadas</label>
           <select id="merge-organize-mode">
             <option value="same-book" data-i18n="mergeModeSameBook">Mesmo livro (capítulos em Volume 01)</option>
             <option value="same-book-volumes" data-i18n="mergeModeSameBookVolumes">Mesmo livro dividido em Volumes (Arquivo Único)</option>
-            <option value="separate-books" data-i18n="mergeModeSeparateBooks">Livros diferentes (1 EPUB separado por aba)</option>
+            <option value="separate-books" data-i18n="mergeModeSeparateBooks">Livros diferentes (1 arquivo separado por aba)</option>
           </select>
         </div>
         <div class="field" id="merge-collection-wrap">
@@ -1219,6 +1269,82 @@
       <form method="dialog" class="row-gap">
         <button type="submit" value="keep" class="btn secondary" autofocus data-i18n="btnKeepRunning">Continuar baixando</button>
         <button type="button" id="btn-confirm-cancel-run" class="btn danger" data-i18n="btnConfirmCancelRun">Sim, cancelar</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL: EDITOR DE CAPA -->
+  <dialog id="cover-editor-modal" class="wide-dialog cover-editor-dialog" closedby="any" aria-labelledby="cover-editor-title">
+    <div class="dialog-header">
+      <h2 id="cover-editor-title" data-i18n="modalCoverEditorTitle">Editar Capa</h2>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p id="cover-editor-status" class="muted sm mb-sm hidden"></p>
+      <div class="cover-editor-layout">
+        <div class="cover-editor-stage">
+          <canvas id="cover-editor-canvas" width="440" height="440"></canvas>
+          <p class="muted sm cover-editor-hint" data-i18n="coverEditorGestureHint">
+            Arraste para mover a imagem, puxe os cantos para recortar e use o zoom para aproximar ou afastar além das bordas.
+          </p>
+        </div>
+        <div class="cover-editor-controls">
+          <div class="field">
+            <label for="cover-editor-zoom"><span data-i18n="labelCoverZoom">Zoom</span>: <strong id="cover-editor-zoom-val">100%</strong></label>
+            <div class="cover-zoom-row">
+              <button type="button" id="btn-cover-zoom-out" class="btn secondary sm" data-wpb-icon="zoom-out" data-wpb-icon-only="true" data-i18n-aria="btnCoverZoomOut" aria-label="Diminuir zoom"></button>
+              <input id="cover-editor-zoom" type="range" min="30" max="300" step="1" value="100">
+              <button type="button" id="btn-cover-zoom-in" class="btn secondary sm" data-wpb-icon="zoom-in" data-wpb-icon-only="true" data-i18n-aria="btnCoverZoomIn" aria-label="Aumentar zoom"></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cover-editor-aspect" data-i18n="labelCoverAspect">Proporção do recorte</label>
+            <select id="cover-editor-aspect">
+              <option value="original" data-i18n="coverAspectOriginal">Original</option>
+              <option value="2:3" data-i18n="coverAspectBook">Livro (2:3)</option>
+              <option value="1:1.6" data-i18n="coverAspectReader">Leitor Digital (1:1.6)</option>
+              <option value="1:1" data-i18n="coverAspectSquare">Quadrada (1:1)</option>
+              <option value="free" data-i18n="coverAspectFree">Livre</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="cover-editor-bg-mode" data-i18n="labelCoverBgMode">Preenchimento fora da imagem</label>
+            <select id="cover-editor-bg-mode">
+              <option value="blur" data-i18n="coverBgBlur">Desfoque da capa</option>
+              <option value="auto" data-i18n="coverBgAuto">Cor automática das bordas</option>
+              <option value="black" data-i18n="coverBgBlack">Preto</option>
+              <option value="white" data-i18n="coverBgWhite">Branco</option>
+              <option value="custom" data-i18n="coverBgCustom">Cor personalizada</option>
+            </select>
+          </div>
+
+          <div id="cover-editor-bg-color-wrap" class="field hidden">
+            <label for="cover-editor-bg-color" data-i18n="labelCoverBgColor">Cor de fundo</label>
+            <input id="cover-editor-bg-color" type="color" value="#1e293b">
+          </div>
+
+          <div class="cover-editor-btn-grid">
+            <button type="button" id="btn-cover-fit-cover" class="btn secondary sm" data-i18n="btnCoverFitCover">Preencher</button>
+            <button type="button" id="btn-cover-fit-contain" class="btn secondary sm" data-i18n="btnCoverFitContain">Conter</button>
+            <button type="button" id="btn-cover-rotate" class="btn secondary sm" data-wpb-icon="rotate-cw">
+              <span class="wpb-btn-label" data-i18n="btnCoverRotate">Girar 90°</span>
+            </button>
+            <button type="button" id="btn-cover-flip" class="btn secondary sm" data-wpb-icon="flip-h">
+              <span class="wpb-btn-label" data-i18n="btnCoverFlip">Inverter</span>
+            </button>
+            <button type="button" id="btn-cover-reset" class="btn ghost sm span-2-btn" data-i18n="btnCoverReset">Restaurar Original</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog" class="row-gap">
+        <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCancelModal">Cancelar</button>
+        <button type="button" id="btn-apply-cover-edit" class="btn primary" data-i18n="btnApplyCoverEdit">Aplicar Capa</button>
       </form>
     </div>
   </dialog>

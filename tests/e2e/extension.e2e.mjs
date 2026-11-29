@@ -112,8 +112,8 @@ async function runE2E() {
     await page.click('#preview-modal .dialog-footer form[method="dialog"] button');
     await page.waitForSelector('#preview-modal[open]', { state: 'detached' });
 
-    // 2. Test Reader Preset selector (kindle vs kindle-modern, legacy, kobo, modern, and custom auto-detection)
-    const expectedPresetOrder = ['modern', 'kobo', 'kindle-modern', 'kindle', 'textonly', 'legacy', 'custom'];
+    // 2. Test Export Profile selector (standard, compact, textonly, compat, custom) & format independence
+    const expectedPresetOrder = ['standard', 'compact', 'textonly', 'compat', 'custom'];
     for (const selId of ['#reader-preset', '#adv-reader-preset']) {
       assert.deepEqual(
         await page.$$eval(`${selId} option`, (opts) => opts.map((o) => o.value)),
@@ -121,7 +121,13 @@ async function runE2E() {
         `${selId} option order`
       );
     }
-    // Picking a preset must overwrite every related Advanced Options field (fully linked UI)
+    // Picking a profile must keep Output Format intact and overwrite related Advanced Options fields
+    await page.selectOption('#output-format', 'md');
+    await page.selectOption('#reader-preset', 'compact');
+    assert.equal(await page.inputValue('#output-format'), 'md', 'Picking an Export Profile must not override Output Format');
+    assert.match(await page.textContent('#reader-preset-summary'), /EPUB, HTML/i);
+    await page.selectOption('#output-format', 'epub');
+
     await page.evaluate(() => {
       const el = document.getElementById('opt-line-height');
       el.value = '2';
@@ -137,43 +143,46 @@ async function runE2E() {
     assert.equal(await page.isChecked('#opt-add-end-page'), true, 'End-of-Book page should be enabled by default');
 
     await page.click('[data-tab="advanced"]');
-    await page.selectOption('#adv-reader-preset', 'kindle');
+    await page.selectOption('#adv-reader-preset', 'compat');
     await page.click('[data-tab="main"]');
     assert.equal(await page.isChecked('#opt-skip-images'), false);
-    assert.equal(await page.isChecked('#opt-popup-footnotes'), false, 'Kindle (Antigo) disables pop-up footnotes');
+    assert.equal(await page.isChecked('#opt-popup-footnotes'), false, 'Compatibility profile disables pop-up footnotes');
     assert.equal(await page.isChecked('#opt-epub3'), false);
     assert.equal(await page.inputValue('#opt-img-res'), '1200');
     assert.equal(await page.inputValue('#opt-text-align'), 'justify');
-    await page.selectOption('#reader-preset', 'kindle');
-    assert.equal(await page.isChecked('#opt-epub3'), false, 'Kindle preset should switch to EPUB 2');
-    assert.equal(await page.isChecked('#opt-compress-images'), true, 'Kindle preset should optimize images');
-    await page.selectOption('#reader-preset', 'kindle-modern');
-    assert.equal(await page.isChecked('#opt-epub3'), true, 'Kindle Modern preset should enable EPUB 3');
-    assert.equal(await page.inputValue('#opt-img-res'), '1200', 'Kindle Modern preset should set 1200px resolution');
-    assert.equal(await page.inputValue('#adv-reader-preset'), 'kindle-modern', 'Advanced preset selector should stay synced');
-    await page.selectOption('#reader-preset', 'legacy');
-    assert.equal(await page.isChecked('#opt-epub3'), false, 'Legacy preset should switch to EPUB 2');
     assert.equal(
       await page.evaluate(() => !document.getElementById('legacy-preset-warning').classList.contains('hidden')),
       true,
-      'Legacy warning note should be visible when legacy preset is active'
+      'Compatibility warning note should be visible when compat preset is active'
     );
-    await page.selectOption('#reader-preset', 'kobo');
-    assert.equal(await page.isChecked('#opt-epub3'), true, 'Kobo preset should keep EPUB 3');
+    await page.selectOption('#reader-preset', 'compact');
+    assert.equal(await page.isChecked('#opt-epub3'), true, 'Compact preset should enable EPUB 3');
+    assert.equal(await page.inputValue('#opt-img-res'), '1200', 'Compact preset should set 1200px resolution');
+    assert.equal(await page.inputValue('#adv-reader-preset'), 'compact', 'Advanced preset selector should stay synced');
     assert.equal(await page.locator('#opt-grayscale-images').count(), 0, 'Grayscale option should be removed');
-    await page.selectOption('#reader-preset', 'modern');
-    assert.equal(await page.isChecked('#opt-epub3'), true, 'Modern preset should re-enable EPUB 3');
+    await page.selectOption('#reader-preset', 'standard');
+    assert.equal(await page.isChecked('#opt-epub3'), true, 'Standard preset should keep EPUB 3');
     assert.equal(
       await page.evaluate(() => document.getElementById('legacy-preset-warning').classList.contains('hidden')),
       true,
-      'Legacy warning note should hide when modern preset is selected'
+      'Compatibility warning note should hide when standard preset is selected'
     );
 
-    // 3. Test Auto Cover generator, then restore mock cover URL for pack verification
+    // 3. Test Auto Cover generator + interactive Cover Editor modal, then restore original cover URL
     const origCoverUrl = await page.inputValue('#meta-cover-url');
     await page.click('#btn-generate-cover');
     const generatedCover = await page.inputValue('#meta-cover-url');
     assert.match(generatedCover, /^data:image\/jpeg;base64,/);
+
+    await page.click('#btn-edit-cover');
+    await page.waitForSelector('#cover-editor-modal[open]', { timeout: 10000 });
+    await page.waitForFunction(() => !document.querySelector('#btn-apply-cover-edit')?.disabled, null, { timeout: 10000 });
+    await page.selectOption('#cover-editor-aspect', '2:3');
+    await page.click('#btn-cover-zoom-out');
+    await page.click('#btn-apply-cover-edit');
+    await page.waitForSelector('#cover-editor-modal[open]', { state: 'detached' });
+    assert.match(await page.inputValue('#meta-cover-url'), /^data:image\/jpeg;base64,/);
+
     await page.click('#btn-reload-cover');
     await page.waitForFunction(
       (orig) => document.querySelector('#meta-cover-url')?.value === orig,
@@ -196,18 +205,16 @@ async function runE2E() {
 
     await page.click('[data-tab="advanced"]');
     // Test Advanced preset sync + auto-switch to Custom when manual field changes
-    await page.selectOption('#adv-reader-preset', 'kindle-modern');
-    assert.equal(await page.inputValue('#reader-preset'), 'kindle-modern', 'Main preset should sync from Advanced');
+    await page.selectOption('#adv-reader-preset', 'compact');
+    assert.equal(await page.inputValue('#reader-preset'), 'compact', 'Main preset should sync from Advanced');
     assert.equal(await page.isChecked('#opt-epub3'), true);
     // Presets are fixed: ANY advanced option edit (even one outside the preset fields) switches to Custom
-    await page.selectOption('#adv-reader-preset', 'kobo');
-    assert.equal(await page.inputValue('#reader-preset'), 'kobo');
     await page.fill('#opt-delay', '123');
     await page.dispatchEvent('#opt-delay', 'change');
     assert.equal(await page.inputValue('#opt-delay'), '123', 'Advanced #opt-delay should hold manual latency without Safe Mode');
     assert.equal(await page.inputValue('#adv-reader-preset'), 'custom', 'Editing delay must switch Advanced preset to custom');
     assert.equal(await page.inputValue('#reader-preset'), 'custom', 'Editing delay must switch Main preset to custom');
-    await page.selectOption('#adv-reader-preset', 'kindle-modern');
+    await page.selectOption('#adv-reader-preset', 'compact');
     await page.fill('#opt-img-res', '900');
     await page.dispatchEvent('#opt-img-res', 'change');
     assert.equal(await page.inputValue('#adv-reader-preset'), 'custom', 'Manual change should switch Advanced preset to custom');
@@ -309,11 +316,12 @@ async function runE2E() {
     const epubBytes = fs.readFileSync(epubOutPath);
     assert.ok(epubBytes.length > 500, 'Downloaded EPUB should be non-empty');
 
-    // Verify ZIP/EPUB contents (EPUB 3 under modern preset includes nav.xhtml)
+    // Verify ZIP/EPUB contents (EPUB 3 under standard preset includes both nav.xhtml and clickable text/toc.xhtml)
     const zip = await readZipArchive(epubBytes);
     assert.equal(zip.entries[0].name, 'mimetype');
     assert.equal(zip.entries[0].text(), 'application/epub+zip');
-    assert.ok(zip.files.has('OEBPS/nav.xhtml'), 'Modern preset should export EPUB 3 with nav.xhtml');
+    assert.ok(zip.files.has('OEBPS/nav.xhtml'), 'Standard preset should export EPUB 3 with nav.xhtml');
+    assert.ok(zip.files.has('OEBPS/text/toc.xhtml'), 'EPUB 3 should include separate clickable OEBPS/text/toc.xhtml');
     assert.ok(zip.files.has('OEBPS/text/ch_0001.xhtml'));
     assert.ok(zip.files.has('OEBPS/text/ch_0002.xhtml'));
     assert.match(zip.files.get('OEBPS/text/ch_0001.xhtml').text(), /Primeiro Ato|Texto editado no E2E/);
@@ -324,11 +332,11 @@ async function runE2E() {
     assert.equal(await page.isDisabled('#btn-pause'), true, 'Pause button should be disabled when idle');
     assert.equal(await page.isDisabled('#btn-cancel'), true, 'Cancel button should be disabled when idle');
 
-    // Verify Legacy Preset Warning & no B&W badge
-    await page.selectOption('#reader-preset', 'legacy');
+    // Verify Compatibility Preset Warning & no B&W badge
+    await page.selectOption('#reader-preset', 'compat');
     await page.waitForSelector('#legacy-preset-warning:not(.hidden)', { timeout: 5000 });
     assert.equal(await page.locator('#cover-eink-badge').count(), 0, 'E-Ink B&W badge should be removed');
-    await page.selectOption('#reader-preset', 'modern');
+    await page.selectOption('#reader-preset', 'standard');
     await page.waitForSelector('#legacy-preset-warning.hidden', { state: 'attached', timeout: 5000 });
 
     // Verify diagnostic telemetry logs & filter controls
@@ -404,10 +412,10 @@ async function runE2E() {
     await page.waitForSelector('#preview-modal[open]', { state: 'detached' });
     await page.waitForSelector('#chapters-tbody tr:first-child .badge.edited', { timeout: 5000 });
 
-    // Switch to Kindle (Antigo) preset before re-packing and verify exported EPUB is actually EPUB 2 (no nav.xhtml)
-    await page.selectOption('#reader-preset', 'kindle');
-    assert.equal(await page.isChecked('#opt-epub3'), false, 'Kindle (Antigo) should set EPUB 2 in UI');
-    assert.equal(await page.inputValue('#adv-reader-preset'), 'kindle');
+    // Switch to Compatibility preset before re-packing and verify exported EPUB is actually EPUB 2 (no nav.xhtml)
+    await page.selectOption('#reader-preset', 'compat');
+    assert.equal(await page.isChecked('#opt-epub3'), false, 'Compatibility profile should set EPUB 2 in UI');
+    assert.equal(await page.inputValue('#adv-reader-preset'), 'compat');
     const [editedDownload] = await Promise.all([
       page.waitForEvent('download', { timeout: 25000 }),
       page.click('#btn-pack-epub')
@@ -454,7 +462,7 @@ async function runE2E() {
     await page.selectOption('#opt-library-view-mode', 'by-site');
     await page.waitForSelector('#library-grid.is-grouped .lib-site-group', { timeout: 5000 });
     assert.equal(await page.locator('#library-grid .lib-site-group').count(), 2, 'By-site mode should group library into 2 site sections');
-    assert.equal(await page.inputValue('#reader-preset'), 'kindle', 'Changing library view mode must not alter reader preset');
+    assert.equal(await page.inputValue('#reader-preset'), 'compat', 'Changing library view mode must not alter export profile');
 
     // Filter to a single site and then restore unified mode
     await page.selectOption('#library-site-filter', 'second-site.example.org');
@@ -465,16 +473,22 @@ async function runE2E() {
     assert.equal(await page.locator('#library-grid .lib-site-group').count(), 0);
     assert.equal(await page.locator('#library-grid .lib-card').count(), 2);
 
-    // Reload workspace tab and verify Reader Preset ('kindle') & Advanced Options persisted cleanly
+    // Verify Clear All Cache requires confirmation modal before deleting
+    await page.click('#btn-clear-all-cache');
+    await page.waitForSelector('#confirm-reset-modal[open]', { timeout: 5000 });
+    await page.click('#confirm-reset-modal button[value="cancel"]');
+    await page.waitForSelector('#confirm-reset-modal[open]', { state: 'detached' });
+
+    // Reload workspace tab and verify Export Profile ('compat') & Advanced Options persisted cleanly
     await page.reload();
-    await page.waitForFunction(() => document.querySelector('#reader-preset')?.value === 'kindle', null, { timeout: 10000 });
-    assert.equal(await page.inputValue('#adv-reader-preset'), 'kindle');
+    await page.waitForFunction(() => document.querySelector('#reader-preset')?.value === 'compat', null, { timeout: 10000 });
+    assert.equal(await page.inputValue('#adv-reader-preset'), 'compat');
     assert.equal(await page.isChecked('#opt-epub3'), false);
     assert.equal(await page.inputValue('#opt-img-res'), '1200');
-    await page.selectOption('#reader-preset', 'modern');
+    await page.selectOption('#reader-preset', 'standard');
     await page.click('[data-tab="main"]');
 
-    // 5. Test interactive Merge Open Tabs modal (preview eye, uncheck, separate-books mode)
+    // 5. Test interactive Merge Tabs modal (Unificar + Lote modes)
     const tab1 = await context.newPage();
     await tab1.goto(`http://127.0.0.1:${port}/series/e2e-book/cap-01/`);
     const tab2 = await context.newPage();
@@ -496,7 +510,7 @@ async function runE2E() {
     await page.click('#preview-modal .dialog-footer form[method="dialog"] button');
     await page.waitForSelector('#preview-modal[open]', { state: 'detached' });
 
-    // Switch to separate-books mode, uncheck 2nd tab, rename 1st book, and confirm
+    // Switch to separate-books mode under Unificar, uncheck 2nd tab, rename 1st book, and confirm
     await page.selectOption('#merge-organize-mode', 'separate-books');
     await page.fill('#merge-tabs-list .merge-tab-row:first-child input.merge-tab-vol', 'Livro Independente Teste');
     await page.uncheck('#merge-tabs-list .merge-tab-row:nth-child(2) input[type="checkbox"]');
@@ -508,6 +522,24 @@ async function runE2E() {
       true,
       'Separate books mode should activate by-volume pack mode'
     );
+
+    // Test Lote mode (loads each selected tab as a full standalone book in #batch-queue-bar)
+    await tab1.goto(`http://127.0.0.1:${port}/series/e2e-book/`);
+    await tab2.goto(`http://127.0.0.1:${port}/generic-novel/`);
+    await page.bringToFront();
+    await page.click('#btn-merge-tabs');
+    await page.waitForSelector('#merge-tabs-modal[open]', { timeout: 10000 });
+    await page.check('input[name="merge-primary-mode"][value="batch"]');
+    await page.click('#btn-confirm-merge-tabs');
+    await page.waitForSelector('#merge-tabs-modal[open]', { state: 'detached' });
+    await page.waitForSelector('#batch-queue-bar:not(.hidden)', { timeout: 15000 });
+    assert.equal(await page.locator('#batch-queue-list .batch-queue-card').count(), 2);
+    await page.click('#batch-queue-list .batch-queue-card:nth-child(2)');
+    assert.equal(await page.inputValue('#meta-title'), 'Obra Genérica Auto-Detectada');
+    await page.click('#btn-clear-batch-queue');
+    await page.waitForSelector('#batch-queue-bar.hidden', { state: 'attached', timeout: 5000 });
+    await tab1.close();
+    await tab2.close();
 
     // 6. Remove saved 127.0.0.1 rule and test intelligent automatic selector prefill on unknown generic HTML site
     await page.click('[data-tab="advanced"]');
@@ -599,9 +631,9 @@ async function runE2E() {
 
     // 8. Additional cross-browser functional matrix checks in Chromium
     await page.click('[data-tab="advanced"]');
-    await page.selectOption('#adv-reader-preset', 'kobo');
+    await page.selectOption('#adv-reader-preset', 'compact');
     await page.uncheck('#opt-safe-mode');
-    assert.equal(await page.inputValue('#reader-preset'), 'kobo', 'Toggling Safe Mode must preserve active preset');
+    assert.equal(await page.inputValue('#reader-preset'), 'compact', 'Toggling Safe Mode must preserve active preset');
     await page.check('#opt-safe-mode');
 
     await page.selectOption('#opt-ui-lang', 'en');
@@ -610,10 +642,10 @@ async function runE2E() {
       'Automatic (DOM Scoring)',
       'Switching to English should translate #opt-parser auto option'
     );
-    assert.equal(await page.inputValue('#reader-preset'), 'kobo', 'Changing language must preserve active preset');
+    assert.equal(await page.inputValue('#reader-preset'), 'compact', 'Changing language must preserve active preset');
     await page.selectOption('#opt-theme', 'midnight');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'midnight');
-    assert.equal(await page.inputValue('#reader-preset'), 'kobo', 'Changing theme must preserve active preset');
+    assert.equal(await page.inputValue('#reader-preset'), 'compact', 'Changing theme must preserve active preset');
     await page.selectOption('#opt-theme', 'system');
     await page.selectOption('#opt-ui-lang', 'pt');
 
@@ -638,7 +670,7 @@ async function runE2E() {
       assert.ok(fs.statSync(p).size > 40, `Expected non-empty ${fmt} export`);
     }
     await page.selectOption('#output-format', 'epub');
-    await page.selectOption('#reader-preset', 'modern');
+    await page.selectOption('#reader-preset', 'standard');
 
     // Verify Check New Chapters -> Batch Download Updates (preserving SVG icon & Referer DNR hotlink image)
     serverState.newChapterAdded = true;

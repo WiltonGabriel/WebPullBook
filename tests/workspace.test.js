@@ -2,7 +2,13 @@ import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { installDomGlobals } from './helpers/dom-env.js';
-import { DEFAULT_OPTIONS, getCacheKey, state } from '../src/workspace/state.js';
+import { DEFAULT_OPTIONS, getCacheKey, normalizeReaderPresetId, state } from '../src/workspace/state.js';
+import {
+  clampCoverZoom,
+  computeAspectCropRect,
+  clampCropRect,
+  computeFitScale
+} from '../src/workspace/cover-editor.js';
 import {
   applyThemeChoice,
   populateRegistries,
@@ -527,5 +533,73 @@ test('downloadBlobToChrome routes Firefox for Android directly to anchor downloa
     URL.revokeObjectURL = origRevokeObjectURL;
     if (origNavDesc) Object.defineProperty(globalThis, 'navigator', origNavDesc);
     else delete globalThis.navigator;
+  }
+});
+
+test('normalizeReaderPresetId migrates legacy preset IDs and preserves format-independent options & cover geometry helpers', () => {
+  assert.equal(normalizeReaderPresetId('modern'), 'standard');
+  assert.equal(normalizeReaderPresetId('kobo'), 'compact');
+  assert.equal(normalizeReaderPresetId('kindle-modern'), 'compact');
+  assert.equal(normalizeReaderPresetId('kindle'), 'compat');
+  assert.equal(normalizeReaderPresetId('legacy'), 'compat');
+  assert.equal(normalizeReaderPresetId('unknown-x'), null);
+
+  const migrated = sanitizeImportedOptions({
+    readerPreset: 'kindle-modern',
+    outputFormat: 'md',
+    addInfoPage: false,
+    includeTocPage: false,
+    bookStartPage: 'toc'
+  });
+  assert.equal(migrated.readerPreset, 'compact');
+  assert.equal(migrated.outputFormat, 'md');
+  assert.equal(migrated.infoPageMode, 'none');
+  assert.equal(migrated.tocPageMode, 'none');
+  assert.equal(migrated.addInfoPage, false);
+  assert.equal(migrated.includeTocPage, false);
+  assert.equal(migrated.bookStartPage, 'toc');
+
+  assert.equal(clampCoverZoom(0.1), 0.3);
+  assert.equal(clampCoverZoom(5.0), 3.0);
+  const rect = computeAspectCropRect(440, 440, 2 / 3, 24);
+  assert.equal(Math.round(rect.h), 392);
+  assert.ok(Math.abs(rect.w / rect.h - 2 / 3) < 0.01);
+  const clamped = clampCropRect({ x: -10, y: 10, w: 500, h: 200 }, 440, 440);
+  assert.equal(clamped.x, 0);
+  assert.equal(clamped.w, 440);
+  assert.ok(computeFitScale(800, 1200, 200, 300, 'contain') <= computeFitScale(800, 1200, 200, 200, 'cover'));
+});
+
+test('downloadBlobToChrome logs warning and flags lastDownloadBrowserPrompted when falling back during silent download', async () => {
+  const doc = globalThis.document;
+  doc.body.innerHTML = '<div id="log-output"></div><span id="log-badge"></span><span id="log-warn-badge"></span><span id="log-error-badge"></span>';
+  const AnchorProto = doc.defaultView.HTMLAnchorElement.prototype;
+  const origAnchorClick = AnchorProto.click;
+  const origCreateObjectURL = URL.createObjectURL;
+  const origRevokeObjectURL = URL.revokeObjectURL;
+  AnchorProto.click = () => {};
+  URL.createObjectURL = () => 'blob:mock-dl-warn';
+  URL.revokeObjectURL = () => {};
+
+  state.logs = [];
+  state.options.noSaveAs = true;
+  state.lastDownloadBrowserPrompted = false;
+  globalThis.chrome = {
+    runtime: { id: 'webpullbook-desktop' },
+    downloads: {
+      download: async () => {
+        throw new Error('Blocked by browser download policy');
+      }
+    }
+  };
+
+  try {
+    await downloadBlobToChrome(new Blob(['epub']), 'WebPullBook/Book/Book.epub');
+    assert.equal(state.lastDownloadBrowserPrompted, true);
+    assert.ok(state.logs.some((l) => l.level === 'warn' && l.msg.includes('Blocked by browser download policy')));
+  } finally {
+    AnchorProto.click = origAnchorClick;
+    URL.createObjectURL = origCreateObjectURL;
+    URL.revokeObjectURL = origRevokeObjectURL;
   }
 });

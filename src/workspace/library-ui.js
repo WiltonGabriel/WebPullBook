@@ -11,7 +11,7 @@ import {
   switchTab,
   t
 } from './state.js';
-import { appendLog, showBanner } from './logger.js';
+import { appendLog, openConfirmModal, showBanner } from './logger.js';
 import { readMetadataFromUi, sanitizeCoverPreviewUrl, saveLibrary, stripSiteScopedOptions } from './options-storage.js';
 import { ensureCustomDirWritable } from './download-storage.js';
 import { populateRangeSelects, renderAllChapterViews } from './chapters-ui.js';
@@ -105,10 +105,18 @@ export function renderLibrary() {
     btnRemove.type = 'button';
     btnRemove.className = 'btn ghost sm';
     createIconButtonContent(btnRemove, 'trash', t('btnLibRemove'), { size: 14 });
-    btnRemove.addEventListener('click', async () => {
-      await saveLibrary({ removeId: item.id }, renderLibrary);
-      await renderCacheSessions();
-      showBanner(t('msgRemovedFromLibrary'), 'info');
+    btnRemove.addEventListener('click', () => {
+      const title = item.title || item.startingUrl;
+      openConfirmModal({
+        title: t('modalRemoveLibraryTitle'),
+        desc: t('modalRemoveLibraryDesc', { title }),
+        confirmLabel: t('btnConfirmRemoveLibrary'),
+        onConfirm: async () => {
+          await saveLibrary({ removeId: item.id }, renderLibrary);
+          await renderCacheSessions();
+          showBanner(t('msgRemovedFromLibrary'), 'info');
+        }
+      });
     });
 
     actions.append(btnCheckNew, btnOpen, btnRemove);

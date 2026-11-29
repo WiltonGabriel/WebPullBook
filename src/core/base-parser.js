@@ -635,7 +635,25 @@ export class BaseParser {
       }
     }
 
-    let extracted = this.extractChapter(doc, chapter, options);
+    let activeParser = this;
+    const detectGenericWithDom = (targetDoc) => {
+      if (
+        this.id === 'generic-html' &&
+        typeof options.detectChapterParser === 'function' &&
+        (!options.parserId || options.parserId === 'auto') &&
+        !String(options.customContentSelector || '').trim()
+      ) {
+        const detected = options.detectChapterParser(targetDoc, chapter.url);
+        if (detected && detected.id && detected.id !== 'generic-html') {
+          onLog?.(`[PARSER] Página detectada como "${detected.name}": ${chapter.url}`, 'debug');
+          return detected;
+        }
+      }
+      return this;
+    };
+
+    activeParser = detectGenericWithDom(doc);
+    let extracted = activeParser.extractChapter(doc, chapter, options);
 
     // Automatic SPA / dynamic DOM fallback if static fetch found no readable contentRoot (only once)
     const hasReadableTextOrMedia =
@@ -660,9 +678,11 @@ export class BaseParser {
           onLog,
           signal
         });
-        const retryExtracted = this.extractChapter(renderedDoc, chapter, options);
+        const retryParser = detectGenericWithDom(renderedDoc);
+        const retryExtracted = retryParser.extractChapter(renderedDoc, chapter, options);
         if (retryExtracted?.contentRoot) {
           doc = renderedDoc;
+          activeParser = retryParser;
           extracted = retryExtracted;
         }
       } catch (err) {
@@ -715,10 +735,19 @@ export class BaseParser {
     const sanitized = sanitizer.sanitize(extracted.contentRoot, chapter.url);
     applyCustomTextStripPatterns(sanitized.nodes, options.customStripPatterns);
 
+    const pageMetadata = options.extractPageMetadata
+      ? {
+          ...activeParser.extractCommonMetadata(doc, chapter.url),
+          ...activeParser.extractSiteMetadata(doc, chapter.url)
+        }
+      : null;
+
     return {
       chapter,
       chapterTitle: extracted.chapterTitle,
       subtitle: extracted.subtitle,
+      detectedParser: activeParser,
+      ...(pageMetadata ? { pageMetadata } : {}),
       ...sanitized,
       serialize(stylesheetHref, epub3, { popupFootnotes = false } = {}) {
         return serializeChapterXhtml({

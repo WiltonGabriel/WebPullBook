@@ -193,7 +193,7 @@ test('EpubExporter supports EPUB 2 mode without nav.xhtml or package xml:lang', 
 test('EpubExporter places Table of Contents at book start, supports custom Info Page and customizable End-of-Book Page', async () => {
   globalThis.fetch = async () => new Response(PNG_1X1, { status: 200, headers: { 'content-type': 'image/png' } });
 
-  // 1. Default EPUB 3: nav.xhtml is in spine BEFORE ch_0001 and end.xhtml is AFTER chapters, with custom fields
+  // 1. Default EPUB 3: toc.xhtml is in spine BEFORE ch_0001, nav.xhtml stays out of spine, and end.xhtml is AFTER chapters
   const ctxStart = makeBookContext();
   ctxStart.options.tocTitle = 'Índice Personalizado';
   ctxStart.options.infoPageTitle = 'Ficha da Obra';
@@ -206,18 +206,25 @@ test('EpubExporter places Table of Contents at book start, supports custom Info 
   ctxStart.options.endShowGenerator = false;
   const zipStart = await readZipArchive(await exporterRegistry.get('epub').exportBook(ctxStart));
   const opfStart = zipStart.files.get('OEBPS/content.opf').text();
+  assert.ok(zipStart.files.has('OEBPS/text/toc.xhtml'));
   assert.ok(
-    opfStart.indexOf('idref="nav"') > -1 && opfStart.indexOf('idref="nav"') < opfStart.indexOf('idref="ch_0001"'),
-    'TOC (nav) should always appear before Chapter 1 in EPUB 3 spine'
+    opfStart.indexOf('idref="toc-page"') > -1 && opfStart.indexOf('idref="toc-page"') < opfStart.indexOf('idref="ch_0001"'),
+    'Visible TOC (toc-page) should appear before Chapter 1 in EPUB 3 spine'
   );
+  assert.doesNotMatch(opfStart, /<itemref\s+idref="nav"/, 'Technical nav.xhtml should stay outside EPUB 3 spine');
   assert.ok(
     opfStart.indexOf('idref="end-page"') > opfStart.indexOf('idref="ch_0002"'),
     'End-of-Book page should appear after the last chapter in spine'
   );
-  assert.match(opfStart, /<reference type="toc" title="Índice Personalizado" href="nav\.xhtml"\/>/);
+  assert.match(opfStart, /<reference type="toc" title="Índice Personalizado" href="text\/toc\.xhtml"\/>/);
+  assert.match(opfStart, /<reference type="text" title="Início" href="text\/ch_0001\.xhtml"\/>/);
+  const tocStart = zipStart.files.get('OEBPS/text/toc.xhtml').text();
+  assert.match(tocStart, /<h1>Índice Personalizado<\/h1>/);
+  assert.match(tocStart, /href="end\.xhtml">Fim do Volume<\/a>/);
   const navStart = zipStart.files.get('OEBPS/nav.xhtml').text();
   assert.match(navStart, /<h1>Índice Personalizado<\/h1>/);
   assert.match(navStart, /href="text\/end\.xhtml">Fim do Volume<\/a>/);
+  assert.match(navStart, /epub:type="toc"\s+href="text\/toc\.xhtml"/);
   const infoStart = zipStart.files.get('OEBPS/text/info.xhtml').text();
   assert.match(infoStart, /<h1>Ficha da Obra<\/h1>/);
   assert.doesNotMatch(infoStart, /Sinopse/);
@@ -239,11 +246,57 @@ test('EpubExporter places Table of Contents at book start, supports custom Info 
   const zipMin = await readZipArchive(await exporterRegistry.get('epub').exportBook(ctxMinimal));
   const opfMin = zipMin.files.get('OEBPS/content.opf').text();
   assert.equal(zipMin.files.has('OEBPS/text/info.xhtml'), false);
+  assert.equal(zipMin.files.has('OEBPS/text/toc.xhtml'), false);
   assert.equal(zipMin.files.has('OEBPS/text/end.xhtml'), false);
   assert.ok(zipMin.files.has('OEBPS/nav.xhtml'), 'EPUB 3 manifest still keeps nav.xhtml for spec compliance');
+  assert.doesNotMatch(opfMin, /idref="toc-page"/);
   assert.doesNotMatch(opfMin, /idref="nav"/);
   assert.doesNotMatch(opfMin, /idref="info-page"/);
   assert.doesNotMatch(opfMin, /idref="end-page"/);
+
+  // 3. bookStartPage ('cover', 'info', 'toc') and automatic front-matter detection
+  const tocChapter = buildParsedChapter(
+    1,
+    'Volume 01',
+    '<p><a href="https://example.com/ch/2">Cap 2</a> <a href="https://example.com/ch/3">Cap 3</a> <a href="https://example.com/ch/4">Cap 4</a></p>'
+  );
+  tocChapter.chapter.displayTitle = 'Sumário';
+  tocChapter.chapterTitle = 'Sumário';
+  const ch2 = buildParsedChapter(2, 'Volume 01', '<p>História real.</p>');
+  const ch3 = buildParsedChapter(3, 'Volume 01', '<p>Mais história.</p>');
+  const ch4 = buildParsedChapter(4, 'Volume 01', '<p>Fim.</p>');
+
+  const ctxAuto = makeBookContext({
+    parsedChapters: [tocChapter, ch2, ch3, ch4],
+    options: {
+      createEpub3: true,
+      restrictCoverJpeg: false,
+      compressImages: false,
+      infoPageMode: 'auto',
+      tocPageMode: 'auto',
+      bookStartPage: 'cover',
+      stylesheet: buildEpubStylesheet()
+    }
+  });
+  const zipAuto = await readZipArchive(await exporterRegistry.get('epub').exportBook(ctxAuto));
+  assert.equal(zipAuto.files.has('OEBPS/text/toc.xhtml'), false, 'tocPageMode=auto should skip generated TOC when site chapter is already a TOC');
+  assert.ok(zipAuto.files.has('OEBPS/text/info.xhtml'), 'infoPageMode=auto keeps info.xhtml when no site info chapter exists');
+  assert.match(zipAuto.files.get('OEBPS/nav.xhtml').text(), /epub:type="bodymatter"\s+href="text\/cover\.xhtml"/);
+
+  const ctxTocStart = makeBookContext({
+    options: {
+      createEpub3: true,
+      restrictCoverJpeg: false,
+      compressImages: false,
+      infoPageMode: 'always',
+      tocPageMode: 'always',
+      bookStartPage: 'toc',
+      stylesheet: buildEpubStylesheet()
+    }
+  });
+  const zipTocStart = await readZipArchive(await exporterRegistry.get('epub').exportBook(ctxTocStart));
+  assert.match(zipTocStart.files.get('OEBPS/nav.xhtml').text(), /epub:type="bodymatter"\s+href="text\/toc\.xhtml"/);
+  assert.match(zipTocStart.files.get('OEBPS/content.opf').text(), /<reference type="text"[^>]*href="text\/toc\.xhtml"\/>/);
 });
 
 test('HtmlExporter creates offline single-file HTML with embedded cover and TOC', async () => {

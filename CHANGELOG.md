@@ -4,6 +4,16 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [1.10.0] - 2026-11-28 (Beta)
+
+### Export Profiles, Cleaner Paragraphs & EPUB Navigation
+- **Multi-Format Export Profiles & `<br />` Normalization (`src/workspace/state.js`, `src/workspace/options-storage.js`, `src/exporters/html-exporter.js`, `src/core/sanitizer.js`):** Decoupled export profiles from `outputFormat` and replaced brand-named presets with four function-first profiles (`standard`, `compact`, `textonly`, `compat` + `custom`) with legacy preset migration, format-aware summaries, `compressImages` support in HTML/PDF exports, and `<br />` → `<p>...</p>` prose normalization (fixing oversized single-block chapters in translators such as Calibre Ebook Translator and improving KF8/KFX typography while preserving short verse).
+- **Clickable EPUB TOC, Book Start Page & Front-Matter Detection (`src/core/epub-builder.js`, `src/core/epub-templates.js`, `src/workspace/chapters-ui.js`):** Separated EPUB 3 technical `OEBPS/nav.xhtml` (`properties="nav"`, manifest-only) from the visible clickable `OEBPS/text/toc.xhtml` in `<spine>`, added `infoPageMode`, `tocPageMode` (`always` / `auto` / `none`), and `bookStartPage` (`chapter` / `cover` / `info` / `toc`), plus automatic detection and chapter-table badges for site-authored leading Info/TOC pages.
+
+### Merge Tabs (Merge / Batch), Cover Editor & Workspace Safety
+- **Merge Tabs (`Merge` / `Batch`) & Per-Tab Parser Detection (`src/workspace/tab-picker.js`, `src/workspace/batch-queue-ui.js`, `src/parsers/index.js`, `src/core/base-parser.js`):** Added two explicit modes in **Merge Tabs** (**Merge** for single-volume or separate-book packaging with per-book metadata/cover/filename, and **Batch** to load each tab as a standalone multi-chapter/multi-volume book in the batch queue with bulk export and Save-to-Library) and fixed `resolveParserForChapterUrl` / DOM-based `detectChapterParser` so specialized adapters run instead of locking onto `generic-html`.
+- **Responsive Cover Editor, Confirmation Modals & Silent-Download Diagnostics (`src/workspace/cover-editor.js`, `src/workspace/logger.js`, `src/workspace/download-storage.js`):** Added a responsive desktop/Android Cover Editor modal (`#btn-edit-cover` → zoom `30%`–`300%` with pinch/wheel, pan, draggable crop handles, aspect presets, zoom-out background fill, rotate/flip, preserving original cover URL for Reload Cover), confirmation dialogs before clearing cache or removing library entries, and browser Save-As prompt detection with a discreet hint when browser settings override silent downloads.
+
 ## [1.9.0] - 2026-11-28 (Beta)
 
 ### Workspace UX, Settings Reorganization & Mobile Polish

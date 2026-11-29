@@ -291,6 +291,7 @@ export async function downloadBlobToChrome(blob, filename) {
 
   if (chrome?.downloads?.download && !isDirectAnchorDownloadOnly()) {
     let downloadId = null;
+    const downloadStartMs = Date.now();
     try {
       const startPromise = Promise.resolve(
         chrome.downloads.download({
@@ -319,9 +320,18 @@ export async function downloadBlobToChrome(blob, filename) {
         revokeNow();
         throw err;
       }
+      appendLog(`[DL] chrome.downloads.download falhou (${err?.message || err}); usando fallback de link direto.`, 'warn');
+      if (!saveAs) {
+        state.lastDownloadBrowserPrompted = true;
+      }
       // Fall back to DOM anchor download when chrome.downloads is unsupported or stalls (e.g. Firefox for Android)
       await triggerAnchorDownload(url, filename, revokeNow);
       return;
+    }
+
+    if (!saveAs && Date.now() - downloadStartMs >= 1800) {
+      state.lastDownloadBrowserPrompted = true;
+      appendLog('[DL] O navegador pode ter exibido "Salvar como" devido à configuração global de downloads.', 'debug');
     }
 
     await new Promise((resolve) => {
@@ -334,6 +344,10 @@ export async function downloadBlobToChrome(blob, filename) {
       };
 
       const finish = (completed = false) => {
+        if (completed && !saveAs && Date.now() - downloadStartMs >= 1800 && !state.lastDownloadBrowserPrompted) {
+          state.lastDownloadBrowserPrompted = true;
+          appendLog('[DL] O navegador pode ter exibido "Salvar como" devido à configuração global de downloads.', 'debug');
+        }
         if (!done) {
           done = true;
           clearTimeout(awaitTimer);

@@ -1,11 +1,13 @@
 import { normalizeSpaces, normalizeUrl, sanitizeFilename } from '../core/parser-engine.js';
 import { genericHtmlParser } from '../parsers/generic-html.js';
+import { resolveParserForChapterUrl } from '../parsers/index.js';
 import { $, normalizeRuleDomain, state, t } from './state.js';
 import { appendLog, hideBanner, showBanner } from './logger.js';
 import { readOptionsFromUi, saveOptions, syncMetadataToUi } from './options-storage.js';
 import { populateRangeSelects, renderAllChapterViews } from './chapters-ui.js';
 import { openChapterPreviewForTarget } from './chapter-modals.js';
 import { generateDefaultCoverDataUrl } from './cover-ui.js';
+import { clearBatchQueue, loadTabsIntoBatchQueue } from './batch-queue-ui.js';
 
 let mergeCandidates = [];
 
@@ -52,6 +54,10 @@ export async function queryMergeableTabs(allWindows = false) {
     });
 }
 
+function getMergePrimaryMode() {
+  return document.querySelector('input[name="merge-primary-mode"]:checked')?.value || 'unify';
+}
+
 function updateMergeTabsHeaderState() {
   const total = mergeCandidates.length;
   const selectedCount = mergeCandidates.filter((item) => item.included).length;
@@ -61,16 +67,23 @@ function updateMergeTabsHeaderState() {
   });
   $('merge-select-all').checked = total > 0 && selectedCount === total;
   $('merge-select-all').indeterminate = selectedCount > 0 && selectedCount < total;
+
+  const primaryMode = getMergePrimaryMode();
+  const isBatch = primaryMode === 'batch';
+  $('merge-unify-config').classList.toggle('hidden', isBatch);
+  $('merge-primary-mode-desc').textContent = t(isBatch ? 'mergeModeBatchDesc' : 'mergeModeUnifyDesc');
+
   const confirmBtn = $('btn-confirm-merge-tabs');
   confirmBtn.disabled = selectedCount === 0;
-  confirmBtn.textContent = `${t('btnConfirmMergeTabs')} (${selectedCount})`;
+  confirmBtn.textContent = `${t(isBatch ? 'btnConfirmMergeBatch' : 'btnConfirmMergeTabs')} (${selectedCount})`;
 
   const mode = $('merge-organize-mode').value || 'same-book';
-  $('merge-collection-wrap').classList.toggle('hidden', mode === 'separate-books');
+  $('merge-collection-wrap').classList.toggle('hidden', isBatch || mode === 'separate-books');
 }
 
 export function renderMergeTabsList() {
   const listEl = $('merge-tabs-list');
+  const primaryMode = getMergePrimaryMode();
   const mode = $('merge-organize-mode').value || 'same-book';
   const frag = document.createDocumentFragment();
 
@@ -108,7 +121,9 @@ export function renderMergeTabsList() {
     const volInput = document.createElement('input');
     volInput.type = 'text';
     volInput.className = 'merge-tab-vol';
-    if (mode === 'same-book') {
+    if (primaryMode === 'batch') {
+      volInput.classList.add('hidden');
+    } else if (mode === 'same-book') {
       volInput.value = 'Volume 01';
       volInput.disabled = true;
     } else if (mode === 'separate-books') {
@@ -156,6 +171,12 @@ export function renderMergeTabsList() {
     eyeBtn.textContent = t('btnPreviewShort');
     eyeBtn.title = t('btnPreviewTitle');
     eyeBtn.addEventListener('click', () => {
+      const targetParser = resolveParserForChapterUrl(
+        item.url,
+        genericHtmlParser,
+        state.options.parserId || 'auto',
+        item.url
+      );
       openChapterPreviewForTarget(
         {
           url: item.url,
@@ -163,7 +184,7 @@ export function renderMergeTabsList() {
           displayTitle: normalizeSpaces(item.title) || item.url,
           readOnlyPreview: true
         },
-        genericHtmlParser,
+        targetParser,
         { readOnly: true }
       );
     });
@@ -177,7 +198,7 @@ export function renderMergeTabsList() {
   updateMergeTabsHeaderState();
 }
 
-export function applyMergedTabsSelection() {
+export async function applyMergedTabsSelection() {
   if (state.running || state.batchRunning) {
     showBanner(t('msgLoadBlockedExportRunning'), 'error');
     return;
@@ -188,6 +209,14 @@ export function applyMergedTabsSelection() {
     return;
   }
 
+  const primaryMode = getMergePrimaryMode();
+  if (primaryMode === 'batch') {
+    $('merge-tabs-modal').close('confirm');
+    await loadTabsIntoBatchQueue(chosen);
+    return;
+  }
+
+  clearBatchQueue();
   const mode = $('merge-organize-mode').value || 'same-book';
   const rawBookTitle = normalizeSpaces($('merge-collection-title').value);
   const fallbackTitle =

@@ -4,6 +4,16 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [1.10.0] - 2026-11-28 (Beta)
+
+### Perfis de Exportação, Parágrafos Limpos & Navegação no EPUB
+- **Perfis Multiformato & Normalização de `<br />` (`src/workspace/state.js`, `src/workspace/options-storage.js`, `src/exporters/html-exporter.js`, `src/core/sanitizer.js`):** desacoplados os perfis de exportação de `outputFormat` e substituídos os nomes de marca por quatro perfis orientados à função (`standard`, `compact`, `textonly`, `compat` + `custom`) com migração automática dos IDs antigos, resumo dinâmico por formato, suporte a `compressImages` em HTML/PDF e conversão de prosa separada por `<br />` em `<p>...</p>` individuais (corrigindo blocos gigantes em tradutores como o Calibre Ebook Translator e melhorando a tipografia KF8/KFX preservando poemas curtos).
+- **Índice Clicável no EPUB, Página Inicial do Livro & Detecção de Front-Matter (`src/core/epub-builder.js`, `src/core/epub-templates.js`, `src/workspace/chapters-ui.js`):** separado o arquivo técnico `OEBPS/nav.xhtml` (`properties="nav"`, apenas no manifest) da página visível e clicável `OEBPS/text/toc.xhtml` no `<spine>` do EPUB 3, adicionadas as opções `infoPageMode`, `tocPageMode` (`always` / `auto` / `none`) e `bookStartPage` (`chapter` / `cover` / `info` / `toc`), além de detecção automática com badge na tabela para capítulos iniciais do próprio site com Índice ou Informações.
+
+### Juntar Abas (`Unificar` / `Lote`), Editor de Capa & Confirmações
+- **Juntar Abas (`Unificar` / `Lote`) & Parser Real por Aba (`src/workspace/tab-picker.js`, `src/workspace/batch-queue-ui.js`, `src/parsers/index.js`, `src/core/base-parser.js`):** adicionados dois modos explícitos em **Juntar Abas** (**Unificar** para volume único ou livros separados com título/autor/capa/arquivo próprios por obra, e **Lote** para carregar cada aba como obra completa independente na fila de lote com exportação conjunta e salvamento na biblioteca) e corrigidos `resolveParserForChapterUrl` e `detectChapterParser` via DOM para usar o parser especializado de cada aba em vez de travar em `generic-html`.
+- **Editor de Capa Responsivo, Modais de Confirmação & Diagnóstico do "Salvar como" (`src/workspace/cover-editor.js`, `src/workspace/logger.js`, `src/workspace/download-storage.js`):** adicionado o modal responsivo de edição de capa para desktop e Android (`#btn-edit-cover` com zoom de `30%` a `300%` por pinça/scroll, arraste, alças de recorte, proporções, preenchimento de fundo no zoom-out, rotação/espelhamento e preservação da URL original para Recarregar Capa), confirmações antes de limpar o cache ou remover itens da biblioteca e detecção de prompt do navegador com aviso sutil quando as configurações do navegador sobrescrevem o download silencioso.
+
 ## [1.9.0] - 2026-11-28 (Beta)
 
 ### UX do Workspace, Configurações & Polimento Mobile

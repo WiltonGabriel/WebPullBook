@@ -46,3 +46,4 @@ export {
   resolveAbsoluteUrl
 } from './parser-helpers.js';
 export { buildReadableSelector, generateCssSelector } from './selector-utils.js';
+export { detectFrontMatterChapterKind } from './epub-templates.js';

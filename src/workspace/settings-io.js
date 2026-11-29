@@ -1,7 +1,7 @@
 import { buildEpubStylesheet } from '../core/parser-engine.js';
 import { genericHtmlParser } from '../parsers/generic-html.js';
 import { $, DEFAULT_OPTIONS, state, t } from './state.js';
-import { showBanner } from './logger.js';
+import { initConfirmModal, openConfirmModal, showBanner } from './logger.js';
 import {
   applyThemeChoice,
   readOptionsFromUi,
@@ -10,6 +10,7 @@ import {
   stripSiteScopedOptions,
   syncOptionsToUi,
   updatePackButtonLabel,
+  updateReaderPresetWarning,
   updateTypographyPreview
 } from './options-storage.js';
 import {
@@ -26,6 +27,7 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
   $('output-format').addEventListener('change', async () => {
     readOptionsFromUi();
     updatePackButtonLabel();
+    updateReaderPresetWarning();
     await saveOptions();
   });
 
@@ -65,19 +67,11 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
   }
 
   const confirmResetDialog = $('confirm-reset-modal');
-  let pendingResetAction = null;
-
-  const openConfirmResetModal = ({ title, desc, confirmLabel, onConfirm }) => {
-    $('confirm-reset-title').textContent = title;
-    $('confirm-reset-desc').textContent = desc;
-    $('btn-confirm-reset-all').textContent = confirmLabel;
-    pendingResetAction = onConfirm;
-    confirmResetDialog.showModal();
-  };
+  initConfirmModal();
 
   const resetOptionSection = (sectionHeadingKey, keys, afterReset) => {
     const sectionName = t(sectionHeadingKey);
-    openConfirmResetModal({
+    openConfirmModal({
       title: t('modalResetSectionTitle', { section: sectionName }),
       desc: t('modalResetSectionDesc', { section: sectionName }),
       confirmLabel: t('btnConfirmResetSection'),
@@ -121,6 +115,7 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
       'createEpub3',
       'popupFootnotes',
       'addInfoPage',
+      'infoPageMode',
       'infoPageTitle',
       'infoShowTitle',
       'infoShowAuthor',
@@ -128,7 +123,9 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
       'infoShowSource',
       'infoShowSynopsis',
       'includeTocPage',
+      'tocPageMode',
       'tocTitle',
+      'bookStartPage',
       'addEndPage',
       'endPageTitle',
       'endPageMessage',
@@ -262,7 +259,7 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
   });
 
   $('btn-reset-all-opts').addEventListener('click', () => {
-    openConfirmResetModal({
+    openConfirmModal({
       title: t('modalResetTitle'),
       desc: t('modalResetDesc'),
       confirmLabel: t('btnConfirmResetAll'),
@@ -285,14 +282,5 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
         clearSavedDirectoryHandle().then(() => saveOptions());
       }
     });
-  });
-
-  $('btn-confirm-reset-all').addEventListener('click', async () => {
-    const action = pendingResetAction;
-    pendingResetAction = null;
-    if (action) await action();
-    if (confirmResetDialog.open) {
-      confirmResetDialog.close('confirm');
-    }
   });
 }

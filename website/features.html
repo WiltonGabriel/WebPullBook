@@ -102,23 +102,23 @@
   <main id="main-content">
     <section class="page-hero">
       <div class="container">
-        <h1>Features, Reader Profiles &amp; Architecture</h1>
-        <p>From one-click presets for Kindle and Kobo to adaptive throttling, local caching, and the zero-dependency extraction pipeline underneath.</p>
+        <h1>Features, Export Profiles &amp; Architecture</h1>
+        <p>Function-first export profiles across EPUB, PDF, HTML, Markdown, and TXT, adaptive throttling, local caching, and a zero-dependency extraction pipeline.</p>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
         <div class="section-header">
-          <h2 id="profiles-heading">1. Reader Profiles &amp; Output Formats</h2>
-          <p>Reader Profiles are fixed presets available in both the main <strong>Series</strong> panel and <strong>Settings</strong>. Selecting a profile configures EPUB standard, pop-up footnotes, JPEG cover conversion, image resolution, compression, and typography together. Editing any export or extraction field switches to <strong>Custom</strong> automatically so manual tweaks are preserved.</p>
+          <h2 id="profiles-heading">1. Export Profiles &amp; Output Formats</h2>
+          <p>Export Profiles are format-independent presets available in both the main <strong>Series</strong> panel and <strong>Settings</strong>. Selecting a profile configures EPUB standard, pop-up footnotes, JPEG cover conversion, image resolution, compression, and typography together without changing your selected Output Format. Editing any export or extraction field switches to <strong>Custom</strong> automatically so manual tweaks are preserved.</p>
         </div>
 
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="profiles-heading">
           <table>
             <thead>
               <tr>
-                <th>Reader Profile</th>
+                <th>Export Profile</th>
                 <th>EPUB Standard</th>
                 <th>Pop-up Footnotes</th>
                 <th>Cover JPEG</th>
@@ -129,40 +129,22 @@
             </thead>
             <tbody data-sync-table="reader-presets">
               <tr>
-                <td><strong>Modern Default</strong> (<code>modern</code>)</td>
+                <td><strong>Standard</strong> (<code>standard</code>)</td>
                 <td>EPUB 3</td>
                 <td>Yes</td>
                 <td>Yes</td>
                 <td>Original (uncompressed)</td>
                 <td>Original</td>
-                <td>Phones, tablets, Apple Books, Thorium, Calibre Viewer</td>
+                <td>Phones, tablets, desktop readers, HTML/PDF/MD/TXT with original media quality</td>
               </tr>
               <tr>
-                <td><strong>Kobo &amp; E-Readers</strong> (<code>kobo</code>)</td>
+                <td><strong>Compact</strong> (<code>compact</code>)</td>
                 <td>EPUB 3</td>
                 <td>Yes</td>
                 <td>Yes</td>
-                <td>Compressed JPEG</td>
-                <td>1080px</td>
-                <td>Kobo (including Clara/Libra Colour), Tolino, PocketBook</td>
-              </tr>
-              <tr>
-                <td><strong>Kindle (Modern)</strong> (<code>kindle-modern</code>)</td>
-                <td>EPUB 3</td>
-                <td>Yes</td>
-                <td>Yes</td>
-                <td>Compressed JPEG</td>
+                <td>Compressed JPEG (85%)</td>
                 <td>1200px</td>
-                <td>Calibre KFX/AZW3 conversion via USB, Kindle Colorsoft, modern apps</td>
-              </tr>
-              <tr>
-                <td><strong>Kindle (Legacy)</strong> (<code>kindle</code>)</td>
-                <td>EPUB 2</td>
-                <td>No</td>
-                <td>Yes</td>
-                <td>Compressed JPEG</td>
-                <td>1200px</td>
-                <td><em>Send to Kindle</em> email/web/app (compatible with Amazon's cloud converter)</td>
+                <td>E-Ink readers (Kobo, Kindle via Calibre, PocketBook) &amp; lightweight HTML/PDF exports</td>
               </tr>
               <tr>
                 <td><strong>Text Only</strong> (<code>textonly</code>)</td>
@@ -171,16 +153,16 @@
                 <td>Yes</td>
                 <td>Images skipped</td>
                 <td>&mdash;</td>
-                <td>Text-only books without inline images</td>
+                <td>Text-only books across EPUB, PDF, HTML, Markdown (no image links), and TXT</td>
               </tr>
               <tr>
-                <td><strong>Legacy Default</strong> (<code>legacy</code>)</td>
+                <td><strong>Compatibility</strong> (<code>compat</code>)</td>
                 <td>EPUB 2</td>
                 <td>No</td>
                 <td>Yes</td>
-                <td>Compressed JPEG</td>
-                <td>1080px</td>
-                <td>Older Sony Reader, early Nook, CoolReader, legacy firmwares</td>
+                <td>Compressed JPEG (85%)</td>
+                <td>1200px</td>
+                <td>Classic <em>Send to Kindle</em> and older EPUB 2 devices (Sony Reader, early Nook)</td>
               </tr>
               <tr>
                 <td><strong>Custom</strong> (<code>custom</code>)</td>
@@ -418,7 +400,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.9.0-beta</span></span>
+        <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.10.0-beta</span></span>
         <span>Zero runtime dependencies • Local browser execution</span>
       </div>
     </div>

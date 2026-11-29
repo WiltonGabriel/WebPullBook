@@ -107,7 +107,7 @@ export function resolveParserForChapterUrl(
     seriesHost = '';
   }
 
-  if (seriesHost && chHost === seriesHost && fallbackParser) {
+  if (seriesHost && chHost === seriesHost && fallbackParser && fallbackParser.id !== 'generic-html') {
     return fallbackParser;
   }
 

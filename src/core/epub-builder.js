@@ -1,5 +1,5 @@
 import { createZipBlob } from './zip.js';
-import { extractVolumeNumber, normalizeUrl, toHighResCoverUrl } from './text-utils.js';
+import { extractVolumeNumber, toHighResCoverUrl } from './text-utils.js';
 import {
   extFromMime,
   fetchImageBytes,
@@ -12,12 +12,14 @@ import {
   buildContentOpf,
   buildCoverXhtml,
   buildEndXhtml,
-  buildEpub2TocXhtml,
   buildInfoXhtml,
   buildNavXhtml,
   buildTocNcx,
+  buildVisibleTocXhtml,
   getBookLocaleLabels,
-  groupTocByVolume
+  groupTocByVolume,
+  normalizeChapterHrefKey,
+  resolveFrontMatterModes
 } from './epub-templates.js';
 
 export { sniffImageMime };
@@ -148,9 +150,8 @@ export async function buildEpubBlob({
   }
 
   // Information page, TOC, and End-of-Book page
-  const hasInfoPage = options.addInfoPage !== false;
+  const { hasInfoPage, includeTocPage, leadingKinds } = resolveFrontMatterModes(parsedChapters, options);
   const hasEndPage = options.addEndPage !== false;
-  const includeTocPage = options.includeTocPage !== false;
   const bookLabels = getBookLocaleLabels(metadata.language || '', options.uiLang || '');
   const tocHeading = String(options.tocTitle || '').trim() || bookLabels.toc;
   const infoLabel = String(options.infoPageTitle || '').trim() || bookLabels.info;
@@ -172,17 +173,6 @@ export async function buildEpubBlob({
   }
 
   // Map every chapter's normalized source URL to its internal EPUB filename and surviving IDs
-  const normalizeChapterHrefKey = (rawUrl) => {
-    const norm = normalizeUrl(rawUrl);
-    if (!norm) return '';
-    try {
-      const u = new URL(norm);
-      u.hash = '';
-      return u.toString().replace(/\/+$/, '');
-    } catch {
-      return norm.replace(/\/+$/, '');
-    }
-  };
   const chapterUrlToFile = new Map();
   const chapterIdsMap = new Map();
   for (let i = 0; i < parsedChapters.length; i++) {
@@ -399,6 +389,24 @@ export async function buildEpubBlob({
 
   // Navigation & package manifest
   const tocGroups = groupTocByVolume(chapterRecords, groupNestedVolumes);
+  const firstStoryRecord =
+    chapterRecords.find((_rec, idx) => idx >= 2 || !leadingKinds[idx]) || chapterRecords[0] || null;
+  const bookStartMode = options.bookStartPage || 'chapter';
+  let startHref = firstStoryRecord?.href || '';
+  if (bookStartMode === 'cover') {
+    startHref = hasCoverPage
+      ? 'text/cover.xhtml'
+      : hasInfoPage
+        ? 'text/info.xhtml'
+        : includeTocPage
+          ? 'text/toc.xhtml'
+          : startHref;
+  } else if (bookStartMode === 'info') {
+    startHref = hasInfoPage ? 'text/info.xhtml' : includeTocPage ? 'text/toc.xhtml' : startHref;
+  } else if (bookStartMode === 'toc') {
+    startHref = includeTocPage ? 'text/toc.xhtml' : startHref;
+  }
+
   entries.push({
     name: 'OEBPS/toc.ncx',
     data: buildTocNcx({
@@ -428,14 +436,18 @@ export async function buildEpubBlob({
         includeTocPage,
         hasCoverPage,
         hasInfoPage,
+        startHref,
         tocGroups
       })
     });
-  } else if (includeTocPage) {
+  }
+  if (includeTocPage) {
     entries.push({
       name: 'OEBPS/text/toc.xhtml',
-      data: buildEpub2TocXhtml({
+      data: buildVisibleTocXhtml({
         bookTitle,
+        lang: metadata.language || 'pt',
+        epub3,
         tocHeading,
         coverLabel,
         hasCoverPage,
@@ -468,6 +480,8 @@ export async function buildEpubBlob({
       includeTocPage,
       coverLabel,
       tocHeading,
+      startLabel,
+      startHref,
       chapterRecords,
       imageRecords
     })

@@ -48,13 +48,13 @@ async function runFirefoxE2E() {
 
     // 2. Verify language & theme switchers inside Settings translate #opt-parser auto option, update data-theme, and preserve preset
     await ff.click('[data-tab="advanced"]');
-    await ff.selectOption('#adv-reader-preset', 'kobo');
+    await ff.selectOption('#adv-reader-preset', 'compact');
     await ff.selectOption('#opt-ui-lang', 'en');
     assert.equal(
       await ff.execAsync(`return document.querySelector('#opt-parser option[value="auto"]')?.textContent?.trim();`),
       'Automatic (DOM Scoring)'
     );
-    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'kobo');
+    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'compact');
     await ff.selectOption('#opt-ui-lang', 'pt');
     assert.equal(
       await ff.execAsync(`return document.querySelector('#opt-parser option[value="auto"]')?.textContent?.trim();`),
@@ -62,7 +62,7 @@ async function runFirefoxE2E() {
     );
     await ff.selectOption('#opt-theme', 'midnight');
     assert.equal(await ff.execAsync(`return document.documentElement.dataset.theme;`), 'midnight');
-    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'kobo');
+    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'compact');
     await ff.selectOption('#opt-theme', 'system');
 
     // Verify Clear Logs confirmation dialog
@@ -73,12 +73,12 @@ async function runFirefoxE2E() {
     await ff.waitFor(`return !document.querySelector('#confirm-clear-logs-modal')?.open;`, 5000);
     await ff.click('[data-tab="main"]');
 
-    // 3. Verify Safe Mode toggle does NOT flip Reader Preset to 'custom'
-    await ff.selectOption('#reader-preset', 'kobo');
+    // 3. Verify Safe Mode toggle does NOT flip Export Profile to 'custom'
+    await ff.selectOption('#reader-preset', 'compact');
     await ff.setChecked('#opt-safe-mode', false);
-    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'kobo');
+    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'compact');
     await ff.setChecked('#opt-safe-mode', true);
-    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'kobo');
+    assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'compact');
 
     // 4. Verify <dialog> backdrop click dismiss fallback (Firefox < 141 compatibility) & Preview Quick Edit
     await ff.click('#chapters-tbody tr:first-child .chap-preview-btn');
@@ -100,7 +100,7 @@ async function runFirefoxE2E() {
     await ff.click('#preview-modal .dialog-footer form[method="dialog"] button');
     await ff.waitFor(`return !document.querySelector('#preview-modal')?.open;`, 5000);
 
-    await ff.selectOption('#reader-preset', 'modern');
+    await ff.selectOption('#reader-preset', 'standard');
     await ff.fill('#opt-delay', '0');
     await ff.click('[data-tab="main"]');
     await ff.click('#btn-pack-epub');
@@ -110,8 +110,8 @@ async function runFirefoxE2E() {
     assert.equal(epub3Audit.ok, true, `Firefox EPUB 3 audit failed:\n${epub3Audit.issues.join('\n')}`);
     fs.rmSync(epub3Path, { force: true });
 
-    // 5. Verify EPUB 2 (kindle preset) + HTML + MD + TXT exporters in Firefox
-    await ff.selectOption('#reader-preset', 'kindle');
+    // 5. Verify EPUB 2 (compat preset) + HTML + MD + TXT exporters in Firefox
+    await ff.selectOption('#reader-preset', 'compat');
     await ff.click('#btn-pack-epub');
     await ff.waitFor(`return /Concluído/i.test(document.querySelector('#progress-label')?.textContent || '');`, 25000);
     const epub2Path = await ff.waitForDownloadedFile(/\.epub$/i);
@@ -126,11 +126,11 @@ async function runFirefoxE2E() {
       const outPath = await ff.waitForDownloadedFile(rx);
       const txt = fs.readFileSync(outPath, 'utf8');
       assert.match(txt, /Prosa editada no Firefox real/);
-      if (fmt === 'html') assert.match(txt, /data:image\/png;base64,/);
+      if (fmt === 'html') assert.match(txt, /data:image\/(?:jpeg|png);base64,/);
       fs.rmSync(outPath, { force: true });
     }
     await ff.selectOption('#output-format', 'epub');
-    await ff.selectOption('#reader-preset', 'modern');
+    await ff.selectOption('#reader-preset', 'standard');
 
     // 6. Verify IndexedDB Cache Session restore keeps edited chapter & requiresTabRender
     await ff.click('[data-tab="library"]');

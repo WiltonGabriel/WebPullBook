@@ -1,7 +1,7 @@
 import { BaseExporter } from './base-exporter.js';
 import { escapeXml } from '../core/sanitizer.js';
-import { fetchImageBytes } from '../core/image-processor.js';
-import { getBookLocaleLabels, normalizeBcp47Language } from '../core/epub-templates.js';
+import { fetchImageBytes, isAnimatedImage, tryConvertImage } from '../core/image-processor.js';
+import { getBookLocaleLabels, normalizeBcp47Language, resolveFrontMatterModes } from '../core/epub-templates.js';
 import { toHighResCoverUrl } from '../core/parser-engine.js';
 
 function bytesToBase64(bytes) {
@@ -27,12 +27,35 @@ export class HtmlExporter extends BaseExporter {
   }
 
   async exportBook({ metadata, bookTitle, parsedChapters, options = {}, signal, onLog = () => {} }) {
+    const parsedQuality = Number(options.imageQuality);
+    const customImageQuality = Number.isFinite(parsedQuality)
+      ? Math.min(0.98, Math.max(0.4, parsedQuality / 100))
+      : null;
+
     let coverDataUri = '';
     for (const cUrl of [metadata.coverUrl, metadata.coverThumbUrl].filter(Boolean)) {
       try {
-        const { bytes, mime } = await fetchImageBytes(cUrl, signal, {
+        const fetched = await fetchImageBytes(cUrl, signal, {
           refererUrl: metadata.startingUrl || ''
         });
+        let { bytes, mime } = fetched;
+        const isGif = /^image\/gif$/i.test(mime);
+        if (options.compressImages && !isGif) {
+          const conv = await tryConvertImage(
+            fetched.blob,
+            fetched.bytes,
+            mime,
+            {
+              maxDim: options.compressedResolution || 1200,
+              forceJpeg: Boolean(options.restrictCoverJpeg) || (options.compressedFormat || 'jpg') === 'jpg',
+              quality: customImageQuality ?? 0.85,
+              grayscale: Boolean(options.grayscaleImages)
+            },
+            { onLog, label: `capa HTML (${cUrl})` }
+          );
+          bytes = conv.bytes;
+          mime = conv.mime;
+        }
         coverDataUri = `data:${mime};base64,${bytesToBase64(bytes)}`;
         break;
       } catch (err) {
@@ -81,9 +104,31 @@ export class HtmlExporter extends BaseExporter {
             let lastErr = null;
             for (const candidateUrl of imgCandidates) {
               try {
-                const { bytes, mime } = await fetchImageBytes(candidateUrl, signal, {
+                const fetched = await fetchImageBytes(candidateUrl, signal, {
                   refererUrl: p.chapter?.url || metadata.startingUrl || ''
                 });
+                let { bytes, mime } = fetched;
+                const isAnimated = /^image\/gif$/i.test(mime) || isAnimatedImage(bytes, mime);
+                if (options.compressImages && !isAnimated) {
+                  const forceJpeg = (options.compressedFormat || 'jpg') === 'jpg';
+                  const outputMime =
+                    !forceJpeg && (options.compressedFormat || '').toLowerCase() === 'png' ? 'image/png' : '';
+                  const conv = await tryConvertImage(
+                    fetched.blob,
+                    bytes,
+                    mime,
+                    {
+                      maxDim: options.compressedResolution || 1200,
+                      forceJpeg,
+                      outputMime,
+                      quality: customImageQuality ?? 0.85,
+                      grayscale: Boolean(options.grayscaleImages)
+                    },
+                    { onLog, label: `HTML Cap. ${idx + 1} (${candidateUrl})` }
+                  );
+                  bytes = conv.bytes;
+                  mime = conv.mime;
+                }
                 cached = { dataUri: `data:${mime};base64,${bytesToBase64(bytes)}` };
                 break;
               } catch (err) {
@@ -150,7 +195,7 @@ export class HtmlExporter extends BaseExporter {
     }
 
     const tocHeading = String(options.tocTitle || '').trim() || labels.toc;
-    const includeToc = options.includeTocPage !== false;
+    const { hasInfoPage, includeTocPage: includeToc } = resolveFrontMatterModes(parsedChapters, options);
     const tocBlock = includeToc
       ? `\n  <nav class="toc-box">\n    <h2>${escapeXml(tocHeading)} (${parsedChapters.length} ${labels.chapterWord(parsedChapters.length)})</h2>\n    <ol>\n      ${tocLinks}\n    </ol>\n  </nav>`
       : '';
@@ -196,12 +241,7 @@ export class HtmlExporter extends BaseExporter {
   </style>
 </head>
 <body>
-  <header>
-    ${coverBlock}
-    <h1>${escapeXml(bookTitle)}</h1>
-    <p class="wpb-center"><strong>${labels.author}:</strong> ${escapeXml(metadata.author || '<unknown>')}</p>
-    ${metadata.synopsis ? `<div class="info-box"><p>${escapeXml(metadata.synopsis).replace(/\n+/g, '</p><p>')}</p></div>` : ''}
-  </header>${tocBlock}
+  ${hasInfoPage ? `<header>\n    ${coverBlock}\n    <h1>${escapeXml(bookTitle)}</h1>\n    <p class="wpb-center"><strong>${labels.author}:</strong> ${escapeXml(metadata.author || '<unknown>')}</p>\n    ${metadata.synopsis ? `<div class="info-box"><p>${escapeXml(metadata.synopsis).replace(/\n+/g, '</p><p>')}</p></div>` : ''}\n  </header>` : coverBlock ? `<header>${coverBlock}</header>` : ''}${tocBlock}
   <main>
     ${sections.join('\n<hr class="chapter-sep"/>\n')}
   </main>${endBlock}

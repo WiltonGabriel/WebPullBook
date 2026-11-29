@@ -13,7 +13,7 @@ import {
   switchTab,
   t
 } from './state.js';
-import { showBanner } from './logger.js';
+import { openConfirmModal, showBanner } from './logger.js';
 import { readOptionsFromUi, sanitizeCoverPreviewUrl, syncMetadataToUi } from './options-storage.js';
 import { applyDomainRuleForUrl } from './domain-rules-ui.js';
 import {
@@ -102,18 +102,31 @@ export async function renderCacheSessions() {
     btnPurge.type = 'button';
     btnPurge.className = 'btn ghost sm';
     createIconButtonContent(btnPurge, 'trash', t('btnPurgeSeriesCache'), { size: 14 });
-    btnPurge.addEventListener('click', async () => {
-      await cacheStore.deleteSeriesCache(sess.seriesKey);
-      for (const ch of sess.chapters || []) {
-        state.chapterCache.delete(ch.pinnedCacheKey || getCacheKey(ch.url, sess.parserId || 'auto'));
-      }
-      if (getCurrentSeriesKey() === sess.seriesKey) {
-        for (const ch of state.chapters) {
-          ch.status = 'pending';
+    btnPurge.addEventListener('click', () => {
+      const seriesTitle = sess.metadata?.title || sess.seriesKey;
+      openConfirmModal({
+        title: t('modalClearSeriesCacheTitle'),
+        desc: t('modalClearSeriesCacheDesc', {
+          title: seriesTitle,
+          count: sess.cachedCount || 0,
+          size: formatBytes(sess.bytes)
+        }),
+        confirmLabel: t('btnConfirmClearCache'),
+        onConfirm: async () => {
+          await cacheStore.deleteSeriesCache(sess.seriesKey);
+          for (const ch of sess.chapters || []) {
+            state.chapterCache.delete(ch.pinnedCacheKey || getCacheKey(ch.url, sess.parserId || 'auto'));
+          }
+          if (getCurrentSeriesKey() === sess.seriesKey) {
+            for (const ch of state.chapters) {
+              ch.status = 'pending';
+            }
+            renderChaptersTable();
+          }
+          await renderCacheSessions();
+          showBanner(t('msgSeriesCacheCleared', { title: seriesTitle }), 'info');
         }
-        renderChaptersTable();
-      }
-      await renderCacheSessions();
+      });
     });
 
     actions.append(btnResume, btnPackCached, btnPurge);

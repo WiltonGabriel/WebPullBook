@@ -1389,3 +1389,28 @@ test('BaseParser and GenericHtmlParser strip Sphinx/MkDocs permalink anchors fro
   );
 });
 
+test('resolveParserForChapterUrl does not lock onto generic-html and downloadChapter supports DOM-based detectChapterParser', async () => {
+  const rrChapterUrl = 'https://www.royalroad.com/fiction/12345/demo/chapter/999/test';
+  const resolved = resolveParserForChapterUrl(rrChapterUrl, genericHtmlParser, 'auto', 'https://www.royalroad.com/other');
+  assert.equal(resolved.id, 'royalroad');
+
+  const madaraChapterHtml = `<!DOCTYPE html><html><body>
+    <h1 id="chapter-heading">Capítulo 77 — A Torre</h1>
+    <div class="reading-content"><div class="text-left"><p>Texto extraído pelo parser especializado Madara.</p></div></div>
+  </body></html>`;
+  globalThis.fetch = async () =>
+    new Response(madaraChapterHtml, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+  const parsed = await genericHtmlParser.downloadChapter(
+    { url: 'https://unknown-site.example.org/cap-77/', displayTitle: 'Cap 77' },
+    {
+      parserId: 'auto',
+      detectChapterParser: (doc, url) => parserRegistry.detect(doc, url, 'auto'),
+      extractPageMetadata: true
+    }
+  );
+  assert.equal(parsed.detectedParser.id, 'madara-theme');
+  assert.equal(parsed.chapterTitle, 'Capítulo 77 — A Torre');
+  assert.ok(parsed.pageMetadata);
+});
+
