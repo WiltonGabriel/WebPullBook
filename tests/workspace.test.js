@@ -684,7 +684,10 @@ test('End page pre-fills visible defaults, preserves edits, updates live preview
   assert.match(previewEl.textContent, /Obrigado por ler!/);
   assert.match(previewEl.textContent, /Livro Teste/);
   assert.match(previewEl.textContent, /Autora Teste • 2 capítulos/);
-  assert.ok(previewEl.textContent.includes('https://novel.example.org/book/'));
+  assert.equal(
+    previewEl.querySelector('.end-page-preview-meta p:nth-child(3)')?.textContent,
+    'Fonte: https://novel.example.org/book/'
+  );
   assert.match(previewEl.textContent, /Gerado com WebPullBook/);
 
   // Leaving defaults unchanged keeps empty stored override so book/UI localization stays automatic
