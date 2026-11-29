@@ -635,7 +635,6 @@ export class BaseParser {
       }
     }
 
-    let activeParser = this;
     const detectGenericWithDom = (targetDoc) => {
       if (
         this.id === 'generic-html' &&
@@ -652,7 +651,7 @@ export class BaseParser {
       return this;
     };
 
-    activeParser = detectGenericWithDom(doc);
+    let activeParser = detectGenericWithDom(doc);
     let extracted = activeParser.extractChapter(doc, chapter, options);
 
     // Automatic SPA / dynamic DOM fallback if static fetch found no readable contentRoot (only once)
