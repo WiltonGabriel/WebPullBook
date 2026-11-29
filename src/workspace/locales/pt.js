@@ -232,8 +232,15 @@ export const PT_MESSAGES = {
   optInfoShowSynopsis: 'Exibir sinopse',
   labelEndTitle: 'Título da Página Final',
   placeholderEndTitle: 'Padrão: Fim do Livro / End of Book',
-  labelEndMessage: 'Mensagem de encerramento (opcional)',
+  defaultEndPageTitle: 'Fim do Livro',
+  labelEndMessage: 'Mensagem de encerramento',
   placeholderEndMessage: 'Padrão: Obrigado por ler! (suporta múltiplas linhas)',
+  defaultEndPageMessage: 'Obrigado por ler!',
+  labelEndPagePreview: 'Prévia do que vai na página final',
+  endPageDisabledPreview: 'Página final desativada.',
+  endPreviewSampleTitle: 'Título da Obra',
+  endPreviewSampleAuthor: 'Autor',
+  endPreviewSampleSource: 'https://exemplo.com/obra',
   optEndShowSummary: 'Exibir resumo da obra (título, autor e total de capítulos)',
   optEndShowSource: 'Exibir link da fonte original no final',
   optEndShowGenerator: 'Exibir créditos e data de geração (WebPullBook)',
@@ -594,6 +601,35 @@ export const PT_MESSAGES = {
     'HTML Único Offline: arquivo autocontido com capa, imagens embutidas, sumário e tema claro/escuro adaptativo.',
   aboutFormatMdTxt:
     'Markdown (.md) e Texto Puro (.txt): saída limpa para leitura simples ou notas no Obsidian/Logseq (com opção de YAML frontmatter).',
+  aboutProfilesHeading: 'Perfis de Exportação',
+  aboutProfileStandardLabel: 'Padrão',
+  aboutProfileStandardDesc:
+    'EPUB 3 com estilização limpa e tipografia equilibrada para leitores modernos (Kobo, Apple Books, Google Play Livros, Thorium e Calibre); aplica configuração padrão nos demais formatos.',
+  aboutProfileCompactLabel: 'Compacto',
+  aboutProfileCompactDesc:
+    'EPUB 3 com redimensionamento e compressão JPEG de imagens (1200px, 85%) para arquivos menores; também reduz imagens no HTML Único e PDF.',
+  aboutProfileTextOnlyLabel: 'Somente Texto',
+  aboutProfileTextOnlyDesc:
+    'Omite imagens internas e mantém apenas a capa com leitura rápida e tamanho mínimo em EPUB, HTML e PDF.',
+  aboutProfileCompatLabel: 'Compatibilidade',
+  aboutProfileCompatDesc:
+    'EPUB 2 tradicional sem popup de notas e com capa JPEG + compressão conservadora para leitores antigos e apps legados.',
+  aboutFeaturesHeading: 'Principais Recursos',
+  aboutFeatureSmartLabel: 'Extração Inteligente & Regras',
+  aboutFeatureSmartDesc:
+    'Detecta capítulos automaticamente, renderiza SPAs em aba oculta quando necessário e salva regras CSS por domínio.',
+  aboutFeatureMergeLabel: 'Juntar Abas (Unificar & Lote)',
+  aboutFeatureMergeDesc:
+    'Reúne abas abertas em um único livro (Unificar) ou carrega várias obras separadas na fila para exportar de uma vez (Lote).',
+  aboutFeatureCoverLabel: 'Editor de Capa',
+  aboutFeatureCoverDesc:
+    'Ajuste zoom, recorte livre ou por proporção, preenchimento de bordas, rotação e espelhamento no PC ou celular.',
+  aboutFeatureLibraryLabel: 'Biblioteca & Cache Retomável',
+  aboutFeatureLibraryDesc:
+    'Verifica capítulos novos em séries salvas e retoma downloads interrompidos pelo cache local.',
+  aboutFeatureNavLabel: 'Navegação & Controle do Livro',
+  aboutFeatureNavDesc:
+    'Define onde o livro abre, cria índice clicável e configura Página de Informações e Página Final.',
   aboutHelpHeading: 'Atalhos & Solução Rápida',
   aboutHelpShortcuts:
     'Atalhos: pressione Ctrl+Enter (ou Cmd+Enter) para iniciar a exportação; use Ctrl+Clique e Shift+Clique para marcar capítulos ou volumes rapidamente.',

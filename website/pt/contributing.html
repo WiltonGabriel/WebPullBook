@@ -142,11 +142,11 @@
               </tr>
               <tr>
                 <td><code>src/exporters/</code></td>
-                <td>Implementações polimórficas de <code>BaseExporter</code> (<code>epub</code>, <code>html</code>, <code>md</code>, <code>txt</code>) registradas em <code>exporterRegistry</code>.</td>
+                <td>Implementações polimórficas de <code>BaseExporter</code> (<code>epub</code>, <code>pdf</code>, <code>html</code>, <code>md</code>, <code>txt</code>) registradas em <code>exporterRegistry</code>.</td>
               </tr>
               <tr>
                 <td><code>src/workspace/</code></td>
-                <td>Controladores modulares de UI, <code>READER_PRESETS</code>, 4 temas CSS, pacotes de idioma (<code>locales/en.js</code>, <code>locales/pt.js</code>) e <code>icons.js</code> (SVGs criados com <code>createElementNS</code>).</td>
+                <td>Controladores modulares de UI, <code>READER_PRESETS</code>, <code>cover-editor.js</code>, <code>batch-queue-ui.js</code>, 4 temas CSS, pacotes de idioma (<code>locales/en.js</code>, <code>locales/pt.js</code>) e <code>icons.js</code> (SVGs criados com <code>createElementNS</code>).</td>
               </tr>
               <tr>
                 <td><code>docs/</code> &amp; <code>scripts/</code></td>
@@ -230,7 +230,7 @@
 
           <article class="card">
             <h3><a class="card-link" href="#guia-recursos">5. Sugerir Recursos &amp; Testar E-Readers</a></h3>
-            <p>Proponha melhorias de interface ou Perfis de Leitor e valide arquivos EPUB 2/3 no Kindle, Kobo, PocketBook e leitores mobile.</p>
+            <p>Proponha melhorias de interface ou exportação e valide arquivos EPUB 2/3 no Kindle, Kobo, PocketBook, tradutores e leitores mobile.</p>
             <span class="card-jump-hint">Abrir guia de ideias e testes &darr;</span>
           </article>
 
@@ -355,8 +355,8 @@ export class MeuLayoutParser extends BaseParser {
           </div>
           <p>Testes em aparelhos reais ajudam muito porque cada fabricante e serviço trata o formato EPUB de um jeito:</p>
           <ul>
-            <li><strong>QA em E-Readers e Apps:</strong> Valide arquivos <code>.epub</code> no Kindle (tanto <em>Send to Kindle</em> EPUB 2 quanto <code>KFX</code>/<code>AZW3</code> via Calibre USB), Kobo/KePub, PocketBook, Tolino, Apple Books e Thorium Reader. Observe capas, sumário por volumes, notas pop-up e espaçamento.</li>
-            <li><strong>Novas Funcionalidades:</strong> Envie propostas detalhando o problema real e o comportamento esperado pelo formulário de sugestões, respeitando a filosofia minimalista e zero dependências do projeto.</li>
+            <li><strong>QA em E-Readers e Apps:</strong> Valide arquivos <code>.epub</code> no Kindle (tanto <em>Send to Kindle</em> em <strong>Compatibilidade</strong> EPUB 2 quanto <code>KFX</code>/<code>AZW3</code> via Calibre USB em <strong>Compacto</strong>/<strong>Padrão</strong>), Kobo/KePub, PocketBook, Tolino, Apple Books e Thorium Reader. Observe capa, índice clicável, notas pop-up e segmentação limpa em <code>&lt;p&gt;</code> (por exemplo, no Calibre Ebook Translator).</li>
+            <li><strong>Política de Perfis Orientados à Função:</strong> O WebPullBook usa intencionalmente quatro perfis fixos e independentes de formato (<code>standard</code>, <code>compact</code>, <code>textonly</code>, <code>compat</code>) sem nomes de marcas ou modelos. Não crie duplicatas por aparelho; priorize melhorias compartilhadas nos exportadores, CSS ou sanitizador — ou atualize <code>READER_PRESETS</code>, <code>docs/READER_PRESETS*.md</code> e <code>locales/*.js</code> em conjunto quando houver uma necessidade funcional distinta.</li>
           </ul>
           <div class="cta-row" style="margin-block-start: 0.75rem;">
             <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/issues/new?template=02_feature_request.yml">Sugerir Nova Funcionalidade</a>
@@ -370,7 +370,7 @@ export class MeuLayoutParser extends BaseParser {
           </div>
           <ul>
             <li><strong>Localização da Extensão:</strong> Mantenha paridade exata de chaves entre <code>src/workspace/locales/en.js</code> e <code>src/workspace/locales/pt.js</code> (e em <code>_locales/en/</code> e <code>_locales/pt_BR/</code>), zero emojis nas strings e rode <code>node scripts/check.mjs</code>.</li>
-            <li><strong>Docs &amp; Sincronização do Site:</strong> Atualize os documentos em inglês junto aos espelhos de <code>docs/pt/</code> e mantenha <code>website/*.html</code> e <code>website/pt/*.html</code> alinhados. Nunca edite tabelas sincronizadas à mão — execute <code>node scripts/sync-website.mjs</code> duas vezes e valide com <code>node scripts/verify-website.mjs</code>.</li>
+            <li><strong>Docs &amp; Sincronização do Site:</strong> Atualize os documentos em inglês junto aos espelhos de <code>docs/pt/</code> (incluindo <code>docs/COMPATIBILITY.md</code> e <code>docs/READER_PRESETS*.md</code>) e mantenha <code>website/*.html</code> e <code>website/pt/*.html</code> alinhados. Nunca edite tabelas sincronizadas à mão — execute <code>node scripts/sync-website.mjs</code> duas vezes e valide com <code>node scripts/verify-website.mjs</code>.</li>
           </ul>
           <div class="cta-row" style="margin-block-start: 0.75rem;">
             <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/issues/new?template=06_website.yml">Reportar Ajuste no Site</a>

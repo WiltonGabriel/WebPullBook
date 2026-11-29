@@ -24,7 +24,7 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="WebPullBook — Extensão Web-to-EPUB para Baixar Web Novels">
-  <meta name="twitter:description" content="Extraia web novels, light novels, artigos e abas abertas em ebooks EPUB 2, EPUB 3, HTML, Markdown e TXT para Kindle, Kobo e leitura offline.">
+  <meta name="twitter:description" content="Extraia web novels, light novels, artigos e abas abertas em ebooks EPUB 2, EPUB 3, PDF, HTML, Markdown e TXT para Kindle, Kobo, Calibre e leitura offline.">
   <meta name="twitter:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta name="twitter:image:alt" content="Interface do WebPullBook exibindo volumes extraídos, capa da obra, perfis de leitor e lista de capítulos">
   <link rel="icon" href="../favicon.ico" sizes="any">
@@ -62,10 +62,10 @@
     ],
     "featureList": [
       "Exportação EPUB 2 e EPUB 3 validada com W3C EPUBCheck",
-      "Perfis de Leitor para Kindle (Send to Kindle e Calibre USB) e Kobo",
+      "Perfis de Exportação Multiformato (Padrão, Compacto, Somente Texto, Compatibilidade)",
       "Exportação em PDF (Imprimir / Salvar PDF), HTML Único, Markdown e Texto Puro (TXT)",
-      "Adaptadores estruturais de DOM e extrator heurístico genérico",
-      "Juntar abas abertas do navegador em uma única coletânea ou livros separados",
+      "Editor de Capa responsivo com zoom, recorte, rotação, espelhamento e preenchimento de bordas",
+      "Juntar abas abertas do navegador (modos Unificar e Lote) com detecção de parser por aba",
       "Cache local IndexedDB de 7 dias e Modo Seguro Adaptativo"
     ],
     "description": "Extensão de navegador Manifest V3 sem dependências externas que extrai web novels, light novels, ficções seriadas, artigos e abas abertas em ebooks EPUB 2, EPUB 3, PDF, HTML, Markdown e TXT no navegador."
@@ -159,17 +159,25 @@
 
         <div class="showcase-card">
           <div class="showcase-tabs" role="tablist" aria-label="Telas da Extensão">
-            <button id="tab-shot-main" class="showcase-tab" type="button" role="tab" aria-selected="true" aria-controls="panel-shot-main" tabindex="0">1. Workspace &amp; Volumes</button>
-            <button id="tab-shot-preview" class="showcase-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shot-preview" tabindex="-1">2. Prévia &amp; Edição</button>
-            <button id="tab-shot-library" class="showcase-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shot-library" tabindex="-1">3. Biblioteca &amp; Cache</button>
-            <button id="tab-shot-settings" class="showcase-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shot-settings" tabindex="-1">4. Perfis &amp; Seletores</button>
-            <button id="tab-shot-export" class="showcase-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shot-export" tabindex="-1">5. Exportação EPUB</button>
+            <button id="tab-shot-main" class="showcase-tab" type="button" role="tab" aria-selected="true" aria-controls="panel-shot-main" tabindex="0">1. Obra &amp; Volumes</button>
+            <button id="tab-shot-cover" class="showcase-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shot-cover" tabindex="-1">2. Editor de Capa</button>
+            <button id="tab-shot-preview" class="showcase-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shot-preview" tabindex="-1">3. Prévia &amp; Edição</button>
+            <button id="tab-shot-library" class="showcase-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shot-library" tabindex="-1">4. Biblioteca &amp; Cache</button>
+            <button id="tab-shot-settings" class="showcase-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shot-settings" tabindex="-1">5. Perfis &amp; Configurações</button>
+            <button id="tab-shot-export" class="showcase-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shot-export" tabindex="-1">6. Exportação EPUB</button>
           </div>
 
           <div id="panel-shot-main" class="showcase-panel" role="tabpanel" aria-labelledby="tab-shot-main">
             <figure class="showcase-figure">
-              <img src="../assets/screenshots/workspace-main.png" alt="Tela principal do WebPullBook exibindo metadados extraídos, capa padrão com logo, perfil Kobo e volumes detectados" width="1280" height="800" fetchpriority="high">
-              <figcaption class="showcase-caption">Tela Principal: detecção de metadados e volumes, capa padrão alternativa, Perfis de Leitor e tabela de capítulos.</figcaption>
+              <img src="../assets/screenshots/workspace-main.png" alt="Tela principal do WebPullBook exibindo metadados extraídos, capa padrão com botão de edição, perfil Compacto e volumes detectados" width="1280" height="800" fetchpriority="high">
+              <figcaption class="showcase-caption">Tela Principal: detecção de metadados e volumes, capa automática ou editada, Perfis de Exportação e tabela de capítulos.</figcaption>
+            </figure>
+          </div>
+
+          <div id="panel-shot-cover" class="showcase-panel" role="tabpanel" aria-labelledby="tab-shot-cover" hidden>
+            <figure class="showcase-figure">
+              <img src="../assets/screenshots/workspace-cover-editor.png" alt="Modal do Editor de Capa do WebPullBook mostrando alças de recorte, zoom em 85%, preenchimento desfocado, rotação e espelhamento" width="1280" height="800" loading="lazy">
+              <figcaption class="showcase-caption">Editor de Capa: recorte pelos cantos ou proporções prontas, zoom de 30% a 300%, preenchimento das bordas, rotação e espelhamento no PC ou celular.</figcaption>
             </figure>
           </div>
 
@@ -189,8 +197,8 @@
 
           <div id="panel-shot-settings" class="showcase-panel" role="tabpanel" aria-labelledby="tab-shot-settings" hidden>
             <figure class="showcase-figure">
-              <img src="../assets/screenshots/workspace-settings.png" alt="Aba Configurações do WebPullBook mostrando perfil Kindle Moderno, modelos de pastas e seletor visual CSS" width="1280" height="800" loading="lazy">
-              <figcaption class="showcase-caption">Configurações: Perfis de Leitor, modelos de pastas de saída, opções de exportação e ferramenta visual de seletores CSS.</figcaption>
+              <img src="../assets/screenshots/workspace-settings.png" alt="Aba Configurações do WebPullBook mostrando Perfis de Exportação, modelos de pastas e seletor visual CSS" width="1280" height="800" loading="lazy">
+              <figcaption class="showcase-caption">Configurações: Perfis de Exportação, modelos de pastas, navegação do livro e ferramentas visuais de seletores CSS.</figcaption>
             </figure>
           </div>
 
@@ -260,8 +268,8 @@
           </article>
 
           <article class="card">
-            <h3>Junte Abas Abertas em Um Único Livro</h3>
-            <p>Está com vários artigos, tutoriais ou guias de estudo abertos? Use <strong>Juntar Abas</strong> para organizar a ordem, revisar e gerar uma única coletânea offline ou arquivos separados.</p>
+            <h3>Junte Abas via Unificar &amp; Lote</h3>
+            <p>Está com vários artigos, tutoriais ou livros diferentes abertos? Use <strong>Juntar Abas</strong> no modo <strong>Unificar</strong> (coletânea única ou livros separados) ou <strong>Lote</strong> para carregar cada aba com parser, capa e volumes próprios.</p>
           </article>
 
           <article class="card">
@@ -286,8 +294,8 @@
 
         <div class="grid-3">
           <article class="card">
-            <h3>Perfis Prontos por Aparelho</h3>
-            <p>Perfis prontos escolhem o padrão de EPUB, tamanho de imagens e notas de rodapé ideais para <strong>Kindle (Send to Kindle)</strong>, <strong>Kindle via Calibre</strong>, <strong>Kobo</strong>, celulares ou modo texto.</p>
+            <h3>Perfis Multiformato por Função</h3>
+            <p>Escolha <strong>Padrão</strong> (qualidade original), <strong>Compacto</strong> (JPEG 1200px para e-readers e HTML/PDF mais leves), <strong>Somente Texto</strong> ou <strong>Compatibilidade</strong> (EPUB 2 para <em>Send to Kindle</em> e aparelhos antigos) sem trocar seu formato de saída.</p>
           </article>
 
           <article class="card">
@@ -296,8 +304,8 @@
           </article>
 
           <article class="card">
-            <h3>Capas, Sumário e Limpeza Automática</h3>
-            <p>Usa a capa original (ou gera uma capa limpa automaticamente), cria sumário no início do livro, páginas opcionais de ficha e encerramento, notas pop-up e limpeza de anúncios.</p>
+            <h3>Editor de Capa, Sumário &amp; Abertura</h3>
+            <p>Ajuste qualquer capa com zoom, recorte, fundo e rotação, defina onde o livro abre (capítulo, capa, ficha ou índice clicável), detecte páginas iniciais do site e acompanhe a prévia ao vivo da Página Final.</p>
           </article>
 
           <article class="card">
@@ -342,8 +350,8 @@
           </article>
 
           <article class="card">
-            <h3>3. Escolha Seu Leitor e Exporte</h3>
-            <p>Selecione o <strong>Perfil de Leitor</strong> (como <em>Kindle</em> ou <em>Kobo</em>), ative o <strong>Modo Seguro</strong> em obras grandes e clique em <strong>Empacotar EPUB</strong>.</p>
+            <h3>3. Escolha Seu Perfil e Exporte</h3>
+            <p>Selecione o <strong>Perfil de Exportação</strong> (<em>Padrão</em>, <em>Compacto</em>, <em>Somente Texto</em> ou <em>Compatibilidade</em>) e o Formato de Saída, ative o <strong>Modo Seguro</strong> em obras grandes e clique em <strong>Empacotar EPUB</strong>.</p>
           </article>
         </div>
 
@@ -439,9 +447,9 @@
 
         <div class="accordion" aria-label="Dúvidas Rápidas">
           <details>
-            <summary>Qual perfil devo escolher para Kindle ou Kobo?</summary>
+            <summary>Qual perfil devo escolher para Kindle, Kobo, celular ou HTML/PDF?</summary>
             <div class="details-body">
-              <p>Se você envia livros pelo <strong>Send to Kindle</strong> (e-mail, site ou app da Amazon), escolha <strong>Kindle (Antigo)</strong> para evitar rejeições na conversão da Amazon. Se você passa livros pelo cabo usando o <strong>Calibre</strong>, escolha <strong>Kindle (Moderno)</strong>. Para <strong>Kobo, Tolino ou PocketBook</strong>, use <strong>Kobo e Leitores Digitais</strong>.</p>
+              <p>Se você envia livros pelo <strong>Send to Kindle</strong> (e-mail, site ou app da Amazon) ou usa aparelhos legados, escolha <strong>Compatibilidade</strong> (EPUB 2 com imagens JPEG 1200px). Para <strong>Kobo, PocketBook ou Kindle via Calibre USB</strong>, escolha <strong>Compacto</strong> (EPUB 3, JPEG 1200px e notas pop-up) ou <strong>Padrão</strong>. No celular, tablet, computador ou em HTML/PDF/Markdown/TXT com resolução original, escolha <strong>Padrão</strong> — ou <strong>Somente Texto</strong> para remover imagens internas.</p>
             </div>
           </details>
 

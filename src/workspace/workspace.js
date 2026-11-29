@@ -33,6 +33,7 @@ import {
   readOptionsFromUi,
   saveOptions,
   updateCoverPreview,
+  updateEndPagePreview,
   updatePackButtonLabel,
   updateReaderPresetWarning
 } from './options-storage.js';
@@ -167,6 +168,13 @@ function applyLanguageChoice(lang) {
   renderChaptersTable();
   renderDomainRules();
   updatePathPreview();
+  if (!state.options.endPageTitle && $('opt-end-title')) {
+    $('opt-end-title').value = t('defaultEndPageTitle');
+  }
+  if (!state.options.endPageMessage && $('opt-end-message')) {
+    $('opt-end-message').value = t('defaultEndPageMessage');
+  }
+  updateEndPagePreview();
   updatePackButtonLabel();
   updateReaderPresetWarning();
   updateSaveLocationUi();
@@ -379,6 +387,7 @@ function wireEvents() {
   $('meta-title').addEventListener('input', () => {
     $('meta-filename').value = sanitizeFilename($('meta-title').value, true);
     updatePathPreview();
+    updateEndPagePreview();
   });
 
   for (const liveId of [
@@ -390,6 +399,12 @@ function wireEvents() {
     'opt-custom-filename'
   ]) {
     $(liveId).addEventListener('input', updatePathPreview);
+  }
+  for (const endInputId of ['opt-end-title', 'opt-end-message', 'meta-author', 'meta-language', 'starting-url']) {
+    $(endInputId).addEventListener('input', updateEndPagePreview);
+  }
+  for (const endCheckId of ['opt-add-end-page', 'opt-end-show-summary', 'opt-end-show-source', 'opt-end-show-generator']) {
+    $(endCheckId).addEventListener('change', updateEndPagePreview);
   }
   $('opt-folder-layout').addEventListener('change', updatePathPreview);
   $('opt-remove-illegal').addEventListener('change', updatePathPreview);

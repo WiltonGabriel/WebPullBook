@@ -116,7 +116,7 @@
       <div class="container">
         <div class="section-header">
           <h2>1. Install in Your Browser</h2>
-          <p>Pick your browser below. Future updates keep all your saved settings, Reader Profiles, Domain Rules, and Library history intact.</p>
+          <p>Pick your browser below. Future updates keep all your saved settings, Export Profiles, Domain Rules, and Library history intact.</p>
         </div>
 
         <div class="grid-2">
@@ -163,7 +163,7 @@
 
         <div class="callout" style="margin-block-start: 1.5rem;">
           <strong>Updating or Switching Computers Without Losing Your Library</strong>
-          <p>When a new version ships on Chromium, unzip the new package over the same folder (or run <code>git pull</code>) and click the circular reload icon on WebPullBook inside <code>chrome://extensions/</code>. Your Reader Profiles, Library series, and Domain Rules stay intact in <code>chrome.storage.local</code>. Moving to another computer? Use <strong>Settings &rarr; Global Backup &amp; Restore</strong> to export your settings and Domain Rules as JSON.</p>
+          <p>When a new version ships on Chromium, unzip the new package over the same folder (or run <code>git pull</code>) and click the circular reload icon on WebPullBook inside <code>chrome://extensions/</code>. Your Export Profiles, Library series, and Domain Rules stay intact in <code>chrome.storage.local</code>. Moving to another computer? Use <strong>Settings &rarr; Global Backup &amp; Restore</strong> to export your settings and Domain Rules as JSON.</p>
         </div>
       </div>
     </section>
@@ -183,7 +183,7 @@
 
           <article class="card">
             <h3>Step 2: Pick Chapters &amp; Profile</h3>
-            <p>Click the <strong>WebPullBook</strong> toolbar icon. Check metadata and volumes, pick a chapter range if you only want recent chapters, and choose your device in <strong>Reader Profile</strong>.</p>
+            <p>Click the <strong>WebPullBook</strong> toolbar icon. Check metadata and volumes, pick a chapter range if you only want recent chapters, and choose an <strong>Export Profile</strong> and Output Format.</p>
           </article>
 
           <article class="card">
@@ -199,8 +199,8 @@
           </article>
 
           <article class="card">
-            <h3>Pick Your Reader Once</h3>
-            <p>Choose your e-reader profile once; WebPullBook remembers your selection across future books.</p>
+            <h3>Pick Your Profile Once</h3>
+            <p>Choose your Export Profile once; WebPullBook remembers your selection across future books and formats.</p>
           </article>
 
           <article class="card">
@@ -227,15 +227,15 @@
           <article class="card">
             <h3>Amazon Kindle</h3>
             <ul>
-              <li><strong>Send to Kindle (Email / Web / App):</strong> Use <strong>Kindle (Legacy)</strong> so WebPullBook exports classic EPUB 2 with 1200px JPEG images accepted cleanly by Amazon's converter.</li>
-              <li><strong>USB via Calibre:</strong> Use <strong>Kindle (Modern)</strong> (EPUB 3 with pop-up footnotes), then let Calibre convert to <code>KFX</code> or <code>AZW3</code> before transferring over USB.</li>
+              <li><strong>Send to Kindle (Email / Web / App):</strong> Use <strong>Compatibility</strong> so WebPullBook exports classic EPUB 2 with 1200px JPEG images accepted cleanly by Amazon's converter.</li>
+              <li><strong>USB via Calibre:</strong> Use <strong>Compact</strong> (EPUB 3 with 1200px JPEG images and pop-up footnotes) or <strong>Standard</strong> (original image resolution), then let Calibre convert to <code>KFX</code> or <code>AZW3</code> before transferring over USB.</li>
             </ul>
           </article>
 
           <article class="card">
             <h3>Kobo, Tolino &amp; PocketBook</h3>
             <ul>
-              <li>Export using <strong>Kobo &amp; E-Readers</strong> (EPUB 3 with 1080px JPEG images, full color preserved, and pop-up footnotes).</li>
+              <li>Export using <strong>Compact</strong> (EPUB 3 with 1200px JPEG compression, full color preserved, and pop-up footnotes) or <strong>Standard</strong> (original uncompressed media).</li>
               <li>Copy the <code>.epub</code> via USB directly into your reader (or use Calibre's KoboTouch driver if you want automatic KePub conversion).</li>
             </ul>
           </article>
@@ -243,8 +243,8 @@
           <article class="card">
             <h3>Phones, Tablets &amp; Desktop</h3>
             <ul>
-              <li>Use <strong>Modern Default</strong> for Apple Books, Thorium Reader, Calibre Viewer, Moon+ Reader, KOReader, or ReadEra.</li>
-              <li>Prefer reading with no ebook app at all? Switch <strong>Output Format</strong> to <strong>Single-File HTML</strong> (offline web page) or <strong>PDF (Print / Save as PDF)</strong>.</li>
+              <li>Use <strong>Standard</strong> (or <strong>Text Only</strong> to skip chapter images) for Apple Books, Thorium Reader, Calibre Viewer, Moon+ Reader, KOReader, or ReadEra.</li>
+              <li>Prefer reading with no ebook app at all? Switch <strong>Output Format</strong> to <strong>Single-File HTML</strong> (offline web page) or <strong>PDF (Print / Save as PDF)</strong>—all profiles apply there too.</li>
             </ul>
           </article>
         </div>

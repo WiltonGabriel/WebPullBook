@@ -1,7 +1,7 @@
 # Chrome Web Store & Mozilla Add-ons Listing Readiness — WebPullBook
 
-> Last Updated: 2026-11-28
-> Current Release Status: **Beta (`v1.8.0-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission prepared.
+> Last Updated: 2026-11-29
+> Current Release Status: **Beta (`v1.10.0-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission prepared.
 
 ## Store Listing
 
@@ -16,10 +16,10 @@ WebPullBook converts web novels, author-published serialized fiction, documentat
 
 FEATURES
 • Chapter & Volume Extraction — Open a table of contents or chapter page and load detected chapters grouped by volume.
-• E-Reader Profiles — Select ready-made formatting profiles compatible with Kindle, Kobo, and standard EPUB e-readers, or choose Text Only and Custom styling.
-• Complete Book Structure — Generates cover pages (including an automatic default cover when a page has no image), an optional Information Page (title, author, genres, source link, synopsis), a navigable Table of Contents at the start of the book, EPUB 3 pop-up footnotes, and an optional End-of-Book page.
+• Multi-Format Export Profiles — Choose Standard, Compact, Text Only, Compatibility (EPUB 2), or Custom across EPUB, PDF, HTML, Markdown, and TXT without resetting your selected format.
+• Complete Book Structure & Navigation — Generates covers (including a responsive Cover Editor with zoom, crop, rotate/flip, and edge fill, or an automatic default cover), customizable Information Page, clickable Table of Contents, configurable book start page, EPUB 3 pop-up footnotes, and End-of-Book page with live preview.
 • Chapter Preview, Quick Edit & Merge — Preview extracted chapters before exporting, edit titles or paragraphs inline, or merge multiple chapters into one.
-• Merge Open Tabs — Combine articles, blog posts, or documentation open across browser tabs into a single book or separate files.
+• Merge Open Tabs (Merge & Batch) — Combine articles or chapters across open tabs into one book or separate files (Merge), or load each tab as a standalone multi-chapter book with its own parser and cover (Batch).
 • Visual Selector Picker & Domain Rules — Point and click directly on a page to select the chapter list, chapter body, or unwanted elements, and save rules per domain.
 • Adaptive Safe Mode & Resumable Local Cache — Automatically paces requests when servers slow down and lets you resume interrupted downloads from local cache without re-fetching saved chapters.
 • Saved Library & Batch Updates — Save ongoing works locally and check for newly published chapters across saved entries.
@@ -61,21 +61,29 @@ Portuguese (Brazil) & English (Bilingual UI)
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
 | Store Icon [REQUIRED] | 128×128 PNG | Ready | `icons/icon-128.png` |
-| Screenshot 1 [REQUIRED] | 1280×800 PNG | Ready | `website/assets/screenshots/workspace-main.png` |
-| Screenshot 2 [RECOMMENDED] | 1280×800 PNG | Ready | `website/assets/screenshots/workspace-preview-edit.png` |
-| Screenshot 3 [RECOMMENDED] | 1280×800 PNG | Ready | `website/assets/screenshots/workspace-library.png` |
-| Screenshot 4 | 1280×800 PNG | Ready | `website/assets/screenshots/workspace-settings.png` |
-| Screenshot 5 | 1280×800 PNG | Ready | `website/assets/screenshots/workspace-epub-export.png` |
+| Screenshot 1 [CWS #1 + AMO #1] | 1280×800 PNG (24-bit RGB) | Ready | `website/assets/screenshots/workspace-main.png` |
+| Screenshot 2 [CWS #2 + AMO #2] | 1280×800 PNG (24-bit RGB) | Ready | `website/assets/screenshots/workspace-cover-editor.png` |
+| Screenshot 3 [CWS #3 + AMO #3] | 1280×800 PNG (24-bit RGB) | Ready | `website/assets/screenshots/workspace-preview-edit.png` |
+| Screenshot 4 [CWS #4 + AMO #4] | 1280×800 PNG (24-bit RGB) | Ready | `website/assets/screenshots/workspace-library.png` |
+| Screenshot 5 [CWS #5 + AMO #5] | 1280×800 PNG (24-bit RGB) | Ready | `website/assets/screenshots/workspace-settings.png` |
+| Screenshot 6 [AMO #6] | 1280×800 PNG (24-bit RGB) | Ready | `website/assets/screenshots/workspace-epub-export.png` |
 | Small Promo Tile [RECOMMENDED] | 440×280 PNG (24-bit RGB, no alpha) | Ready | `website/assets/images/cws-promo-small-440x280.png` |
 | GitHub / Open Graph Social Preview | 1280×640 PNG | Ready | `website/assets/images/social-preview.png` |
 | Marquee Promo Tile | 1400×560 | Not created | Optional for future featured placements |
 
-### Screenshot Notes
-- **Screenshot 1 (`workspace-main.png`):** Main Workspace showing a multi-volume book loaded with cover art, Reader Profile selector, volume chips, and chapter table.
-- **Screenshot 2 (`workspace-preview-edit.png`):** Dry-run Chapter Preview and inline Quick Edit modal displaying sanitized prose and footnote references.
-- **Screenshot 3 (`workspace-library.png`):** Library & Local Cache tab showing a resumable local session and tracked series with new chapter badges.
-- **Screenshot 4 (`workspace-settings.png`):** Settings tab showing General & Reader Profiles, destination folder templates, export options (EPUB/PDF/Markdown), and visual selector picker controls.
-- **Screenshot 5 (`workspace-epub-export.png`):** Completed 100% EPUB packaging with per-chapter status badges.
+### Screenshot Notes (Chrome Web Store max = 5; Mozilla Add-ons = all 6)
+- **Screenshot 1 (`workspace-main.png`):** Main Workspace showing book metadata, generated cover with edit button, Compact Export Profile, Output Format selector, and detected volume chips.
+  - *PT-BR:* Tela principal mostrando metadados da obra, capa com botão de edição, Perfil de Exportação Compacto, Formato de Saída e volumes detectados.
+- **Screenshot 2 (`workspace-cover-editor.png`):** Responsive Cover Editor modal with corner crop handles, `30%–300%` zoom slider, blurred border fill, aspect presets, rotation, and flip controls.
+  - *PT-BR:* Editor de Capa responsivo com alças de recorte nos cantos, zoom de 30% a 300%, preenchimento desfocado nas bordas, proporções, rotação e espelhamento.
+- **Screenshot 3 (`workspace-preview-edit.png`):** Chapter Preview and inline Quick Edit modal showing sanitized prose, footnotes, word/image counts, and parser badge.
+  - *PT-BR:* Pré-visualização e edição rápida de capítulo com texto limpo, notas de rodapé, contagem de palavras/imagens e indicador de parser.
+- **Screenshot 4 (`workspace-library.png`):** Library & Local Cache tab displaying local IndexedDB resume storage and tracked series with `+1 new` chapter update badge.
+  - *PT-BR:* Aba Biblioteca e Cache Local exibindo sessões retomáveis em IndexedDB e obras acompanhadas com selo de atualização (+1 novo).
+- **Screenshot 5 (`workspace-settings.png`):** Settings tab showing General & Export Profile, Interface Language/Theme, Files & Destination templates, and Export & Book Structure controls.
+  - *PT-BR:* Aba Configurações exibindo Perfis de Exportação, Idioma/Tema, Arquivos & Destino e controles de estrutura do EPUB e formatos.
+- **Screenshot 6 (`workspace-epub-export.png` — AMO):** Completed 100% EPUB packaging showing volume export mode, Safe Mode toggle, progress bar, and per-chapter download/cache badges.
+  - *PT-BR:* Exportação EPUB concluída em 100% com modo por volume, Modo Seguro, barra de progresso e status por capítulo.
 
 ---
 
@@ -192,10 +200,10 @@ O WebPullBook converte web novels, ficções seriadas publicadas por autores, ar
 
 FUNCIONALIDADES
 • Extração por Capítulos e Volumes — Abra a página de sumário ou um capítulo da obra e carregue automaticamente os capítulos agrupados por volume.
-• Perfis de Leitor — Escolha perfis prontos compatíveis com Kindle, Kobo e leitores digitais padrão EPUB, além de Somente Texto e Personalizado.
-• Estrutura Completa de Livro — Gera capa (incluindo capa padrão automática quando a página não possui imagem), Página de Informações opcional (título, autor, gêneros, link da fonte e sinopse), Sumário navegável no início do livro, notas de rodapé pop-up em EPUB 3 e Página Final do Livro.
+• Perfis de Exportação Multiformato — Escolha Padrão, Compacto, Somente Texto, Compatibilidade (EPUB 2) ou Personalizado válidos em EPUB, PDF, HTML, Markdown e TXT sem alterar o formato escolhido.
+• Estrutura Completa & Editor de Capa — Gera capa (com Editor de Capa responsivo de zoom, recorte, rotação/espelhamento e preenchimento ou capa padrão automática), Página de Informações, Sumário clicável, escolha de onde o livro abre, notas pop-up em EPUB 3 e Página Final com prévia ao vivo.
 • Pré-visualização, Edição Rápida e Mesclagem — Revise capítulos antes de exportar, edite títulos ou parágrafos diretamente ou mescle vários capítulos selecionados em um só.
-• Juntar Abas Abertas — Combine artigos, blogs ou capítulos abertos em múltiplas abas do navegador em um único livro ou arquivos separados.
+• Juntar Abas Abertas (Unificar & Lote) — Reúna abas abertas em um único livro ou livros separados (Unificar), ou carregue várias obras independentes com parser e capa próprios (Lote).
 • Seletor Visual e Regras por Domínio — Aponte diretamente na página para capturar lista de capítulos, corpo do texto ou elementos a excluir e salve regras por domínio.
 • Modo Seguro Adaptativo e Cache Local Retomável — Adapta o ritmo das requisições quando o servidor responde devagar e permite retomar downloads interrompidos a partir do cache local sem baixar tudo de novo.
 • Biblioteca Salva e Atualizações — Acompanhe obras em andamento localmente e identifique novos capítulos com um clique.
@@ -227,6 +235,9 @@ Encontrou algum problema ou deseja sugerir melhoria? Abra uma issue em https://g
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| `1.10.0` (`1.10.0-beta`) | 2026-11-28 | Multi-format Export Profiles (`standard`, `compact`, `textonly`, `compat`), `<br />` → `<p>` paragraph normalization, clickable `toc.xhtml` & `bookStartPage` navigation, Merge Tabs `Merge`/`Batch` with per-tab parser detection, responsive Cover Editor, and confirmation modals. | Released (GitHub Release Beta) |
+| `1.9.0` (`1.9.0-beta`) | 2026-11-28 | Settings reorganization (`Files & Destination` / `Export & Formats`), PDF & Markdown YAML options, expanded About tab, post-export path toast, log reset confirmation, and verified Firefox for Android downloads. | Released (GitHub Release Beta) |
+| `1.8.1` (`1.8.1-beta`) | 2026-11-28 | Tab SVG icons, localized output formats, Sphinx/MkDocs heading anchor stripping, and reorganized browser download cards. | Released (GitHub Release Beta) |
 | `1.8.0` (`1.8.0-beta`) | 2026-11-28 | Print-to-PDF export with book pagination styles, short-chapter report warnings, `Ctrl/Cmd+Enter` pack shortcut, Firefox for Android (142+) support, dual Chrome/Firefox ZIP packaging, `440×280` CWS promo tile, and reviewer-hardened privacy/store docs. | Released (GitHub Release Beta & Store Submission) |
 | `1.7.2` (`1.7.2-beta`) | 2026-11-24 | Minimalist SVG icons across the workspace, Madara synopsis cleanup, EPUB 2/3 & footnote fixes, lean release archive, automated CI quality/E2E checks, and restructured 14-page bilingual website with refreshed 1280×800 screenshots. | Released (GitHub Release Beta & Firefox Add-ons) |
 | `1.7.1` (`1.7.1-beta`) | 2026-11-23 | Security, concurrency, XHTML/EPUB 2/3 & ZIP32 integrity hardening, ref-counted image Referer fallback, offline HTML image embedding, Madara AJAX chapter lists, localized book labels, and automated website sync. | Released (GitHub Release Beta) |

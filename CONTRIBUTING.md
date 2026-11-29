@@ -26,8 +26,8 @@ Understanding the 5-stage pipeline makes it easy to locate where any change belo
 1. **Toolbar Trigger ([service-worker.js](src/background/service-worker.js)):** Clicking the extension icon opens `src/workspace/workspace.html?url=<activeTabUrl>&sourceTabId=<tabId>`. On Firefox (`moz-extension://`), it also adds a session `declarativeNetRequest` rule (ID `1`) to clean cross-origin `Origin` headers.
 2. **Workspace Bootstrap ([workspace.js](src/workspace/workspace.js)):** [theme-init.js](src/workspace/theme-init.js) applies the saved theme without flash; options, library items, and per-domain rules load from `chrome.storage.local`, expired cache entries in `IndexedDB` are pruned, and `handleLoadSeries()` starts extraction.
 3. **DOM Acquisition & Parser Selection ([net-fetcher.js](src/core/net-fetcher.js) & [parsers/index.js](src/parsers/index.js)):** WebPullBook first reads the live DOM directly from `sourceTabId` (`readOpenTabDocument`), falling back to charset-aware `fetchWithRetry()` and, for SPAs or JS-rendered pages, a reusable background tab (`TabRenderPool`). `parserRegistry.detect()` scores all adapters via `matchScore(doc, url)` and picks the best match (or `GenericHtmlParser`).
-4. **Curation & Reader Profiles ([src/workspace/](src/workspace/workspace.html)):** Users filter/select chapters and volumes (`Ctrl+Click` / `Shift+Click`), preview and inline-edit chapter HTML, merge chapters or open browser tabs, pick selectors visually (`Pick`), or apply fixed presets from `READER_PRESETS` in [state.js](src/workspace/state.js).
-5. **Sanitization & Book Packaging ([sanitizer.js](src/core/sanitizer.js), [xhtml-serializer.js](src/core/xhtml-serializer.js), [src/exporters/](src/exporters/index.js)):** `AdaptiveRateLimiter` paces downloads; each chapter is sanitized into strict XML/XHTML (stripping scripts, ads, unsafe URIs, and tracking watermarks) and cached in `IndexedDB`; finally `exporterRegistry` builds **EPUB 2/3** (`epub-builder.js` + `zip.js`), **Single-File HTML**, **Markdown**, or **TXT**, saving via `chrome.downloads` or `showDirectoryPicker()`.
+4. **Curation, Cover Editor, Merge Tabs & Export Profiles ([src/workspace/](src/workspace/workspace.html)):** Users filter/select chapters and volumes (`Ctrl+Click` / `Shift+Click`), preview and inline-edit chapter HTML, adjust artwork in the Cover Editor ([cover-editor.js](src/workspace/cover-editor.js)), combine open tabs in **Merge** or **Batch** mode ([tab-picker.js](src/workspace/tab-picker.js) + [batch-queue-ui.js](src/workspace/batch-queue-ui.js)), pick selectors visually (`Pick`), or apply fixed function-first presets from `READER_PRESETS` in [state.js](src/workspace/state.js).
+5. **Sanitization & Book Packaging ([sanitizer.js](src/core/sanitizer.js), [xhtml-serializer.js](src/core/xhtml-serializer.js), [src/exporters/](src/exporters/index.js)):** `AdaptiveRateLimiter` paces downloads; `HtmlSanitizer` strips scripts, ads, unsafe URIs, decoy CSS classes, and normalizes `<br />`-separated prose into `<p>...</p>` paragraphs (preserving short verse) before XML/XHTML serialization and `IndexedDB` caching; finally `exporterRegistry` builds **EPUB 2/3** (`epub-builder.js` + `zip.js`, separating `nav.xhtml` from clickable `toc.xhtml` and honoring `bookStartPage` / front-matter modes), **Print-to-PDF** (`pdf-exporter.js`), **Single-File HTML**, **Markdown**, or **TXT**, saving via `chrome.downloads`, `<a download>`, or `showDirectoryPicker()`.
 
 ## Repository Structure & Modules
 
@@ -39,15 +39,15 @@ WebPullBook/
 ├── CONTRIBUTING.md           # This contributor guide
 ├── manifest.json             # Cross-browser Manifest V3 declaration (Chrome + Firefox gecko)
 ├── package.json              # Scripts and devDependencies (jsdom, fake-indexeddb, @biomejs/biome, addons-linter, playwright)
-├── docs/                     # Compatibility matrix, Reader Presets guide, SEO guide & docs/pt/ mirrors
+├── docs/                     # Compatibility matrix, Export Profiles guide, SEO guide & docs/pt/ mirrors
 ├── icons/                    # Extension icons (SVG + PNG sizes)
 ├── scripts/                  # check.mjs (lint/CSP/i18n), sync-website.mjs, verify-website.mjs, extract-release-notes.mjs
 ├── src/                      # Extension runtime code (no build step)
 │   ├── background/           # MV3 background service worker / event script
 │   ├── core/                 # Core engine modules
-│   ├── exporters/            # Polymorphic exporters (epub, html, md, txt)
+│   ├── exporters/            # Polymorphic exporters (epub, pdf, html, md, txt)
 │   ├── parsers/              # ParserRegistry, GenericHtmlParser & site/CMS adapters
-│   └── workspace/            # Extension tab UI, 4 themes, modular controllers & PT/EN locales
+│   └── workspace/            # Extension tab UI, 4 themes, Cover Editor, Batch Queue & PT/EN locales
 ├── tests/                    # Native node:test unit/snapshot tests, fixtures/, helpers/ & Playwright E2E
 └── website/                  # Static bilingual GitHub Pages site (never bundled into extension ZIP)
 ```
@@ -59,10 +59,10 @@ Key module files:
 - [src/core/](src/core/parser-engine.js) — Single-responsibility core modules:
   - `parser-engine.js` (public facade), `base-parser.js` (`BaseParser` + `downloadAndParseChapter`), `net-fetcher.js` (charset-aware HTTP fetch, retries, `PageDomCache`, active-tab live DOM capture & SPA `TabRenderPool`), `rate-limiter.js` (`AdaptiveRateLimiter`), `dnr-rules.js` (session navigation headers), `text-utils.js`, `selector-utils.js`, `epub-css.js`.
   - `sanitizer.js` (`HtmlSanitizer`), `xhtml-serializer.js` (`serializeChapterXhtml`, EPUB 3 pop-up footnotes), `image-processor.js` (magic-byte MIME sniffing, content-hash dedup, animated image detection, safe canvas fallback), `epub-templates.js`, `epub-builder.js`, `zip.js`, `cache-store.js`.
-- [src/exporters/](src/exporters/index.js) — `BaseExporter` and `ExporterRegistry` (`epub`, `html`, `md`, `txt`).
-- [src/parsers/](src/parsers/index.js) — `ParserRegistry`, multi-domain chapter parser resolution, `GenericHtmlParser`, and the registered structural adapters inventoried in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#parser-regression-fixtures).
-- [src/workspace/](src/workspace/workspace.html) — Modular MV3 workspace (`theme-init.js`, `state.js`, `i18n.js` + `locales/`, `logger.js`, `options-storage.js`, `directory-handle.js`, `domain-rules-ui.js`, `chapters-ui.js`, `cover-ui.js`, `chapter-modals.js`, `volume-modals.js`, `series-loader.js`, `export-runner.js`, `download-storage.js`, `library-ui.js`, `library-view.js`, `cache-sessions-ui.js`, `settings-io.js`, `tab-picker.js`, and `workspace.js`).
-- [docs/READER_PRESETS.md](docs/READER_PRESETS.md) — Reader profile guide. Presets live in `READER_PRESETS` ([src/workspace/state.js](src/workspace/state.js)); when adding or changing one, update the guide in both languages (`docs/READER_PRESETS.md` and `docs/pt/READER_PRESETS.pt.md`), `preset*` keys in [locales/pt.js](src/workspace/locales/pt.js) and [locales/en.js](src/workspace/locales/en.js), and run `npm run sync:website`.
+- [src/exporters/](src/exporters/index.js) — `BaseExporter` and `ExporterRegistry` (`epub`, `pdf`, `html`, `md`, `txt`).
+- [src/parsers/](src/parsers/index.js) — `ParserRegistry`, multi-domain chapter parser resolution (`resolveParserForChapterUrl`), `GenericHtmlParser`, and the registered structural adapters inventoried in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#parser-regression-fixtures).
+- [src/workspace/](src/workspace/workspace.html) — Modular MV3 workspace (`theme-init.js`, `state.js`, `icons.js`, `i18n.js` + `locales/`, `logger.js`, `options-storage.js`, `directory-handle.js`, `domain-rules-ui.js`, `chapters-ui.js`, `cover-ui.js`, `cover-editor.js`, `chapter-modals.js`, `volume-modals.js`, `series-loader.js`, `export-runner.js`, `download-storage.js`, `library-ui.js`, `library-view.js`, `cache-sessions-ui.js`, `settings-io.js`, `tab-picker.js`, `batch-queue-ui.js`, and `workspace.js`).
+- **Export Profiles ([docs/READER_PRESETS.md](docs/READER_PRESETS.md) & `READER_PRESETS` in [state.js](src/workspace/state.js)):** Profiles intentionally use four fixed, function-first, format-independent presets (`standard`, `compact`, `textonly`, `compat`, plus `custom`) that never override `outputFormat`. Do **not** add brand- or model-named presets (e.g., per-reader SKUs); improve shared exporters/sanitizer/typography instead, or only propose profile changes when there is a distinct cross-format functional need (updating `READER_PRESETS`, both `docs/READER_PRESETS.md` & `docs/pt/READER_PRESETS.pt.md`, `preset*` keys in [locales/pt.js](src/workspace/locales/pt.js) and [locales/en.js](src/workspace/locales/en.js), and running `npm run sync:website`).
 - `website/` — Static bilingual website deployed via GitHub Pages (excluded from extension `.zip`; synchronized via `npm run sync:website` and validated by `npm run lint`).
 
 ## Language, Style & Security Conventions
@@ -157,5 +157,5 @@ The extension runtime has **zero npm dependencies and zero build steps** (`npm r
 - Before tagging a release (`v*`):
   1. Verify all unit, regression, lint, EPUBCheck, and E2E tests are green in CI.
   2. Ensure [manifest.json](manifest.json) `version` matches the release tag (`vX.Y.Z`) and [package.json](package.json) `version`.
-  3. Add a `## [X.Y.Z]` section in [CHANGELOG.md](CHANGELOG.md) (parsed automatically by [extract-release-notes.mjs](scripts/extract-release-notes.mjs) for GitHub Release notes).
-  4. Verify the release archive builds cleanly with `manifest.json`, `_locales/`, `icons/`, `src/`, `LICENSE`, `README.md`, and `README.pt.md` (excluding `docs/`, `website/`, `tests/`, and `node_modules/`) plus its `.sha256` checksum.
+  3. Add a `## [X.Y.Z]` section in [CHANGELOG.md](CHANGELOG.md) (parsed automatically by [extract-release-notes.mjs](scripts/extract-release-notes.mjs) for GitHub Release notes) and mirror it in [docs/pt/CHANGELOG.pt.md](docs/pt/CHANGELOG.pt.md).
+  4. Verify dual store packaging via `npm run package:all` (`-chrome.zip` and `-firefox.zip`, excluding `docs/`, `website/`, `tests/`, and `node_modules/`) plus `.sha256` checksums and `npm run lint:amo`.

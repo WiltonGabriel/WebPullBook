@@ -621,7 +621,7 @@
                 <input id="opt-end-title" type="text" data-i18n-placeholder="placeholderEndTitle" placeholder="Padrão: Fim do Livro / End of Book">
               </div>
               <div class="field span-2">
-                <label for="opt-end-message" data-i18n="labelEndMessage">Mensagem de encerramento (opcional)</label>
+                <label for="opt-end-message" data-i18n="labelEndMessage">Mensagem de encerramento</label>
                 <textarea id="opt-end-message" rows="2" data-i18n-placeholder="placeholderEndMessage" placeholder="Padrão: Obrigado por ler! (suporta múltiplas linhas)"></textarea>
               </div>
             </div>
@@ -638,6 +638,10 @@
                 <input type="checkbox" id="opt-end-show-generator" checked>
                 <span data-i18n="optEndShowGenerator">Exibir créditos e data de geração (WebPullBook)</span>
               </label>
+            </div>
+            <div class="end-page-preview-wrap mt-sm">
+              <span class="muted sm" data-i18n="labelEndPagePreview">Prévia do que vai na página final</span>
+              <div id="end-page-preview" class="end-page-preview-box" aria-live="polite"></div>
             </div>
           </details>
 
@@ -968,7 +972,7 @@
           <h2 data-i18n="aboutHowToHeading">Como Usar em 3 Passos</h2>
           <ol class="about-steps">
             <li data-i18n="aboutStep1">Abra a página da obra ou capítulo no navegador e clique no ícone do WebPullBook (ou use Juntar Abas para transformar abas abertas em um livro).</li>
-            <li data-i18n="aboutStep2">Escolha o Perfil de Leitor (Kindle, Kobo, Padrão Moderno etc.) e o Formato de Saída desejado.</li>
+            <li data-i18n="aboutStep2">Escolha o Perfil de Exportação (Padrão, Compacto, Somente Texto ou Compatibilidade) e o Formato de Saída desejado.</li>
             <li data-i18n="aboutStep3">Selecione volumes ou capítulos, mantenha o Modo Seguro ativado em obras longas e clique em Empacotar (ou pressione Ctrl+Enter).</li>
           </ol>
           <ul class="about-tips muted sm">
@@ -979,9 +983,57 @@
         </section>
 
         <section class="card">
+          <h2 data-i18n="aboutProfilesHeading">Perfis de Exportação</h2>
+          <ul class="about-kv-list">
+            <li>
+              <strong data-i18n="aboutProfileStandardLabel">Padrão</strong>
+              <span data-i18n="aboutProfileStandardDesc">EPUB 3 com estilização limpa e tipografia equilibrada para leitores modernos (Kobo, Apple Books, Google Play Livros, Thorium e Calibre); aplica configuração padrão nos demais formatos.</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutProfileCompactLabel">Compacto</strong>
+              <span data-i18n="aboutProfileCompactDesc">EPUB 3 com redimensionamento e compressão JPEG de imagens (1200px, 85%) para arquivos menores; também reduz imagens no HTML Único e PDF.</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutProfileTextOnlyLabel">Somente Texto</strong>
+              <span data-i18n="aboutProfileTextOnlyDesc">Omite imagens internas e mantém apenas a capa com leitura rápida e tamanho mínimo em EPUB, HTML e PDF.</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutProfileCompatLabel">Compatibilidade</strong>
+              <span data-i18n="aboutProfileCompatDesc">EPUB 2 tradicional sem popup de notas e com capa JPEG + compressão conservadora para leitores antigos e apps legados.</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="aboutFeaturesHeading">Principais Recursos</h2>
+          <ul class="about-kv-list">
+            <li>
+              <strong data-i18n="aboutFeatureSmartLabel">Extração Inteligente &amp; Regras</strong>
+              <span data-i18n="aboutFeatureSmartDesc">Detecta capítulos automaticamente, renderiza SPAs em aba oculta quando necessário e salva regras CSS por domínio.</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutFeatureMergeLabel">Juntar Abas (Unificar &amp; Lote)</strong>
+              <span data-i18n="aboutFeatureMergeDesc">Reúne abas abertas em um único livro (Unificar) ou carrega várias obras separadas na fila para exportar de uma vez (Lote).</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutFeatureCoverLabel">Editor de Capa</strong>
+              <span data-i18n="aboutFeatureCoverDesc">Ajuste zoom, recorte livre ou por proporção, preenchimento de bordas, rotação e espelhamento no PC ou celular.</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutFeatureLibraryLabel">Biblioteca &amp; Cache Retomável</strong>
+              <span data-i18n="aboutFeatureLibraryDesc">Verifica capítulos novos em séries salvas e retoma downloads interrompidos pelo cache local.</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutFeatureNavLabel">Navegação &amp; Controle do Livro</strong>
+              <span data-i18n="aboutFeatureNavDesc">Define onde o livro abre, cria índice clicável e configura Página de Informações e Página Final.</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="card">
           <h2 data-i18n="aboutFormatsHeading">Formatos de Saída</h2>
           <ul class="about-list">
-            <li data-i18n="aboutFormatEpub">EPUB 3 / EPUB 2: livros completos com capa, sumário por volume, notas pop-up e perfis para Kindle, Kobo e leitores modernos ou antigos.</li>
+            <li data-i18n="aboutFormatEpub">EPUB 3 / EPUB 2: livros completos com capa editável, sumário por volume, notas pop-up e opções de página de abertura e índice automático.</li>
             <li data-i18n="aboutFormatPdf">PDF (Imprimir / Salvar PDF): layout pronto para impressão com tamanho de página (A4, Carta, A5), margens e quebra de capítulo em Configurações.</li>
             <li data-i18n="aboutFormatHtml">HTML Único Offline: arquivo autocontido com capa, imagens embutidas, sumário e tema claro/escuro adaptativo.</li>
             <li data-i18n="aboutFormatMdTxt">Markdown (.md) e Texto Puro (.txt): saída limpa para leitura simples ou notas no Obsidian/Logseq (com opção de YAML frontmatter).</li>

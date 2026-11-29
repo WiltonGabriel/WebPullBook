@@ -232,8 +232,15 @@ export const EN_MESSAGES = {
   optInfoShowSynopsis: 'Show synopsis',
   labelEndTitle: 'End-of-Book page heading',
   placeholderEndTitle: 'Default: End of Book / Fim do Livro',
-  labelEndMessage: 'Closing message (optional)',
+  defaultEndPageTitle: 'End of Book',
+  labelEndMessage: 'Closing message',
   placeholderEndMessage: 'Default: Thank you for reading! (supports multiple lines)',
+  defaultEndPageMessage: 'Thank you for reading!',
+  labelEndPagePreview: 'Final page output preview',
+  endPageDisabledPreview: 'End page is disabled.',
+  endPreviewSampleTitle: 'Book Title',
+  endPreviewSampleAuthor: 'Author',
+  endPreviewSampleSource: 'https://example.com/series',
   optEndShowSummary: 'Show book summary (title, author, and chapter count)',
   optEndShowSource: 'Show original source link at the end',
   optEndShowGenerator: 'Show generation credit & date (WebPullBook)',
@@ -594,6 +601,35 @@ export const EN_MESSAGES = {
     'Single-File HTML (Offline): self-contained reader file with embedded cover, images, table of contents, and adaptive light/dark theme.',
   aboutFormatMdTxt:
     'Markdown (.md) and Plain Text (.txt): clean output for lightweight reading or notes in Obsidian/Logseq (with optional YAML frontmatter).',
+  aboutProfilesHeading: 'Export Profiles',
+  aboutProfileStandardLabel: 'Standard',
+  aboutProfileStandardDesc:
+    'EPUB 3 with clean styling and balanced typography for modern readers (Kobo, Apple Books, Google Play Books, Thorium, and Calibre); uses standard formatting across other formats.',
+  aboutProfileCompactLabel: 'Compact',
+  aboutProfileCompactDesc:
+    'EPUB 3 with image resizing and JPEG compression (1200px, 85%) for smaller files; also shrinks embedded images in Single-File HTML and PDF.',
+  aboutProfileTextOnlyLabel: 'Text Only',
+  aboutProfileTextOnlyDesc:
+    'Skips inline chapter images while keeping the cover for lightweight files and fast reading across EPUB, HTML, and PDF.',
+  aboutProfileCompatLabel: 'Compatibility',
+  aboutProfileCompatDesc:
+    'Classic EPUB 2 without pop-up footnotes and with JPEG cover + conservative image compression for older e-readers and legacy apps.',
+  aboutFeaturesHeading: 'Key Features',
+  aboutFeatureSmartLabel: 'Smart Extraction & Rules',
+  aboutFeatureSmartDesc:
+    'Auto-detects chapters, renders SPAs in a background tab when needed, and saves per-domain CSS rules.',
+  aboutFeatureMergeLabel: 'Merge Tabs (Merge & Batch)',
+  aboutFeatureMergeDesc:
+    'Combines open tabs into one book (Merge) or queues multiple standalone works with independent parsers and covers (Batch).',
+  aboutFeatureCoverLabel: 'Cover Editor',
+  aboutFeatureCoverDesc:
+    'Adjust zoom, free or aspect-locked crop, edge fill on zoom-out, rotation, and flip on desktop or mobile.',
+  aboutFeatureLibraryLabel: 'Library & Resumable Cache',
+  aboutFeatureLibraryDesc:
+    'Checks saved series for new chapters and resumes interrupted downloads from local cache.',
+  aboutFeatureNavLabel: 'Book Navigation & Controls',
+  aboutFeatureNavDesc:
+    'Choose where the book opens, generate a clickable TOC, and customize Information and End pages.',
   aboutHelpHeading: 'Shortcuts & Quick Troubleshooting',
   aboutHelpShortcuts:
     'Shortcuts: press Ctrl+Enter (or Cmd+Enter) to start exporting; use Ctrl+Click and Shift+Click to select chapters or volumes quickly.',

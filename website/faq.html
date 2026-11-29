@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>Frequently Asked Questions (FAQ) — WebPullBook</title>
-  <meta name="description" content="Answers to common WebPullBook questions: Kindle and Kobo Reader Profiles, EPUB 2 vs EPUB 3, CSS selectors, SPA sites, Safe Mode, privacy, and installation.">
+  <meta name="description" content="Answers to common WebPullBook questions: Export Profiles, EPUB 2 vs EPUB 3, Cover Editor, Merge Tabs, CSS selectors, SPA sites, Safe Mode, and privacy.">
   <link rel="canonical" href="https://wiltongabriel.github.io/WebPullBook/faq.html">
   <link rel="alternate" hreflang="en" href="https://wiltongabriel.github.io/WebPullBook/faq.html">
   <link rel="alternate" hreflang="pt-BR" href="https://wiltongabriel.github.io/WebPullBook/pt/faq.html">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WebPullBook">
   <meta property="og:title" content="Frequently Asked Questions (FAQ) — WebPullBook">
-  <meta property="og:description" content="Answers about converting web novels and pages to EPUB 2/3 for Kindle, Kobo, Calibre, and offline reading.">
+  <meta property="og:description" content="Answers about Export Profiles and converting web novels and pages into EPUB 2/3, PDF, HTML, Markdown, and TXT.">
   <meta property="og:url" content="https://wiltongabriel.github.io/WebPullBook/faq.html">
   <meta property="og:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -23,7 +23,7 @@
   <meta property="og:locale:alternate" content="pt_BR">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Frequently Asked Questions (FAQ) — WebPullBook">
-  <meta name="twitter:description" content="Answers on Kindle &amp; Kobo profiles, SPA extraction, Safe Mode, privacy, and troubleshooting.">
+  <meta name="twitter:description" content="Answers on Export Profiles, Cover Editor, Merge Tabs, SPA extraction, Safe Mode, privacy, and troubleshooting.">
   <meta name="twitter:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta name="twitter:image:alt" content="WebPullBook FAQ">
   <link rel="icon" href="favicon.ico" sizes="any">
@@ -42,10 +42,10 @@
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "Which Reader Profile should I choose for Kindle or Kobo?",
+        "name": "Which Export Profile should I choose for Kindle, Kobo, phones, or HTML/PDF?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "If you send books via Amazon Send to Kindle (email, web, or app), choose Kindle (Legacy) to output classic EPUB 2 with 1200px JPEG images. If you transfer via Calibre USB (KFX/AZW3), choose Kindle (Modern) for EPUB 3 with pop-up footnotes. For Kobo, Tolino, or PocketBook, choose Kobo & E-Readers."
+          "text": "Choose Compatibility (EPUB 2, 1200px JPEG images) for Amazon Send to Kindle or legacy EPUB 2 readers. Choose Compact (EPUB 3 with 1200px JPEG compression and pop-up footnotes) for Kobo, PocketBook, Kindle via Calibre USB, and lightweight HTML/PDF files. Choose Standard for full original image quality, or Text Only to skip chapter images across every output format."
         }
       },
       {
@@ -167,31 +167,27 @@
         </div>
         <div id="acc-ereaders" class="accordion" aria-labelledby="faq-ereaders">
           <details>
-            <summary>What is the difference between Kindle (Legacy) and Kindle (Modern)?</summary>
+            <summary>What is the difference between Standard, Compact, Text Only, and Compatibility?</summary>
             <div class="details-body">
-              <p><strong>Kindle (Legacy)</strong> generates an <strong>EPUB 2 (2.0.1)</strong> archive with classic <code>toc.ncx</code> navigation, 1200px JPEG images, and no EPUB 3 HTML5 tags. It is built for Amazon's <em>Send to Kindle</em> service (email, web uploader, or mobile app), which can reject certain EPUB 3 markup.</p>
-              <p><strong>Kindle (Modern)</strong> generates an <strong>EPUB 3</strong> archive with semantic <code>nav.xhtml</code>, series collection metadata, 1200px JPEG images, and <strong>EPUB 3 Pop-up Footnotes</strong>. Choose it when converting or transferring via <strong>Calibre (USB &rarr; KFX or AZW3)</strong> or reading in EPUB 3 apps.</p>
+              <p>WebPullBook uses four function-first <strong>Export Profiles</strong> that work across EPUB, PDF, HTML, Markdown, and TXT without resetting your chosen Output Format:</p>
+              <p><strong>Standard:</strong> EPUB 3 with clean typography, pop-up footnotes, and full original image resolution across EPUB, PDF, and HTML.<br>
+              <strong>Compact:</strong> EPUB 3 with pop-up footnotes and 1200px compressed JPEG images (85% quality)—ideal for E-Ink readers (Kobo, Kindle via Calibre USB, PocketBook) and lighter HTML/PDF exports.<br>
+              <strong>Text Only:</strong> Skips inline chapter images completely while keeping the cover for minimal file size across EPUB, HTML, PDF, and Markdown.<br>
+              <strong>Compatibility:</strong> Classic <strong>EPUB 2 (2.0.1)</strong> with <code>toc.ncx</code>, no pop-up <code>&lt;aside&gt;</code> tags, and 1200px JPEG images—built for Amazon <em>Send to Kindle</em> and legacy EPUB 2 devices.</p>
             </div>
           </details>
 
           <details>
-            <summary>Which profile should I use for Kobo, Tolino, PocketBook, or phones?</summary>
+            <summary>Why did my Export Profile switch to "Custom" automatically?</summary>
             <div class="details-body">
-              <p>For <strong>Kobo, Tolino, or PocketBook</strong>, choose <strong>Kobo &amp; E-Readers</strong> (EPUB 3 with pop-up footnotes, series/volume metadata, and 1080px JPEG images preserving color on color E-Ink screens). For <strong>phones, tablets, Apple Books, or Thorium Reader</strong>, choose <strong>Modern Default</strong> to keep original uncompressed images.</p>
+              <p>Export Profiles are fixed presets. Whenever you modify any individual export or extraction setting under <strong>Settings</strong> (including options outside typography or images, such as manual request latency), the selector switches to <strong>Custom</strong> so your manual edits are preserved. Changing Interface Language, Theme, or Output Format keeps your profile intact, and selecting a named profile again restores its values.</p>
             </div>
           </details>
 
           <details>
-            <summary>Why did my Reader Profile switch to "Custom" automatically?</summary>
+            <summary>Can I customize the book's cover, opening page, Table of Contents, and closing page?</summary>
             <div class="details-body">
-              <p>Reader Profiles are fixed presets. Whenever you modify any individual export or extraction setting under <strong>Settings</strong> (including options outside typography or images, such as manual request latency), the selector switches to <strong>Custom</strong> so your manual edits are preserved. Changing Interface Language or Theme keeps your profile intact, and selecting a named profile again restores all fields of that profile.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>What happens when a book page has no cover or uses a WebP cover?</summary>
-            <div class="details-body">
-              <p>When WebPullBook cannot detect a cover image (or when building a book via <strong>Merge Tabs</strong>), it automatically generates a clean default cover with the WebPullBook emblem, title, and author. You can also upload a local image file, click <strong>Generate Cover</strong> after editing metadata, or click <strong>Clear Cover</strong>. If a detected cover is WebP/AVIF while JPEG cover conversion is turned off, a warning note reminds you so older readers don't reject it.</p>
+              <p>Yes. When WebPullBook cannot detect cover artwork, it generates a clean default cover automatically; you can also upload an image, click <strong>Generate Cover</strong> or <strong>Reload Cover</strong>, or open the built-in responsive <strong>Cover Editor</strong> (floating pencil/crop icon on the cover frame) to crop, zoom (30%–300%), fill zoom-out borders, rotate, and flip. Under <strong>Settings &rarr; Export &amp; Formats</strong>, you can also choose where the book opens (chapter, cover, info, or clickable TOC), toggle Info/TOC modes (<code>Always</code> / <code>Auto</code> / <code>Never</code>), and edit the closing End-of-Book page with a live output preview.</p>
             </div>
           </details>
 
@@ -258,7 +254,7 @@
             <div class="details-body">
               <p>Two options work out of the box:</p>
               <p>• <strong>Sequential "Next Chapter" Crawling:</strong> Open the first chapter you want to include and load its URL in WebPullBook. When <em>Follow "Next Chapter" link automatically</em> is enabled (default), the generic extractor follows next-chapter links in sequence.<br>
-              • <strong>Merge Open Tabs:</strong> Open the chapters or articles in browser tabs, click <strong>Merge Tabs</strong> in WebPullBook's top bar, reorder or preview them, and export them as one book or standalone files.</p>
+              • <strong>Merge Tabs (Merge &amp; Batch):</strong> Open chapters, articles, or separate novels in browser tabs and click <strong>Merge Tabs</strong>. Choose <strong>Merge</strong> to combine tabs into one anthology or separate books with their own covers/titles, or choose <strong>Batch</strong> to load each tab as a full standalone multi-volume work with its own DOM-detected parser.</p>
             </div>
           </details>
 
@@ -270,9 +266,9 @@
           </details>
 
           <details>
-            <summary>Why were some images resized, converted, or skipped inside my EPUB?</summary>
+            <summary>Why were some images resized, converted, or skipped inside my export?</summary>
             <div class="details-body">
-              <p>Depending on your Reader Profile, WebPullBook resizes and compresses oversized illustrations (1080px for Kobo, 1200px for Kindle), flattens transparent JPEGs cleanly, and discards tracking pixels (<code>1x1</code>) or broken non-image responses disguised as HTML/SVG. To keep full original resolution, select <strong>Modern Default</strong> or turn off compression in Settings.</p>
+              <p>Depending on your Export Profile, WebPullBook resizes and compresses oversized illustrations (1200px JPEG at 85% quality under <strong>Compact</strong> and <strong>Compatibility</strong>, including HTML and PDF exports), flattens transparent JPEGs cleanly, and discards tracking pixels (<code>1x1</code>) or broken non-image responses disguised as HTML/SVG. To keep full original resolution, select <strong>Standard</strong> or adjust image compression in Settings.</p>
             </div>
           </details>
 

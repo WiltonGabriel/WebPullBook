@@ -26,8 +26,8 @@ Entender as 5 etapas do pipeline ajuda a encontrar rapidamente onde cada altera�
 1. **Disparo pelo Ícone ([service-worker.js](../../src/background/service-worker.js)):** Ao clicar no ícone da extensão, ela abre `src/workspace/workspace.html?url=<urlDaAba>&sourceTabId=<tabId>`. No Firefox (`moz-extension://`), também registra a regra de sessão `declarativeNetRequest` (ID `1`) para limpar o cabeçalho `Origin` em requisições cross-origin.
 2. **Inicialização do Workspace ([workspace.js](../../src/workspace/workspace.js)):** [theme-init.js](../../src/workspace/theme-init.js) aplica o tema salvo sem piscar a tela; opções, biblioteca e regras por domínio são carregadas de `chrome.storage.local`, entradas expiradas no `IndexedDB` são limpas e `handleLoadSeries()` inicia o carregamento da obra.
 3. **Captura de DOM & Seleção de Parser ([net-fetcher.js](../../src/core/net-fetcher.js) e [parsers/index.js](../../src/parsers/index.js)):** Primeiro tenta ler o DOM vivo diretamente de `sourceTabId` (`readOpenTabDocument`), depois faz fallback para `fetchWithRetry()` respeitando charset e, em páginas SPA/dinâmicas, usa uma aba auxiliar reutilizável (`TabRenderPool`). O `parserRegistry.detect()` pontua cada adaptador com `matchScore(doc, url)` e escolhe o melhor (ou `GenericHtmlParser`).
-4. **Curadoria & Perfis de Leitor ([src/workspace/](../../src/workspace/workspace.html)):** A pessoa usuária pode filtrar/selecionar capítulos e volumes (`Ctrl+Click` / `Shift+Click`), pré-visualizar e editar capítulos rapidamente, mesclar capítulos ou abas abertas, capturar seletores CSS na página (`Apontar`) ou aplicar um perfil fixo de `READER_PRESETS` ([state.js](../../src/workspace/state.js)).
-5. **Sanitização & Empacotamento ([sanitizer.js](../../src/core/sanitizer.js), [xhtml-serializer.js](../../src/core/xhtml-serializer.js), [src/exporters/](../../src/exporters/index.js)):** O `AdaptiveRateLimiter` controla o ritmo entre requisições; cada capítulo é sanitizado em XML/XHTML estrito (removendo scripts, anúncios, URIs inseguras e rastreadores) e salvo no `IndexedDB`; por fim o `exporterRegistry` gera **EPUB 2/3** (`epub-builder.js` + `zip.js`), **HTML único**, **Markdown** ou **TXT**, gravando via `chrome.downloads` ou `showDirectoryPicker()`.
+4. **Curadoria, Editor de Capa, Juntar Abas & Perfis de Exportação ([src/workspace/](../../src/workspace/workspace.html)):** A pessoa usuária filtra/seleciona capítulos e volumes (`Ctrl+Click` / `Shift+Click`), pré-visualiza e edita capítulos rapidamente, ajusta a capa no **Editor de Capa** ([cover-editor.js](../../src/workspace/cover-editor.js)), combina abas abertas nos modos **Unificar** ou **Lote** ([tab-picker.js](../../src/workspace/tab-picker.js) + [batch-queue-ui.js](../../src/workspace/batch-queue-ui.js)), captura seletores na página (`Apontar`) ou aplica um perfil fixo orientado à função de `READER_PRESETS` ([state.js](../../src/workspace/state.js)).
+5. **Sanitização & Empacotamento ([sanitizer.js](../../src/core/sanitizer.js), [xhtml-serializer.js](../../src/core/xhtml-serializer.js), [src/exporters/](../../src/exporters/index.js)):** O `AdaptiveRateLimiter` controla o ritmo entre requisições; o `HtmlSanitizer` remove scripts, anúncios, URIs inseguras e classes decoy e normaliza prosa separada por `<br />` em parágrafos `<p>...</p>` (preservando poemas curtos) antes da serialização XHTML e cache em `IndexedDB`; por fim o `exporterRegistry` gera **EPUB 2/3** (`epub-builder.js` + `zip.js`, separando `nav.xhtml` da página clicável `toc.xhtml` e respeitando `bookStartPage` e modos de front-matter), **PDF (Imprimir / Salvar PDF)** (`pdf-exporter.js`), **HTML único**, **Markdown** ou **TXT**, gravando via `chrome.downloads`, `<a download>` ou `showDirectoryPicker()`.
 
 ## Estrutura do Repositório e Módulos
 
@@ -39,15 +39,15 @@ WebPullBook/
 ├── CONTRIBUTING.md           # Guia oficial de contribuição (em inglês)
 ├── manifest.json             # Manifesto MV3 multi-navegador (Chrome + Firefox gecko)
 ├── package.json              # Scripts NPM e devDependencies (jsdom, fake-indexeddb, @biomejs/biome, addons-linter, playwright)
-├── docs/                     # Matriz de compatibilidade, Perfis de Leitor, guia de SEO e espelhos docs/pt/
+├── docs/                     # Matriz de compatibilidade, Perfis de Exportação, guia de SEO e espelhos docs/pt/
 ├── icons/                    # Ícones da extensão (SVG + PNG)
 ├── scripts/                  # check.mjs (lint/CSP/i18n), sync-website.mjs, verify-website.mjs, extract-release-notes.mjs
 ├── src/                      # Código da extensão (sem compilação/bundler)
 │   ├── background/           # Service worker / script de fundo MV3
 │   ├── core/                 # Motor de extração, rede, sanitização, imagens, cache e EPUB
-│   ├── exporters/            # Exportadores polimórficos (epub, html, md, txt)
+│   ├── exporters/            # Exportadores polimórficos (epub, pdf, html, md, txt)
 │   ├── parsers/              # ParserRegistry, GenericHtmlParser e adaptadores estruturais
-│   └── workspace/            # UI da extensão, 4 temas, controladores modulares e locales PT/EN
+│   └── workspace/            # UI da extensão, 4 temas, Editor de Capa, fila Lote e locales PT/EN
 ├── tests/                    # Testes nativos node:test, fixtures/, helpers/ e E2E Playwright
 └── website/                  # Site bilíngue no GitHub Pages (não vai no .zip da extensão)
 ```
@@ -57,10 +57,10 @@ Principais arquivos:
 - [manifest.json](../../manifest.json) — Configuração MV3 (`service_worker` + `background.scripts` e `gecko` para Firefox).
 - [src/background/service-worker.js](../../src/background/service-worker.js) — Abertura do workspace e regra `Origin` no Firefox.
 - [src/core/](../../src/core/parser-engine.js) — Módulos coesos de responsabilidade única: `parser-engine.js`, `base-parser.js`, `net-fetcher.js`, `rate-limiter.js`, `dnr-rules.js`, `text-utils.js`, `selector-utils.js`, `epub-css.js`, `sanitizer.js`, `xhtml-serializer.js`, `image-processor.js`, `epub-templates.js`, `epub-builder.js`, `zip.js` e `cache-store.js`.
-- [src/exporters/](../../src/exporters/index.js) — `BaseExporter` e `ExporterRegistry` (`epub`, `html`, `md`, `txt`).
-- [src/parsers/](../../src/parsers/index.js) — `ParserRegistry`, resolução multi-domínio de capítulos, `GenericHtmlParser` e os adaptadores estruturais inventariados em [docs/COMPATIBILITY.md](../COMPATIBILITY.md#parser-regression-fixtures).
-- [src/workspace/](../../src/workspace/workspace.html) — Workspace modular (`theme-init.js`, `state.js`, `i18n.js` + `locales/`, `logger.js`, `options-storage.js`, `directory-handle.js`, `domain-rules-ui.js`, `chapters-ui.js`, `cover-ui.js`, `chapter-modals.js`, `volume-modals.js`, `series-loader.js`, `export-runner.js`, `download-storage.js`, `library-ui.js`, `library-view.js`, `cache-sessions-ui.js`, `settings-io.js`, `tab-picker.js` e `workspace.js`).
-- [docs/pt/READER_PRESETS.pt.md](READER_PRESETS.pt.md) — Guia dos perfis de leitor definidos em `READER_PRESETS` ([state.js](../../src/workspace/state.js)).
+- [src/exporters/](../../src/exporters/index.js) — `BaseExporter` e `ExporterRegistry` (`epub`, `pdf`, `html`, `md`, `txt`).
+- [src/parsers/](../../src/parsers/index.js) — `ParserRegistry`, resolução multi-domínio de capítulos (`resolveParserForChapterUrl`), `GenericHtmlParser` e os adaptadores estruturais inventariados em [docs/COMPATIBILITY.md](../COMPATIBILITY.md#parser-regression-fixtures).
+- [src/workspace/](../../src/workspace/workspace.html) — Workspace modular (`theme-init.js`, `state.js`, `icons.js`, `i18n.js` + `locales/`, `logger.js`, `options-storage.js`, `directory-handle.js`, `domain-rules-ui.js`, `chapters-ui.js`, `cover-ui.js`, `cover-editor.js`, `chapter-modals.js`, `volume-modals.js`, `series-loader.js`, `export-runner.js`, `download-storage.js`, `library-ui.js`, `library-view.js`, `cache-sessions-ui.js`, `settings-io.js`, `tab-picker.js`, `batch-queue-ui.js` e `workspace.js`).
+- **Perfis de Exportação ([docs/pt/READER_PRESETS.pt.md](READER_PRESETS.pt.md) & `READER_PRESETS` em [state.js](../../src/workspace/state.js)):** Os perfis são intencionalmente quatro predefinições fixas, orientadas à função e independentes do formato (`standard`, `compact`, `textonly`, `compat`, além de `custom`), sem sobrescrever `outputFormat`. Não adicione perfis presos a marcas ou modelos de aparelho; priorize melhorias compartilhadas nos exportadores, sanitizador ou tipografia, e só altere perfis se houver uma necessidade funcional distinta entre formatos (mantendo `READER_PRESETS`, ambos os `READER_PRESETS*.md`, chaves `preset*` nos locales PT/EN e `npm run sync:website` alinhados).
 - `website/` — Site estático bilíngue publicado no GitHub Pages (sincronizado via `npm run sync:website` e validado pelo `npm run lint`).
 
 ## Padrões de Idioma, Estilo e Segurança
@@ -153,5 +153,5 @@ O código da extensão não tem dependências de runtime nem etapa de compilaç�
 - Antes de criar uma tag de release (`v*`):
   1. Confirme todos os testes (unitários, lint, EPUBCheck e E2E) verdes no CI.
   2. Garanta que `version` em [manifest.json](../../manifest.json) e [package.json](../../package.json) bata com a tag (`vX.Y.Z`).
-  3. Inclua a seção `## [X.Y.Z]` em [CHANGELOG.md](../../CHANGELOG.md) (usada automaticamente por [extract-release-notes.mjs](../../scripts/extract-release-notes.mjs)).
-  4. Confira o `.zip` gerado (`manifest.json`, `_locales/`, `icons/`, `src/`, `LICENSE`, `README.md`, `README.pt.md`, excluindo `docs/`, `website/`, `tests/` e `node_modules/`) + arquivo `.sha256`.
+  3. Inclua a seção `## [X.Y.Z]` em [CHANGELOG.md](../../CHANGELOG.md) (usada automaticamente por [extract-release-notes.mjs](../../scripts/extract-release-notes.mjs)) e espelhe em [CHANGELOG.pt.md](CHANGELOG.pt.md).
+  4. Confira os pacotes por loja via `npm run package:all` (`-chrome.zip` e `-firefox.zip`, excluindo `docs/`, `website/`, `tests/` e `node_modules/`), além dos arquivos `.sha256` e `npm run lint:amo`.

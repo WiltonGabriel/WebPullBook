@@ -7,14 +7,27 @@ import {
   clampCoverZoom,
   computeAspectCropRect,
   clampCropRect,
-  computeFitScale
+  computeCoverExportOffset,
+  computeCoverImageCenter,
+  computeFitScale,
+  resizeCropFromCorner
 } from '../src/workspace/cover-editor.js';
 import {
   applyThemeChoice,
   populateRegistries,
+  readOptionsFromUi,
   sanitizeCoverPreviewUrl,
-  sanitizeImportedOptions
+  sanitizeImportedOptions,
+  syncOptionsToUi,
+  updateEndPagePreview
 } from '../src/workspace/options-storage.js';
+import {
+  clearBatchQueue,
+  loadTabsIntoBatchQueue,
+  saveActiveBookToQueue,
+  selectBatchQueueItem
+} from '../src/workspace/batch-queue-ui.js';
+import { SNAPSHOTS, mockFetchRoutes, readFixture } from './helpers/parser-snapshot.js';
 import { applyI18nToDom } from '../src/workspace/i18n.js';
 import { sanitizeDomainRules } from '../src/workspace/domain-rules-ui.js';
 import {
@@ -593,13 +606,166 @@ test('downloadBlobToChrome logs warning and flags lastDownloadBrowserPrompted wh
     }
   };
 
+  let origFetch;
+
+  origFetch = globalThis.fetch;
   try {
     await downloadBlobToChrome(new Blob(['epub']), 'WebPullBook/Book/Book.epub');
     assert.equal(state.lastDownloadBrowserPrompted, true);
     assert.ok(state.logs.some((l) => l.level === 'warn' && l.msg.includes('Blocked by browser download policy')));
   } finally {
+    globalThis.fetch = origFetch;
     AnchorProto.click = origAnchorClick;
     URL.createObjectURL = origCreateObjectURL;
     URL.revokeObjectURL = origRevokeObjectURL;
+  }
+});
+
+function mountRealWorkspaceBody() {
+  const html = fs.readFileSync(new URL('../src/workspace/workspace.html', import.meta.url), 'utf8');
+  const match = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  globalThis.document.body.innerHTML = match ? match[1] : html;
+}
+
+test('Cover editor crop handle resizing keeps canvas image center fixed and computes accurate export offsets', () => {
+  const cw = 440;
+  const ch = 440;
+  const offsetX = 14;
+  const offsetY = -18;
+  const rotDims = { w: 800, h: 1200 };
+  const startCrop = computeAspectCropRect(cw, ch, 2 / 3, 24);
+  const centerBefore = computeCoverImageCenter(cw, ch, offsetX, offsetY);
+
+  // Dragging each corner handle in both free and aspect-locked (2:3) modes only changes crop, never image center
+  for (const aspectKey of ['free', '2:3']) {
+    for (const handle of ['nw', 'ne', 'sw', 'se']) {
+      const targetPt = {
+        x: handle.includes('w') ? startCrop.x + 30 : startCrop.x + startCrop.w - 30,
+        y: handle.includes('n') ? startCrop.y + 40 : startCrop.y + startCrop.h - 40
+      };
+      const nextCrop = resizeCropFromCorner(handle, targetPt, startCrop, cw, ch, aspectKey, rotDims);
+      const centerAfter = computeCoverImageCenter(cw, ch, offsetX, offsetY);
+      assert.deepEqual(centerAfter, centerBefore);
+      assert.ok(nextCrop.w >= 64 && nextCrop.h >= 64);
+      if (aspectKey === '2:3') {
+        assert.ok(Math.abs(nextCrop.w / nextCrop.h - 2 / 3) < 0.02);
+      }
+
+      const outScaleFactor = 2;
+      const exportCenter = computeCoverExportOffset(centerAfter, nextCrop, outScaleFactor);
+      assert.equal(exportCenter.x, (centerAfter.x - nextCrop.x) * outScaleFactor);
+      assert.equal(exportCenter.y, (centerAfter.y - nextCrop.y) * outScaleFactor);
+    }
+  }
+});
+
+test('End page pre-fills visible defaults, preserves edits, updates live preview, and respects language switch', () => {
+  mountRealWorkspaceBody();
+  state.options = { ...DEFAULT_OPTIONS, uiLang: 'pt', endPageTitle: '', endPageMessage: '' };
+  state.metadata = {
+    ...state.metadata,
+    startingUrl: 'https://novel.example.org/book/',
+    title: 'Livro Teste',
+    author: 'Autora Teste',
+    language: 'pt'
+  };
+  state.chapters = [
+    { id: 'c1', url: 'https://novel.example.org/book/c1', displayTitle: 'Cap 1', included: true },
+    { id: 'c2', url: 'https://novel.example.org/book/c2', displayTitle: 'Cap 2', included: true }
+  ];
+
+  syncOptionsToUi();
+  const titleInput = globalThis.document.getElementById('opt-end-title');
+  const msgInput = globalThis.document.getElementById('opt-end-message');
+  const previewEl = globalThis.document.getElementById('end-page-preview');
+  assert.equal(titleInput.value, 'Fim do Livro');
+  assert.equal(msgInput.value, 'Obrigado por ler!');
+  assert.match(previewEl.textContent, /Fim do Livro/);
+  assert.match(previewEl.textContent, /Obrigado por ler!/);
+  assert.match(previewEl.textContent, /Livro Teste/);
+  assert.match(previewEl.textContent, /Autora Teste • 2 capítulos/);
+  assert.match(previewEl.textContent, /https:\/\/novel\.example\.org\/book\//);
+  assert.match(previewEl.textContent, /Gerado com WebPullBook/);
+
+  // Leaving defaults unchanged keeps empty stored override so book/UI localization stays automatic
+  readOptionsFromUi();
+  assert.equal(state.options.endPageTitle, '');
+  assert.equal(state.options.endPageMessage, '');
+
+  // Customizing title & message persists non-default values and updates preview immediately
+  titleInput.value = 'Epílogo Especial';
+  msgInput.value = 'Linha A\nLinha B';
+  readOptionsFromUi();
+  assert.equal(state.options.endPageTitle, 'Epílogo Especial');
+  assert.equal(state.options.endPageMessage, 'Linha A\nLinha B');
+  assert.match(previewEl.textContent, /Epílogo Especial/);
+  assert.match(previewEl.textContent, /Linha A/);
+  assert.match(previewEl.textContent, /Linha B/);
+
+  // Disabling End Page shows disabled notice in preview
+  globalThis.document.getElementById('opt-add-end-page').checked = false;
+  updateEndPagePreview();
+  assert.match(previewEl.textContent, /desativada/i);
+
+  // Switching UI language to EN with empty overrides shows English defaults
+  globalThis.document.getElementById('opt-add-end-page').checked = true;
+  state.options.uiLang = 'en';
+  state.metadata.language = 'en';
+  state.options.endPageTitle = '';
+  state.options.endPageMessage = '';
+  syncOptionsToUi();
+  assert.equal(titleInput.value, 'End of Book');
+  assert.equal(msgInput.value, 'Thank you for reading!');
+  assert.match(previewEl.textContent, /End of Book/);
+  assert.match(previewEl.textContent, /Thank you for reading!/);
+});
+
+test('loadTabsIntoBatchQueue (Lote) loads independent parser books, preserves edits on card switch, and cleans up', async () => {
+  mountRealWorkspaceBody();
+  state.options = { ...DEFAULT_OPTIONS, uiLang: 'pt', parserId: 'auto' };
+  state.domainRules = {};
+  clearBatchQueue();
+
+  const origFetch = globalThis.fetch;
+  mockFetchRoutes({
+    [SNAPSHOTS['wp-lightnovel'].startingUrl]: readFixture('wp-lightnovel-index.html'),
+    [SNAPSHOTS['madara-theme'].startingUrl]: readFixture('madara-index.html'),
+    [SNAPSHOTS.royalroad.startingUrl]: readFixture('royalroad-index.html')
+  });
+
+  try {
+    await loadTabsIntoBatchQueue([
+      { tabId: 101, url: SNAPSHOTS['wp-lightnovel'].startingUrl, title: 'Tab WP' },
+      { tabId: 102, url: SNAPSHOTS['madara-theme'].startingUrl, title: 'Tab Madara' },
+      { tabId: 103, url: SNAPSHOTS.royalroad.startingUrl, title: 'Tab RR' }
+    ]);
+
+    assert.equal(state.batchQueue.length, 3);
+    assert.equal(state.activeBatchQueueIndex, 0);
+    assert.equal(state.activeParser.id, 'wp-lightnovel');
+    assert.equal(state.metadata.title, SNAPSHOTS['wp-lightnovel'].title);
+    assert.equal(globalThis.document.querySelectorAll('#batch-queue-list .batch-queue-card').length, 3);
+
+    // Edit active book title, switch to card 1 (Madara), verify Madara parser/book loaded, then switch back
+    globalThis.document.getElementById('meta-title').value = 'Torre Editada no Lote';
+    selectBatchQueueItem(1);
+    assert.equal(state.activeBatchQueueIndex, 1);
+    assert.equal(state.activeParser.id, 'madara-theme');
+    assert.equal(state.metadata.title, SNAPSHOTS['madara-theme'].title);
+
+    selectBatchQueueItem(2);
+    assert.equal(state.activeParser.id, 'royalroad');
+    assert.equal(state.metadata.title, SNAPSHOTS.royalroad.title);
+
+    saveActiveBookToQueue();
+    selectBatchQueueItem(0);
+    assert.equal(state.metadata.title, 'Torre Editada no Lote');
+    assert.equal(state.activeParser.id, 'wp-lightnovel');
+
+    clearBatchQueue();
+    assert.equal(state.batchQueue.length, 0);
+    assert.equal(globalThis.document.getElementById('batch-queue-bar').classList.contains('hidden'), true);
+  } finally {
+    globalThis.fetch = origFetch;
   }
 });

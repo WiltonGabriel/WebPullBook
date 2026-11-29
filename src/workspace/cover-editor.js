@@ -59,6 +59,20 @@ export function computeFitScale(imgW, imgH, cropW, cropH, mode = 'cover') {
   return mode === 'contain' ? Math.min(cropW / imgW, cropH / imgH) : Math.max(cropW / imgW, cropH / imgH);
 }
 
+export function computeCoverImageCenter(canvasW, canvasH, offsetX, offsetY) {
+  return {
+    x: canvasW / 2 + offsetX,
+    y: canvasH / 2 + offsetY
+  };
+}
+
+export function computeCoverExportOffset(imgCenter, crop, outScaleFactor) {
+  return {
+    x: (imgCenter.x - crop.x) * outScaleFactor,
+    y: (imgCenter.y - crop.y) * outScaleFactor
+  };
+}
+
 let editorState = null;
 let editorEventsWired = false;
 let activeBlobUrl = null;
@@ -184,8 +198,7 @@ function renderEditorCanvas() {
   ctx.fillRect(0, 0, cw, ch);
 
   const scale = baseScale * zoom;
-  const imgCx = crop.x + crop.w / 2 + offsetX;
-  const imgCy = crop.y + crop.h / 2 + offsetY;
+  const { x: imgCx, y: imgCy } = computeCoverImageCenter(cw, ch, offsetX, offsetY);
 
   // Render background inside crop area first
   renderBackgroundFill(ctx, editorState, crop.x, crop.y, crop.w, crop.h);
@@ -259,13 +272,21 @@ function resetEditorTransform({ fitMode = 'cover', keepAspect = false } = {}) {
     editorState.flipX = false;
   }
   const rot = getRotatedDimensions(editorState.img, editorState.rotation);
-  const ratio = getAspectRatioValue(editorState.aspect, rot.w, rot.h);
-  editorState.crop = computeAspectCropRect(cw, ch, ratio || rot.w / Math.max(1, rot.h));
+  const keepExistingFreeCrop = Boolean(keepAspect && editorState.aspect === 'free' && editorState.crop);
+  if (!keepExistingFreeCrop) {
+    const ratio = getAspectRatioValue(editorState.aspect, rot.w, rot.h);
+    editorState.crop = computeAspectCropRect(cw, ch, ratio || rot.w / Math.max(1, rot.h));
+  }
   editorState.baseScale = computeFitScale(rot.w, rot.h, editorState.crop.w, editorState.crop.h, 'cover');
   const targetScale = computeFitScale(rot.w, rot.h, editorState.crop.w, editorState.crop.h, fitMode);
   editorState.zoom = clampCoverZoom(targetScale / Math.max(0.0001, editorState.baseScale));
-  editorState.offsetX = 0;
-  editorState.offsetY = 0;
+  if (keepExistingFreeCrop) {
+    editorState.offsetX = editorState.crop.x + editorState.crop.w / 2 - cw / 2;
+    editorState.offsetY = editorState.crop.y + editorState.crop.h / 2 - ch / 2;
+  } else {
+    editorState.offsetX = 0;
+    editorState.offsetY = 0;
+  }
   syncEditorControlsUi();
   renderEditorCanvas();
 }
@@ -296,17 +317,23 @@ function getCanvasPoint(canvas, clientX, clientY) {
   };
 }
 
-function hitTestCornerHandle(pt, crop) {
+function hitTestCornerHandle(pt, crop, hitRadius = 20) {
   const handles = getHandlePoints(crop);
   for (const [name, hp] of Object.entries(handles)) {
-    if (Math.hypot(pt.x - hp.x, pt.y - hp.y) <= 20) {
+    if (Math.hypot(pt.x - hp.x, pt.y - hp.y) <= hitRadius) {
       return name;
     }
   }
   return null;
 }
 
-function resizeCropFromCorner(handle, pt, startCrop, canvasW, canvasH, aspectKey, rotDims) {
+function getCursorForDragMode(mode, isDragging = false) {
+  if (mode === 'nw' || mode === 'se') return 'nwse-resize';
+  if (mode === 'ne' || mode === 'sw') return 'nesw-resize';
+  return isDragging ? 'grabbing' : 'grab';
+}
+
+export function resizeCropFromCorner(handle, pt, startCrop, canvasW, canvasH, aspectKey, rotDims) {
   const minSize = 64;
   const anchorX = handle.includes('w') ? startCrop.x + startCrop.w : startCrop.x;
   const anchorY = handle.includes('n') ? startCrop.y + startCrop.h : startCrop.y;
@@ -462,18 +489,28 @@ function wireCoverEditorEvents() {
       prevPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       prevPinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
       dragMode = null;
+      canvas.style.cursor = 'grabbing';
     } else if (pointers.size === 1) {
-      const corner = hitTestCornerHandle(pt, editorState.crop);
+      const hitRadius = e.pointerType === 'touch' ? 26 : 20;
+      const corner = hitTestCornerHandle(pt, editorState.crop, hitRadius);
       dragMode = corner || 'pan';
       startCrop = { ...editorState.crop };
       lastPt = pt;
+      canvas.style.cursor = getCursorForDragMode(dragMode, true);
     }
     renderEditorCanvas();
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!editorState || !pointers.has(e.pointerId)) return;
+    if (!editorState) return;
     const pt = getCanvasPoint(canvas, e.clientX, e.clientY);
+    if (!pointers.has(e.pointerId)) {
+      if (pointers.size === 0) {
+        const hoverCorner = hitTestCornerHandle(pt, editorState.crop, e.pointerType === 'touch' ? 26 : 20);
+        canvas.style.cursor = getCursorForDragMode(hoverCorner, false);
+      }
+      return;
+    }
     pointers.set(e.pointerId, pt);
 
     if (pointers.size === 2) {
@@ -526,6 +563,7 @@ function wireCoverEditorEvents() {
       dragMode = null;
       startCrop = null;
       lastPt = null;
+      canvas.style.cursor = 'grab';
       renderEditorCanvas();
     }
   };
@@ -535,6 +573,8 @@ function wireCoverEditorEvents() {
   $('btn-apply-cover-edit').addEventListener('click', () => {
     if (!editorState) return;
     const { img, crop, baseScale, zoom, offsetX, offsetY, rotation, flipX } = editorState;
+    const cw = canvas.width || 440;
+    const ch = canvas.height || 440;
     const maxOut = 1600;
     const outScaleFactor = Math.min(4, maxOut / Math.max(crop.w, crop.h));
     const outW = Math.max(1, Math.round(crop.w * outScaleFactor));
@@ -548,9 +588,9 @@ function wireCoverEditorEvents() {
 
     renderBackgroundFill(outCtx, editorState, 0, 0, outW, outH);
     const totalScale = baseScale * zoom * outScaleFactor;
-    const relCx = outW / 2 + offsetX * outScaleFactor;
-    const relCy = outH / 2 + offsetY * outScaleFactor;
-    drawTransformedImage(outCtx, img, relCx, relCy, totalScale, rotation, flipX);
+    const imgCenter = computeCoverImageCenter(cw, ch, offsetX, offsetY);
+    const relCenter = computeCoverExportOffset(imgCenter, crop, outScaleFactor);
+    drawTransformedImage(outCtx, img, relCenter.x, relCenter.y, totalScale, rotation, flipX);
 
     const dataUrl = outCanvas.toDataURL('image/jpeg', 0.92);
     $('meta-cover-url').value = dataUrl;

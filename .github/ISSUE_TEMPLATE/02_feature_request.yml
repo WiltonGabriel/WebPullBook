@@ -1,5 +1,5 @@
 name: Feature Request
-description: Suggest a new feature, reader preset, or export improvement
+description: Suggest a new feature, export profile refinement, or export improvement
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -9,7 +9,7 @@ body:
       label: Feature Area
       options:
         - Workspace UI
-        - Export Formats & Reader Presets
+        - Output Formats & Export Profiles
         - Library & Cache
         - Network / Rate Limiter / DNR
         - Other

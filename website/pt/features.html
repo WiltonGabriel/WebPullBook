@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>Funcionalidades &amp; Perfis de Leitor — WebPullBook</title>
-  <meta name="description" content="Recursos do WebPullBook: captura da aba ativa, Modo SPA, Perfis Kindle e Kobo, prévia e edição de capítulos, deduplicação de imagens, Modo Seguro e Biblioteca.">
+  <title>Funcionalidades &amp; Perfis de Exportação — WebPullBook</title>
+  <meta name="description" content="Recursos do WebPullBook: captura da aba ativa, Modo SPA, Perfis de Exportação, Editor de Capa, Juntar Abas, Modo Seguro e Biblioteca.">
   <link rel="canonical" href="https://wiltongabriel.github.io/WebPullBook/pt/features.html">
   <link rel="alternate" hreflang="en" href="https://wiltongabriel.github.io/WebPullBook/features.html">
   <link rel="alternate" hreflang="pt-BR" href="https://wiltongabriel.github.io/WebPullBook/pt/features.html">
   <link rel="alternate" hreflang="x-default" href="https://wiltongabriel.github.io/WebPullBook/features.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WebPullBook">
-  <meta property="og:title" content="Funcionalidades &amp; Perfis de Leitor — WebPullBook">
-  <meta property="og:description" content="Extração de DOM, Modo SPA, Perfis Kindle e Kobo, pré-visualização e edição, Juntar Abas, deduplicação de imagens, Modo Seguro e Biblioteca.">
+  <meta property="og:title" content="Funcionalidades &amp; Perfis de Exportação — WebPullBook">
+  <meta property="og:description" content="Extração de DOM, Modo SPA, Perfis de Exportação multiformato, Editor de Capa, Juntar Abas (Unificar e Lote), deduplicação de imagens, Modo Seguro e Biblioteca.">
   <meta property="og:url" content="https://wiltongabriel.github.io/WebPullBook/pt/features.html">
   <meta property="og:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -22,7 +22,7 @@
   <meta property="og:locale" content="pt_BR">
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Funcionalidades &amp; Perfis de Leitor — WebPullBook">
+  <meta name="twitter:title" content="Funcionalidades &amp; Perfis de Exportação — WebPullBook">
   <meta name="twitter:description" content="Como o WebPullBook converte web novels, ficções seriadas e abas abertas em ebooks EPUB 2/3, HTML, Markdown e TXT.">
   <meta name="twitter:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta name="twitter:image:alt" content="Funcionalidades e prévia do workspace do WebPullBook">
@@ -180,12 +180,12 @@
         <div class="grid-3" style="margin-block-start: 1.5rem;">
           <article class="card">
             <h3>EPUB 2 &amp; EPUB 3 (<code>.epub</code>)</h3>
-            <p>Gera arquivos compatíveis com W3C EPUBCheck empacotando <code>mimetype</code> sem compressão primeiro. O EPUB 2 usa XHTML 1.1 estrito com <code>toc.ncx</code>; o EPUB 3 usa XHTML5, <code>nav.xhtml</code>, notas pop-up <code>epub:type="footnote"</code> e metadados de série.</p>
+            <p>Gera arquivos compatíveis com W3C EPUBCheck empacotando <code>mimetype</code> sem compressão primeiro. O EPUB 2 usa XHTML 1.1 estrito com <code>toc.ncx</code>; o EPUB 3 usa XHTML5, <code>nav.xhtml</code> técnico separado da página clicável <code>toc.xhtml</code> no spine de leitura, notas pop-up <code>epub:type="footnote"</code> e metadados de série.</p>
           </article>
 
           <article class="card">
             <h3>PDF &amp; HTML Único Offline (<code>.pdf</code> / <code>.html</code>)</h3>
-            <p>Gere PDFs diagramados como livro pelo diálogo nativo de impressão do navegador, ou agrupe capa, sumário e imagens em uma única página HTML offline com tema claro/escuro.</p>
+            <p>Gere PDFs diagramados como livro pelo diálogo nativo de impressão do navegador, ou agrupe capa, sumário e imagens em uma única página HTML offline com tema claro/escuro — ambos respeitando a otimização de imagens do perfil.</p>
           </article>
 
           <article class="card">
@@ -223,11 +223,11 @@
           </article>
 
           <article class="card">
-            <h3>Capas, Estrutura do Livro &amp; Juntar Abas</h3>
+            <h3>Editor de Capa, Estrutura &amp; Juntar Abas</h3>
             <ul>
-              <li><strong>Controle de Capa:</strong> Baixa a capa em alta resolução (removendo proxies de corte <code>i0.wp.com</code>), aceita envio de imagem local, recarrega a capa original ou gera uma capa padrão limpa.</li>
-              <li><strong>Páginas do Livro:</strong> Inclui sumário clicável no início do livro, <strong>Página de Informações</strong> personalizável campo a campo e página opcional de <strong>Encerramento / Colofão</strong>.</li>
-              <li><strong>Juntar Abas Abertas:</strong> Reúne abas HTTP/HTTPS abertas no navegador em uma única coletânea ou arquivos separados, com ordenação e prévia.</li>
+              <li><strong>Editor de Capa &amp; Arte:</strong> Baixa em alta resolução, aceita envio local, recarrega a original, gera capa padrão ou edita no <strong>Editor de Capa</strong> responsivo (alças de recorte, zoom de <code>30%</code> a <code>300%</code> com pinça/scroll, preenchimento no zoom-out, rotação e espelhamento).</li>
+              <li><strong>Páginas &amp; Abertura:</strong> Defina <strong>Onde o livro abre</strong> (capítulo, capa, informações ou índice clicável), escolha <code>Sempre</code> / <code>Automático</code> / <code>Nunca</code> para Informações e Índice com detecção automática de front-matter e veja a prévia ao vivo da <strong>Página Final</strong>.</li>
+              <li><strong>Juntar Abas (Unificar &amp; Lote):</strong> Reúna abas em uma coletânea ou livros separados com título/capa próprios (<strong>Unificar</strong>), ou carregue cada aba como obra independente com parser próprio detectado pelo DOM (<strong>Lote</strong>).</li>
             </ul>
           </article>
         </div>
@@ -238,18 +238,18 @@
       <div class="container">
         <div class="section-header">
           <h2>3. Por Dentro de Configurações, Exportação &amp; Aba Logs</h2>
-          <p>A aba <strong>Configurações</strong> organiza todas as preferências em blocos independentes — cada um com botão próprio de <strong>Restaurar Padrão</strong> — ao lado das abas <strong>Logs</strong> e <strong>Sobre</strong>. Idioma e tema ficam logo abaixo de <strong>Geral &amp; Perfil de Leitor</strong>, mantendo o cabeçalho limpo no desktop e no Android.</p>
+          <p>A aba <strong>Configurações</strong> organiza todas as preferências em blocos independentes — cada um com botão de <strong>Restaurar Padrão</strong> com confirmação — ao lado das abas <strong>Logs</strong> e <strong>Sobre</strong>. Idioma e tema ficam logo abaixo de <strong>Geral &amp; Perfil de Exportação</strong>, mantendo o cabeçalho limpo no desktop e no Android.</p>
         </div>
 
         <div class="grid-3">
           <article class="card">
             <h3>Arquivos &amp; Destino</h3>
-            <p>Organize livros em subpastas dentro de <code>Downloads</code> usando tokens (<code>%Root%</code>, <code>%Title%</code>, <code>%Filename%</code>, <code>%Author%</code>, <code>%Volume%</code>, <code>%Format%</code>, <code>%Language%</code>) ou escolha outra pasta no PC (como <em>Documentos</em>) nos navegadores compatíveis (Chrome, Edge e Brave no computador — no Firefox Desktop salva em subpastas de <code>Downloads</code> e no Firefox Android direto em <code>Downloads</code>). Também ajusta <em>Salvar como</em> e limpeza de caracteres inválidos.</p>
+            <p>Organize livros em subpastas dentro de <code>Downloads</code> usando tokens (<code>%Root%</code>, <code>%Title%</code>, <code>%Filename%</code>, <code>%Author%</code>, <code>%Volume%</code>, <code>%Format%</code>, <code>%Language%</code>) ou escolha outra pasta no PC (como <em>Documentos</em>) nos navegadores compatíveis (Chrome, Edge e Brave no computador — no Firefox Desktop salva em subpastas de <code>Downloads</code> e no Firefox Android direto em <code>Downloads</code>). Exibe dica discreta quando o navegador força <em>Salvar como</em>.</p>
           </article>
 
           <article class="card">
             <h3>Exportação &amp; Formatos (EPUB, PDF, Markdown)</h3>
-            <p>Configure EPUB 3/2, notas pop-up, páginas de Informações/Índice/Encerramento e limite de capítulos por EPUB; personalize o <strong>PDF</strong> com tamanho da página (<code>Automático</code>, <code>A4</code>, <code>Carta</code>, <code>A5</code>), margens (<code>Padrão</code>, <code>Compacta</code>, <code>Ampla</code>) e quebra por capítulo; ou ative <strong>YAML frontmatter</strong> opcional no Markdown para Obsidian e Logseq.</p>
+            <p>Configure EPUB 3/2, notas pop-up, <strong>Onde o livro abre</strong>, modos de Informações/Índice, textos padrão editáveis da Página Final com prévia ao vivo e limite de capítulos; personalize o <strong>PDF</strong> (<code>Automático</code>, <code>A4</code>, <code>Carta</code>, <code>A5</code>, margens e quebra por capítulo) ou ative <strong>YAML frontmatter</strong> no Markdown.</p>
           </article>
 
           <article class="card">
@@ -275,8 +275,8 @@
 
         <div class="screenshot-grid" style="margin-block-start: 2rem;">
           <figure class="screenshot-card">
-            <img src="../assets/screenshots/workspace-settings.png" alt="Aba Configurações do WebPullBook exibindo Perfis de Leitor, modelos de caminho de saída e botões do seletor visual CSS" width="1280" height="800" loading="lazy">
-            <figcaption><strong>Configurações:</strong> gerencie idioma e tema, Perfis de Leitor, modelos de pastas, opções de EPUB/PDF/Markdown e seletores visuais isolados por domínio.</figcaption>
+            <img src="../assets/screenshots/workspace-settings.png" alt="Aba Configurações do WebPullBook exibindo Perfis de Exportação, modelos de caminho de saída e botões do seletor visual CSS" width="1280" height="800" loading="lazy">
+            <figcaption><strong>Configurações:</strong> gerencie idioma e tema, Perfis de Exportação, modelos de pastas, opções de EPUB/PDF/Markdown e seletores visuais isolados por domínio.</figcaption>
           </figure>
 
           <figure class="screenshot-card">
@@ -345,7 +345,7 @@
 
           <article class="card">
             <h3>Sanitização Estrita, DNR &amp; ZIP32</h3>
-            <p>Todo HTML passa por whitelist XHTML estrita (<code>HtmlSanitizer</code>) e serialização XML 1.0 (removendo vetores XSS, classes ocultas e caracteres inválidos), utiliza slots DNR temporários de <code>Referer</code> (<code>120..129</code>) apenas quando há bloqueio hotlink e monta o arquivo final via <code>CompressionStream</code> nativo.</p>
+            <p>Todo HTML passa por whitelist XHTML estrita (<code>HtmlSanitizer</code>) e serialização XML 1.0 — convertendo prosa separada por <code>&lt;br /&gt;</code> em parágrafos <code>&lt;p&gt;...&lt;/p&gt;</code> individuais (preservando poemas curtos) e removendo vetores XSS, classes ocultas e caracteres inválidos — utiliza slots DNR de <code>Referer</code> (<code>120..129</code>) apenas quando há bloqueio hotlink e monta o arquivo via <code>CompressionStream</code> nativo.</p>
           </article>
         </div>
 

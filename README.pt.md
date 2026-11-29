@@ -5,12 +5,12 @@
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4338ca?style=flat-square)](manifest.json)
 [![Chrome & Firefox](https://img.shields.io/badge/Navegadores-Chrome%20%7C%20Edge%20%7C%20Firefox%20128%2B-2563eb?style=flat-square)](#-primeiros-passos)
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-Dispon%C3%ADvel-FF7139?style=flat-square)](https://addons.mozilla.org/firefox/addon/webpullbook/)
-[![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.8.0--beta-0ea5e9?style=flat-square)](https://github.com/WiltonGabriel/WebPullBook/releases)
+[![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.10.0--beta-0ea5e9?style=flat-square)](https://github.com/WiltonGabriel/WebPullBook/releases)
 [![Dependências](https://img.shields.io/badge/Depend%C3%AAncias-Zero-16a34a?style=flat-square)](src/core/zip.js)
 [![Licença: AGPLv3](https://img.shields.io/badge/Licen%C3%A7a-AGPLv3-f59e0b?style=flat-square)](LICENSE)
 [![CI Validation](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml/badge.svg)](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml)
 
-**WebPullBook** é uma extensão de navegador open source (Chrome, Edge, Brave e Firefox 128+) sem dependências de runtime para **converter páginas web em EPUB** (**Web-to-EPUB**): extrai webnovels, light novels, ficções seriadas, fanfics, blogs, documentações e abas abertas para arquivos **EPUB 2 / EPUB 3** (além de **PDF**, **HTML**, **Markdown** e **TXT**) organizados por volume para leitura offline no **Kindle**, **Kobo**, **Calibre** e celulares.
+**WebPullBook** é uma extensão de navegador open source (Chrome, Edge, Brave e Firefox 128+) sem dependências de runtime para **converter páginas web em EPUB** (**Web-to-EPUB**): extrai webnovels, light novels, ficções seriadas, fanfics, blogs, documentações e abas abertas para arquivos **EPUB 2 / EPUB 3** (além de **PDF**, **HTML**, **Markdown** e **TXT**) organizados por volume para leitura offline em e-readers (**Kindle**, **Kobo**, **PocketBook**, **Calibre**), celulares e computadores.
 
 Firefox Add-ons (AMO): https://addons.mozilla.org/firefox/addon/webpullbook/  
 Site oficial: https://wiltongabriel.github.io/WebPullBook/pt/  
@@ -26,34 +26,38 @@ Ler obras longas, artigos ou séries com muitos capítulos em abas do navegador 
 
 ### Casos de Uso Comuns
 
-- **Webnovels, Light Novels & Fanfics:** Salve capítulos seriados agrupados por volume em EPUB 3 ou EPUB 2 compatível com Kindle (*Send to Kindle*), Kobo e Calibre.
-- **Artigos, Blogs & Documentações:** Abra várias abas no navegador e use **Juntar Abas** para pré-visualizar, reordenar e gerar uma única coletânea ou livros independentes.
+- **Webnovels, Light Novels & Fanfics:** Salve capítulos seriados agrupados por volume em EPUB 3 ou EPUB 2 compatível com *Send to Kindle*, Kobo, PocketBook e Calibre.
+- **Artigos, Blogs & Documentações:** Abra várias abas no navegador e use **Juntar Abas** no modo **Unificar** (coletânea única ou livros independentes com título/autor/capa próprios) ou no modo **Lote** (carrega cada aba como obra completa na fila com parser próprio).
 - **Sites Dinâmicos / Sem Índice Único:** Utilize o rastreamento automático de **"Próximo Capítulo"** ou o **Modo SPA / JavaScript** quando páginas exigirem renderização no navegador ou não possuírem página de índice.
 
 ### Principais Funcionalidades
 
-- **Extração Automática & Modo SPA:** Captura o DOM direto da aba ativa, detecta capítulos e volumes em adaptadores estruturais ou páginas HTML genéricas, suporta **Modo SPA / JavaScript** com pausa automática em desafios anti-bot e oferece seletor visual **`Apontar`** com regras salvas por domínio.
-- **Perfis de Leitor & Estrutura do Livro:** Predefinições para **Kindle (Moderno / Antigo)**, **Kobo**, **Padrão Moderno**, **Somente Texto** e **Padrão Antigo** ([guia](docs/pt/READER_PRESETS.pt.md)), com **Sumário** no início do livro, **Página de Informações**, **Página Final do Livro (Colofão)** configurável e **Notas Pop-up EPUB 3**.
-- **Pré-visualização, Edição, Mesclagem & Pipeline de Imagens:** Pré-visualize e edite capítulos antes de exportar, mescle capítulos selecionados, envie uma capa ou utilize a capa padrão gerada automaticamente (com o emblema do WebPullBook e o título da obra quando nenhuma capa é detectada na página) e empacote imagens com detecção por *magic bytes*, deduplicação por hash de conteúdo e fallback automático.
-- **Seleção por Volumes/Intervalos & Juntar Abas:** Marque ou desmarque todos os volumes de uma vez, use **`Ctrl+Clique`** e **`Shift+Clique`** para selecionar volumes e capítulos em intervalo, ou combine abas abertas (**Juntar Abas**) em um único livro ou livros separados.
-- **Modo Seguro Adaptativo, Latência Manual & Cache Local:** Ative o **Modo Seguro** durante a exportação (adapta o ritmo à latência do servidor e respeita `Retry-After`), ajuste a **latência manual entre capítulos (0–30.000 ms)** em **Configurações** de forma independente do Modo Seguro e retome downloads pelo cache em **IndexedDB (7 dias)**.
+- **Extração Automática & Modo SPA:** Captura o DOM direto da aba ativa, detecta capítulos e volumes em adaptadores estruturais ou páginas HTML genéricas, normaliza prosa separada por `<br />` para parágrafos `<p>...</p>` individuais (preservando poemas curtos), suporta **Modo SPA / JavaScript** com pausa automática em desafios anti-bot e oferece seletor visual **`Apontar`** com regras salvas por domínio.
+- **Perfis de Exportação Multiformato & Navegação do Livro:** Quatro perfis orientados à função e independentes do formato (**Padrão**, **Compacto**, **Somente Texto** e **Compatibilidade**, além de **Personalizado**) válidos para EPUB, PDF, HTML, Markdown e TXT sem trocar o formato escolhido ([guia](docs/pt/READER_PRESETS.pt.md)). Inclui **Sumário clicável** separado (`OEBPS/text/toc.xhtml` + `nav.xhtml`), escolha de **Onde o livro abre** (`chapter`, `cover`, `info`, `toc`), detecção automática de páginas iniciais de Índice/Informações do próprio site, **Página de Informações**, **Página Final do Livro** com textos padrão pré-preenchidos + prévia ao vivo e **Notas Pop-up EPUB 3**.
+- **Pré-visualização, Editor de Capa Responsivo & Pipeline de Imagens:** Pré-visualize e edite capítulos antes de exportar, mescle capítulos selecionados, envie uma capa, use **Recarregar Capa** ou ajuste tudo no **Editor de Capa** (alças de recorte livre/proporcional, zoom de `30%` a `300%` por pinça/scroll/slider, preenchimento de fundo no zoom-out, rotação e espelhamento no PC ou celular). Capas padrão são geradas quando necessário e imagens passam por detecção via *magic bytes*, deduplicação por hash e fallbacks automáticos.
+- **Seleção por Volumes/Intervalos & Juntar Abas (`Unificar` / `Lote`):** Marque ou desmarque volumes de uma vez, use **`Ctrl+Clique`** e **`Shift+Clique`** na tabela, combine abas no modo **Unificar** (livro único ou separados com capa/metadados individuais) ou carregue várias obras na fila do modo **Lote** com detecção real de parser por aba (`resolveParserForChapterUrl` + detecção via DOM).
+- **Modo Seguro Adaptativo, Confirmações & Cache Local:** Ative o **Modo Seguro** durante a exportação (adapta o ritmo ao servidor e respeita `Retry-After`), ajuste a **latência manual entre capítulos (0–30.000 ms)** de forma independente, retome downloads pelo cache em **IndexedDB (7 dias)** e conte com modais de confirmação antes de limpar cache, logs ou biblioteca.
 - **Biblioteca & Atualizações em Lote:** Acompanhe obras salvas (unificadas ou separadas por site) e baixe capítulos novos das séries acompanhadas com **Baixar Novidades**.
-- **Pastas Personalizadas, Logs & 4 Temas:** Escolha a pasta de destino e estrutura de subpastas (`%Root%/%Author%/%Title%`), consulte logs de execução com filtros e alterne entre os temas **Claro**, **Escuro**, **Sépia** e **Meia-noite** no Chrome e Firefox 128+.
+- **Pastas Personalizadas, Diagnóstico & 4 Temas:** Escolha pasta de destino e subpastas (`%Root%/%Author%/%Title%`), receba dica discreta quando o navegador forçar o diálogo "Salvar como", filtre logs de execução e alterne entre os temas **Claro**, **Escuro**, **Sépia** e **Meia-noite** no Chrome, Firefox 128+ e Firefox para Android 142+.
 
 ### Demonstração Visual
 
 ![Tela Principal do WebPullBook](website/assets/screenshots/workspace-main.png)
 
 <details>
-<summary>Mais Telas da Extensão (Prévia &amp; Edição, Biblioteca &amp; Cache, Configurações, Exportação EPUB)</summary>
+<summary>Mais Telas da Extensão (Editor de Capa, Prévia &amp; Edição, Biblioteca &amp; Cache, Configurações, Exportação EPUB)</summary>
 
-| Pré-visualização e Edição de Capítulo | Biblioteca e Cache Local (IndexedDB) |
+| Editor de Capa Responsivo | Pré-visualização e Edição de Capítulo |
 | :---: | :---: |
-| ![Pré-visualização e Edição](website/assets/screenshots/workspace-preview-edit.png) | ![Biblioteca e Cache Local](website/assets/screenshots/workspace-library.png) |
+| ![Editor de Capa Responsivo](website/assets/screenshots/workspace-cover-editor.png) | ![Pré-visualização e Edição](website/assets/screenshots/workspace-preview-edit.png) |
 
-| Configurações e Perfis de Leitor | Exportação EPUB Concluída |
+| Biblioteca e Cache Local (IndexedDB) | Configurações e Perfis de Exportação |
 | :---: | :---: |
-| ![Configurações](website/assets/screenshots/workspace-settings.png) | ![Exportação EPUB Concluída](website/assets/screenshots/workspace-epub-export.png) |
+| ![Biblioteca e Cache Local](website/assets/screenshots/workspace-library.png) | ![Configurações](website/assets/screenshots/workspace-settings.png) |
+
+| Exportação EPUB Concluída | |
+| :---: | :---: |
+| ![Exportação EPUB Concluída](website/assets/screenshots/workspace-epub-export.png) | |
 
 </details>
 
@@ -67,11 +71,11 @@ A tabela de compatibilidade em quatro níveis (**Verificados e Testados**, **Adi
 
 ## Primeiros Passos
 
-> **Status de Lançamento (`v1.8.0-beta`):** O WebPullBook já está publicado oficialmente no [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) para Firefox 128+ (com suporte ao Firefox para Android 142+ no `manifest.json`). A submissão para a Chrome Web Store está pronta; enquanto isso, quem usa Chrome, Edge ou Brave pode instalar o pacote oficial para Chrome disponível em [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
+> **Status de Lançamento (`v1.10.0-beta`):** O WebPullBook já está publicado no [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) para Firefox 128+ (com suporte ao Firefox para Android 142+ no `manifest.json`). A submissão para a Chrome Web Store está preparada; quem usa Chrome, Edge ou Brave pode instalar o pacote oficial para Chrome disponível em [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
 
 ### Instalação (Mozilla Firefox)
 
-Compatível com **Firefox 128+** (Manifest V3):
+Compatível com **Firefox 128+** (Desktop) e **Firefox para Android 142+** (Manifest V3):
 
 1. Acesse a página oficial do [WebPullBook no Firefox Add-ons](https://addons.mozilla.org/firefox/addon/webpullbook/).
 2. Clique em **Adicionar ao Firefox** e confirme as permissões. As atualizações passam a chegar automaticamente pela loja.
@@ -91,8 +95,8 @@ Não é necessário compilar código nem instalar pacotes.
 
 1. Abra no navegador a página de índice de capítulos (ou qualquer capítulo) da obra desejada.
 2. Clique no ícone do **WebPullBook** na barra do navegador para abrir a aba de trabalho — metadados, volumes e capítulos são lidos a partir da aba ativa.
-3. Escolha **1 Arquivo por Volume** ou **Arquivo Único**, selecione o **Perfil de Leitor** e o formato de saída (**EPUB**, **PDF**, **HTML**, **MD** ou **TXT**) e ajuste a seleção de capítulos se necessário.
-4. Clique em **Empacotar EPUB**. Por padrão, os arquivos são salvos em `Downloads/WebPullBook/<Título>/` — ou em qualquer pasta do PC e estrutura de subpastas configurada em **Configurações → Arquivos & Destino** (com opções de EPUB, tamanho/margens/quebra de PDF e YAML no Markdown em **Configurações → Exportação & Formatos**).
+3. Escolha **1 Arquivo por Volume** ou **Arquivo Único**, selecione o **Perfil de Exportação** (**Padrão**, **Compacto**, **Somente Texto** ou **Compatibilidade**) e o formato de saída (**EPUB**, **PDF**, **HTML**, **MD** ou **TXT**), e ajuste a seleção de capítulos ou recorte da capa se necessário.
+4. Clique em **Empacotar EPUB** (ou pressione `Ctrl+Enter`). Por padrão, os arquivos são salvos em `Downloads/WebPullBook/<Título>/` — ou em qualquer pasta do PC e estrutura de subpastas configurada em **Configurações → Arquivos & Destino** (com opções de EPUB/Navegação, tamanho/margens/quebra de PDF e YAML no Markdown em **Configurações → Exportação & Formatos**).
 5. Para acompanhar capítulos futuros, clique em **Salvar na Biblioteca**.
 
 ### Configurando Layouts Desconhecidos sem Programar
@@ -132,14 +136,14 @@ WebPullBook/
 ├── src/
 │   ├── background/     # Service worker / script de fundo MV3 + regra DNR Origin no Firefox
 │   ├── core/           # BaseParser, net-fetcher, sanitização XHTML, imagens, EPUB, IndexedDB e ZIP
-│   ├── exporters/      # Exportadores polimórficos (EPUB 2/3, HTML único, Markdown, TXT)
+│   ├── exporters/      # Exportadores polimórficos (EPUB 2/3, PDF, HTML único, Markdown, TXT)
 │   ├── parsers/        # ParserRegistry, GenericHtmlParser e adaptadores (ver docs/COMPATIBILITY.md)
-│   └── workspace/      # UI da extensão, 4 temas adaptativos, controladores modulares e locales PT/EN
-├── tests/              # Suítes nativas node:test, fixtures anonimizadas e E2E Chromium Playwright
+│   └── workspace/      # UI da extensão, 4 temas adaptativos, Editor de Capa, fila Lote e locales PT/EN
+├── tests/              # Suítes nativas node:test, fixtures anonimizadas e E2E Playwright Chromium/Firefox
 └── website/            # Site estático bilíngue no GitHub Pages (sincronizado de docs/; fora do ZIP)
 ```
 
-Para detalhes do pipeline em 5 etapas, mapa de módulos e guia passo a passo de parsers, consulte [CONTRIBUTING.pt.md](docs/pt/CONTRIBUTING.pt.md) e [AGENTS.md](AGENTS.md).
+Para detalhes do pipeline em 5 etapas, mapa de módulos e guia passo a passo de parsers e perfis, consulte [CONTRIBUTING.pt.md](docs/pt/CONTRIBUTING.pt.md) e [AGENTS.md](AGENTS.md).
 
 ---
 
@@ -155,7 +159,7 @@ Para detalhes do pipeline em 5 etapas, mapa de módulos e guia passo a passo de 
 
 ## Perguntas Frequentes (FAQ)
 
-- **Funciona no Kindle e no Kobo?** Sim. Escolha **Kindle (Antigo)** (EPUB 2 clássico compatível com envio pelo *Send to Kindle* da Amazon), **Kindle (Moderno)** (EPUB 3 a 1200px para conversão via Calibre/USB) ou **Kobo e Leitores Digitais** (EPUB 3 a 1080px mantendo as cores originais). Veja detalhes em [docs/pt/READER_PRESETS.pt.md](docs/pt/READER_PRESETS.pt.md).
+- **Funciona no Kindle, Kobo e leitores de celular?** Sim. Escolha um dos quatro **Perfis de Exportação**: **Compatibilidade** (EPUB 2 com JPEG 1200px para *Send to Kindle* e hardware EPUB 2 antigo), **Compacto** (EPUB 3 com JPEG 1200px otimizado para Kobo, Kindle via Calibre USB, PocketBook e arquivos HTML/PDF mais leves), **Padrão** (EPUB 3 mantendo resolução original para celulares, tablets e desktop) ou **Somente Texto** (omite imagens internas). Veja detalhes em [docs/pt/READER_PRESETS.pt.md](docs/pt/READER_PRESETS.pt.md).
 - **Como o WebPullBook lida com meus dados e requisições de rede?** O WebPullBook não possui servidores intermediários, telemetria ou análise de uso. Toda a análise de HTML, sanitização XHTML, conversão de imagens e empacotamento ZIP/EPUB acontece localmente dentro do seu navegador, e suas preferências/biblioteca/cache ficam salvos localmente no dispositivo (`chrome.storage.local` e `IndexedDB`). Seu navegador realiza apenas requisições HTTP/HTTPS diretas aos sites e CDNs das obras que você escolheu baixar (utilizando os cookies da sua sessão aberta quando necessário, com fallback anônimo em erros de CDN). Consulte a [Política de Privacidade](https://wiltongabriel.github.io/WebPullBook/pt/privacy.html).
 - **Um site específico não carregou os capítulos. O que fazer?** O WebPullBook tenta renderização SPA e detecção heurística automaticamente; para ajustes em layouts personalizados, use **Apontar** em **Configurações**, clique em **Auto-detectar seletores** e salve uma **Regra por Domínio** — ou abra uma issue utilizando o modelo de suporte a sites.
 

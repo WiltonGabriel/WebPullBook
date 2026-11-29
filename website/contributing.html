@@ -142,11 +142,11 @@
               </tr>
               <tr>
                 <td><code>src/exporters/</code></td>
-                <td>Polymorphic <code>BaseExporter</code> implementations (<code>epub</code>, <code>html</code>, <code>md</code>, <code>txt</code>) exporting clean files through <code>exporterRegistry</code>.</td>
+                <td>Polymorphic <code>BaseExporter</code> implementations (<code>epub</code>, <code>pdf</code>, <code>html</code>, <code>md</code>, <code>txt</code>) exporting clean files through <code>exporterRegistry</code>.</td>
               </tr>
               <tr>
                 <td><code>src/workspace/</code></td>
-                <td>Modular UI controllers, <code>READER_PRESETS</code>, 4 CSS themes, PT/EN locale bundles (<code>locales/en.js</code>, <code>locales/pt.js</code>), and <code>icons.js</code> (strict <code>createElementNS</code> SVGs).</td>
+                <td>Modular UI controllers, <code>READER_PRESETS</code>, <code>cover-editor.js</code>, <code>batch-queue-ui.js</code>, 4 CSS themes, PT/EN locale bundles (<code>locales/en.js</code>, <code>locales/pt.js</code>), and <code>icons.js</code> (strict <code>createElementNS</code> SVGs).</td>
               </tr>
               <tr>
                 <td><code>docs/</code> &amp; <code>scripts/</code></td>
@@ -230,7 +230,7 @@
 
           <article class="card">
             <h3><a class="card-link" href="#guide-features">5. Suggest Features &amp; Test E-Readers</a></h3>
-            <p>Propose UI workflows or Reader Profiles and validate EPUB 2/3 formatting across Kindle, Kobo, PocketBook, and mobile apps.</p>
+            <p>Propose UI workflows or export improvements and validate EPUB 2/3 formatting across Kindle, Kobo, PocketBook, translators, and mobile apps.</p>
             <span class="card-jump-hint">Open feature &amp; testing guide &darr;</span>
           </article>
 
@@ -355,8 +355,8 @@ export class MyLayoutParser extends BaseParser {
           </div>
           <p>Real-device feedback is invaluable because firmware converters behave differently across e-reader generations:</p>
           <ul>
-            <li><strong>E-Reader &amp; App QA:</strong> Test generated <code>.epub</code> files with Kindle (both <em>Send to Kindle</em> EPUB 2 and Calibre USB <code>KFX</code>/<code>AZW3</code>), Kobo/KePub, PocketBook, Tolino, Apple Books, and Thorium Reader. Verify cover display, nested volume TOC, pop-up footnotes, and font styling.</li>
-            <li><strong>Propose Enhancements:</strong> Share concrete use cases and expected behavior via our feature template—keeping WebPullBook's quiet, minimal interface and zero runtime dependency philosophy in mind.</li>
+            <li><strong>E-Reader &amp; App QA:</strong> Test generated <code>.epub</code> files with Kindle (both <em>Send to Kindle</em> under <strong>Compatibility</strong> EPUB 2 and Calibre USB <code>KFX</code>/<code>AZW3</code> under <strong>Compact</strong>/<strong>Standard</strong>), Kobo/KePub, PocketBook, Tolino, Apple Books, and Thorium Reader. Verify cover display, clickable TOC, pop-up footnotes, and clean <code>&lt;p&gt;</code> paragraph segmentation (e.g. in Calibre Ebook Translator).</li>
+            <li><strong>Function-First Export Profiles Policy:</strong> WebPullBook intentionally uses four fixed, format-independent profiles (<code>standard</code>, <code>compact</code>, <code>textonly</code>, <code>compat</code>) rather than brand- or device-named presets. Do not add hardware-specific preset duplicates; instead, propose shared exporter, CSS, or sanitizer improvements—or update <code>READER_PRESETS</code>, <code>docs/READER_PRESETS*.md</code>, and <code>locales/*.js</code> together when a distinct cross-format preset is genuinely needed.</li>
           </ul>
           <div class="cta-row" style="margin-block-start: 0.75rem;">
             <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/issues/new?template=02_feature_request.yml">Open Feature Request Issue</a>
@@ -370,7 +370,7 @@ export class MyLayoutParser extends BaseParser {
           </div>
           <ul>
             <li><strong>Extension Localization:</strong> Maintain strict key parity between <code>src/workspace/locales/en.js</code> and <code>src/workspace/locales/pt.js</code> (plus <code>_locales/en/</code> and <code>_locales/pt_BR/</code>), zero emojis in locale strings, and verify with <code>node scripts/check.mjs</code>.</li>
-            <li><strong>Docs &amp; Website Sync:</strong> Update English docs alongside optional mirrors in <code>docs/pt/</code> and keep both <code>website/*.html</code> and <code>website/pt/*.html</code> aligned. Never hand-edit synced tables or footer versions—run <code>node scripts/sync-website.mjs</code> twice and verify with <code>node scripts/verify-website.mjs</code>.</li>
+            <li><strong>Docs &amp; Website Sync:</strong> Update English docs alongside optional mirrors in <code>docs/pt/</code> (including <code>docs/COMPATIBILITY.md</code> and <code>docs/READER_PRESETS*.md</code>) and keep both <code>website/*.html</code> and <code>website/pt/*.html</code> aligned. Never hand-edit synced tables or footer versions—run <code>node scripts/sync-website.mjs</code> twice and verify with <code>node scripts/verify-website.mjs</code>.</li>
           </ul>
           <div class="cta-row" style="margin-block-start: 0.75rem;">
             <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook/issues/new?template=06_website.yml">Report Website Issue</a>

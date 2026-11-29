@@ -1,5 +1,6 @@
 import { sanitizeFilename } from '../core/parser-engine.js';
 import { DEFAULT_CACHE_TTL_DAYS } from '../core/cache-store.js';
+import { getBookLocaleLabels } from '../core/epub-templates.js';
 import { getParserById, parserRegistry } from '../parsers/index.js';
 import { exporterRegistry } from '../exporters/index.js';
 import { setButtonLabel } from './icons.js';
@@ -405,6 +406,111 @@ export function updateCoverPreview() {
   }
 }
 
+export function getDefaultEndPageTitle() {
+  return t('defaultEndPageTitle');
+}
+
+export function getDefaultEndPageMessage() {
+  return t('defaultEndPageMessage');
+}
+
+export function updateEndPagePreview() {
+  const box = $('end-page-preview');
+  if (!box) return;
+
+  const enabled = $('opt-add-end-page') ? $('opt-add-end-page').checked : state.options.addEndPage !== false;
+  if (!enabled) {
+    const disabledP = document.createElement('p');
+    disabledP.className = 'muted sm';
+    disabledP.textContent = t('endPageDisabledPreview');
+    box.replaceChildren(disabledP);
+    return;
+  }
+
+  const uiLang = state.options.uiLang || 'pt';
+  const bookLang = ($('meta-language')?.value || state.metadata.language || uiLang).trim();
+  const labels = getBookLocaleLabels(bookLang, uiLang);
+
+  const rawTitle = ($('opt-end-title')?.value ?? state.options.endPageTitle ?? '').trim();
+  const headingText = rawTitle || getDefaultEndPageTitle();
+
+  const rawMessage = ($('opt-end-message')?.value ?? state.options.endPageMessage ?? '').trim();
+  const msgLines = (rawMessage || getDefaultEndPageMessage())
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const showSummary = $('opt-end-show-summary')
+    ? $('opt-end-show-summary').checked
+    : state.options.endShowSummary !== false;
+  const showSource = $('opt-end-show-source')
+    ? $('opt-end-show-source').checked
+    : state.options.endShowSource !== false;
+  const showGenerator = $('opt-end-show-generator')
+    ? $('opt-end-show-generator').checked
+    : state.options.endShowGenerator !== false;
+
+  const nodes = [];
+  const hr = document.createElement('hr');
+  hr.className = 'end-page-preview-divider';
+  nodes.push(hr);
+
+  const headingEl = document.createElement('p');
+  headingEl.className = 'end-page-preview-heading';
+  headingEl.textContent = headingText;
+  nodes.push(headingEl);
+
+  const msgWrap = document.createElement('div');
+  msgWrap.className = 'end-page-preview-msg';
+  for (const line of msgLines) {
+    const p = document.createElement('p');
+    p.textContent = line;
+    msgWrap.appendChild(p);
+  }
+  nodes.push(msgWrap);
+
+  const metaParts = [];
+  if (showSummary) {
+    const titleText = ($('meta-title')?.value || state.metadata.title || '').trim() || t('endPreviewSampleTitle');
+    const authorText = ($('meta-author')?.value || state.metadata.author || '').trim() || t('endPreviewSampleAuthor');
+    const chapterCount = state.chapters?.filter((c) => c.included !== false).length || state.chapters?.length || 12;
+    const summaryTitle = document.createElement('p');
+    const strong = document.createElement('strong');
+    strong.textContent = titleText;
+    summaryTitle.appendChild(strong);
+    metaParts.push(summaryTitle);
+
+    const summaryAuthor = document.createElement('p');
+    summaryAuthor.textContent = `${labels.author}: ${authorText} • ${chapterCount} ${labels.chapterWord(chapterCount)}`;
+    metaParts.push(summaryAuthor);
+  }
+
+  if (showSource) {
+    const sourceUrl = ($('starting-url')?.value || state.metadata.startingUrl || '').trim();
+    const displayUrl = /^https?:\/\//i.test(sourceUrl) ? sourceUrl : t('endPreviewSampleSource');
+    const sourceP = document.createElement('p');
+    sourceP.textContent = `${labels.source}: ${displayUrl}`;
+    metaParts.push(sourceP);
+  }
+
+  if (metaParts.length > 0) {
+    const metaBox = document.createElement('div');
+    metaBox.className = 'end-page-preview-meta';
+    metaBox.append(...metaParts);
+    nodes.push(metaBox);
+  }
+
+  if (showGenerator) {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const colophon = document.createElement('p');
+    colophon.className = 'end-page-preview-colophon';
+    colophon.textContent = `${labels.generatedWith} • ${dateStr}`;
+    nodes.push(colophon);
+  }
+
+  box.replaceChildren(...nodes);
+}
+
 export function syncOptionsToUi() {
   const o = state.options;
   $('opt-ui-lang').value = o.uiLang || 'pt';
@@ -426,8 +532,8 @@ export function syncOptionsToUi() {
   $('opt-book-start-page').value = o.bookStartPage || 'chapter';
   $('opt-toc-title').value = o.tocTitle || '';
   $('opt-add-end-page').checked = o.addEndPage !== false;
-  $('opt-end-title').value = o.endPageTitle || '';
-  $('opt-end-message').value = o.endPageMessage || '';
+  $('opt-end-title').value = o.endPageTitle || getDefaultEndPageTitle();
+  $('opt-end-message').value = o.endPageMessage || getDefaultEndPageMessage();
   $('opt-end-show-summary').checked = o.endShowSummary !== false;
   $('opt-end-show-source').checked = o.endShowSource !== false;
   $('opt-end-show-generator').checked = o.endShowGenerator !== false;
@@ -485,6 +591,7 @@ export function syncOptionsToUi() {
   updatePackButtonLabel();
   updateSaveLocationUi();
   updatePathPreview();
+  updateEndPagePreview();
   updateCoverPreview();
 }
 
@@ -498,6 +605,8 @@ export function readOptionsFromUi({ markCustom = false } = {}) {
   const infoPageMode = $('opt-info-page-mode').value || 'always';
   const tocPageMode = $('opt-toc-page-mode').value || 'always';
   const bookStartPage = $('opt-book-start-page').value || 'chapter';
+  const rawEndTitle = $('opt-end-title').value.trim();
+  const rawEndMessage = $('opt-end-message').value.trim();
   state.options = {
     readerPreset: markCustom ? 'custom' : prevPreset,
     uiLang: $('opt-ui-lang').value || 'pt',
@@ -521,8 +630,8 @@ export function readOptionsFromUi({ markCustom = false } = {}) {
     bookStartPage,
     tocTitle: $('opt-toc-title').value.trim(),
     addEndPage: $('opt-add-end-page').checked,
-    endPageTitle: $('opt-end-title').value.trim(),
-    endPageMessage: $('opt-end-message').value.trim(),
+    endPageTitle: rawEndTitle === getDefaultEndPageTitle() ? '' : rawEndTitle,
+    endPageMessage: rawEndMessage === getDefaultEndPageMessage() ? '' : rawEndMessage,
     endShowSummary: $('opt-end-show-summary').checked,
     endShowSource: $('opt-end-show-source').checked,
     endShowGenerator: $('opt-end-show-generator').checked,
@@ -580,6 +689,7 @@ export function readOptionsFromUi({ markCustom = false } = {}) {
     state.activeParser = getParserById(state.options.parserId) || state.activeParser;
   }
   updatePathPreview();
+  updateEndPagePreview();
 }
 
 export function syncMetadataToUi() {
@@ -596,6 +706,7 @@ export function syncMetadataToUi() {
   $('series-status-pill').textContent =
     m.status || (state.chapters.length ? t('statusCapsCount', { count: state.chapters.length }) : t('statusWaitingUrl'));
   updateCoverPreview();
+  updateEndPagePreview();
 }
 
 export function readMetadataFromUi() {

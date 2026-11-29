@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>Features &amp; Reader Profiles — WebPullBook</title>
-  <meta name="description" content="Overview of WebPullBook features: active-tab DOM capture, SPA Tab Mode, Kindle and Kobo Reader Profiles, chapter preview, image dedup, Safe Mode, and Library.">
+  <title>Features &amp; Export Profiles — WebPullBook</title>
+  <meta name="description" content="WebPullBook features: active-tab DOM capture, SPA mode, Export Profiles, Cover Editor, Merge Tabs, Safe Mode, and Library.">
   <link rel="canonical" href="https://wiltongabriel.github.io/WebPullBook/features.html">
   <link rel="alternate" hreflang="en" href="https://wiltongabriel.github.io/WebPullBook/features.html">
   <link rel="alternate" hreflang="pt-BR" href="https://wiltongabriel.github.io/WebPullBook/pt/features.html">
   <link rel="alternate" hreflang="x-default" href="https://wiltongabriel.github.io/WebPullBook/features.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WebPullBook">
-  <meta property="og:title" content="Features &amp; Reader Profiles — WebPullBook Web-to-EPUB Extension">
-  <meta property="og:description" content="DOM extraction, SPA rendering, Kindle &amp; Kobo Reader Profiles, chapter preview &amp; edit, Merge Open Tabs, image deduplication, Safe Mode, and Library tracking.">
+  <meta property="og:title" content="Features &amp; Export Profiles — WebPullBook Web-to-EPUB Extension">
+  <meta property="og:description" content="DOM extraction, SPA rendering, multi-format Export Profiles, Cover Editor, Merge Tabs Merge &amp; Batch, image deduplication, Safe Mode, and Library tracking.">
   <meta property="og:url" content="https://wiltongabriel.github.io/WebPullBook/features.html">
   <meta property="og:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -22,7 +22,7 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="pt_BR">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Features &amp; Reader Profiles — WebPullBook">
+  <meta name="twitter:title" content="Features &amp; Export Profiles — WebPullBook">
   <meta name="twitter:description" content="How WebPullBook converts web novels, serialized fiction, and open tabs into EPUB 2/3, HTML, Markdown, and TXT ebooks.">
   <meta name="twitter:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta name="twitter:image:alt" content="WebPullBook features and workspace preview">
@@ -180,12 +180,12 @@
         <div class="grid-3" style="margin-block-start: 1.5rem;">
           <article class="card">
             <h3>EPUB 2 &amp; EPUB 3 (<code>.epub</code>)</h3>
-            <p>Produces W3C-valid EPUB archives packaged locally with an uncompressed <code>mimetype</code> header first. EPUB 2 emits strict XHTML 1.1 and <code>toc.ncx</code>; EPUB 3 emits XHTML5, <code>nav.xhtml</code> landmarks, <code>epub:type="footnote"</code> pop-ups, and collection metadata.</p>
+            <p>Produces W3C-valid EPUB archives packaged locally with an uncompressed <code>mimetype</code> header first. EPUB 2 emits strict XHTML 1.1 and <code>toc.ncx</code>; EPUB 3 emits XHTML5, technical <code>nav.xhtml</code> landmarks alongside a separate clickable <code>toc.xhtml</code> in the reading spine, <code>epub:type="footnote"</code> pop-ups, and collection metadata.</p>
           </article>
 
           <article class="card">
             <h3>Print-to-PDF &amp; Single-File HTML (<code>.pdf</code> / <code>.html</code>)</h3>
-            <p>Export a print-ready book via your browser's native Save-as-PDF dialog with clean page breaks, or bundle cover, Table of Contents, and images into one self-contained offline HTML document.</p>
+            <p>Export a print-ready book via your browser's native Save-as-PDF dialog with clean page breaks, or bundle cover, Table of Contents, and images into one self-contained offline HTML document—both honoring your profile's image optimization setting.</p>
           </article>
 
           <article class="card">
@@ -223,11 +223,11 @@
           </article>
 
           <article class="card">
-            <h3>Covers, Book Structure &amp; Merge Tabs</h3>
+            <h3>Cover Editor, Book Structure &amp; Merge Tabs</h3>
             <ul>
-              <li><strong>Cover Controls:</strong> Fetch high-resolution covers (unwrapping WordPress Jetpack proxies), upload local artwork, reload the original cover, or generate a clean default cover automatically.</li>
-              <li><strong>Front &amp; Back Matter:</strong> Include a clickable start-of-book TOC, customizable <strong>Information Page</strong> (choose which metadata fields appear), and optional closing <strong>End-of-Book</strong> colophon.</li>
-              <li><strong>Merge Open Tabs:</strong> Bundle open HTTP/HTTPS tabs into a single anthology or separate standalone books, with drag-free ordering and preview.</li>
+              <li><strong>Cover Editor &amp; Artwork:</strong> Fetch high-resolution covers, upload local images, reload originals, generate clean fallback covers, or refine framing inside the responsive <strong>Cover Editor</strong> (crop handles, <code>30%</code>–<code>300%</code> zoom with pinch/wheel, aspect presets, blur/auto/solid background fill, rotate, and flip).</li>
+              <li><strong>Front &amp; Back Matter:</strong> Choose your <strong>Book Start Page</strong> (first chapter, cover, info, or clickable TOC), toggle <code>Always</code> / <code>Auto</code> / <code>Never</code> for Info &amp; TOC pages with automatic site-front-matter detection, and edit your closing <strong>End-of-Book</strong> page with a live output preview.</li>
+              <li><strong>Merge Tabs (Merge &amp; Batch):</strong> Combine open tabs into a single anthology or separate books with per-book metadata/covers (<strong>Merge</strong>), or queue each tab as a standalone multi-volume work with its own DOM-detected parser (<strong>Batch</strong>).</li>
             </ul>
           </article>
         </div>
@@ -238,18 +238,18 @@
       <div class="container">
         <div class="section-header">
           <h2>3. Inside Settings, Export Options &amp; Diagnostic Logs</h2>
-          <p><strong>Settings</strong> organizes preferences into independent sections—each with its own <strong>Restore Default</strong> reset button—alongside dedicated <strong>Logs</strong> and <strong>About</strong> tabs. Interface language and theme sit right under <strong>General &amp; Reader Profile</strong> so the top bar stays uncluttered on desktop and Android.</p>
+          <p><strong>Settings</strong> organizes preferences into independent sections—each with its own <strong>Restore Default</strong> confirmation reset—alongside dedicated <strong>Logs</strong> and <strong>About</strong> tabs. Interface language and theme sit right under <strong>General &amp; Export Profile</strong> so the top bar stays uncluttered on desktop and Android.</p>
         </div>
 
         <div class="grid-3">
           <article class="card">
             <h3>Files &amp; Destination</h3>
-            <p>Save books inside organized subfolders under <code>Downloads</code> using naming tokens (<code>%Root%</code>, <code>%Title%</code>, <code>%Filename%</code>, <code>%Author%</code>, <code>%Volume%</code>, <code>%Format%</code>, <code>%Language%</code>), or pick a custom PC folder (such as <em>Documents</em>) when your browser supports it (desktop Chrome, Edge, and Brave—Firefox Desktop saves inside <code>Downloads</code> and Firefox Android saves directly to device <code>Downloads</code>). Also control Save-As prompts and filename sanitization.</p>
+            <p>Save books inside organized subfolders under <code>Downloads</code> using naming tokens (<code>%Root%</code>, <code>%Title%</code>, <code>%Filename%</code>, <code>%Author%</code>, <code>%Volume%</code>, <code>%Format%</code>, <code>%Language%</code>), or pick a custom PC folder (such as <em>Documents</em>) when supported (desktop Chrome, Edge, and Brave—Firefox Desktop saves inside <code>Downloads</code> and Firefox Android saves flat to device <code>Downloads</code>). Shows a subtle hint if browser settings force Save-As prompts.</p>
           </article>
 
           <article class="card">
             <h3>Export &amp; Formats (EPUB, PDF, Markdown)</h3>
-            <p>Configure EPUB 3/2, pop-up footnotes, Information/TOC/End pages, and max chapters per EPUB; customize <strong>PDF</strong> page size (<code>Auto</code>, <code>A4</code>, <code>Letter</code>, <code>A5</code>), margins (<code>Standard</code>, <code>Compact</code>, <code>Wide</code>), and chapter page breaks; or enable optional <strong>YAML frontmatter</strong> on Markdown exports for Obsidian and Logseq.</p>
+            <p>Configure EPUB 3/2, pop-up footnotes, <strong>Book Start Page</strong>, Information/TOC modes, editable End-of-Book defaults + live preview, and max chapters per EPUB; customize <strong>PDF</strong> page size (<code>Auto</code>, <code>A4</code>, <code>Letter</code>, <code>A5</code>), margins (<code>Standard</code>, <code>Compact</code>, <code>Wide</code>), and chapter page breaks; or enable <strong>YAML frontmatter</strong> on Markdown exports.</p>
           </article>
 
           <article class="card">
@@ -275,8 +275,8 @@
 
         <div class="screenshot-grid" style="margin-block-start: 2rem;">
           <figure class="screenshot-card">
-            <img src="assets/screenshots/workspace-settings.png" alt="WebPullBook Settings tab showing Reader Profiles, file path templates, and visual Pick CSS selector buttons" width="1280" height="800" loading="lazy">
-            <figcaption><strong>Settings:</strong> manage language and theme, Reader Profiles, file path tokens, EPUB/PDF/Markdown export options, and isolated per-domain CSS selectors.</figcaption>
+            <img src="assets/screenshots/workspace-settings.png" alt="WebPullBook Settings tab showing Export Profiles, file path templates, and visual Pick CSS selector buttons" width="1280" height="800" loading="lazy">
+            <figcaption><strong>Settings:</strong> manage language and theme, Export Profiles, file path tokens, EPUB/PDF/Markdown export options, and isolated per-domain CSS selectors.</figcaption>
           </figure>
 
           <figure class="screenshot-card">
@@ -345,7 +345,7 @@
 
           <article class="card">
             <h3>Strict Sanitization, DNR &amp; ZIP32</h3>
-            <p>Extracted HTML passes through whitelist sanitization (<code>HtmlSanitizer</code>) and XML 1.0 serialization (stripping XSS vectors, hidden decoy CSS classes, and invalid codepoints), uses ref-counted DNR <code>Referer</code> slots (<code>120..129</code>) only when hotlink protection blocks anonymous image retries, and builds the final archive with native <code>CompressionStream</code>.</p>
+            <p>Extracted HTML passes through whitelist sanitization (<code>HtmlSanitizer</code>) and XML 1.0 serialization—converting <code>&lt;br /&gt;</code>-separated prose blocks into proper <code>&lt;p&gt;...&lt;/p&gt;</code> paragraphs (keeping short verse intact), stripping XSS vectors, decoy CSS classes, and invalid codepoints—uses ref-counted DNR <code>Referer</code> slots (<code>120..129</code>) only when needed, and packages archives with native <code>CompressionStream</code>.</p>
           </article>
         </div>
 

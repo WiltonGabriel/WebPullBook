@@ -1414,3 +1414,83 @@ test('resolveParserForChapterUrl does not lock onto generic-html and downloadCha
   assert.ok(parsed.pageMetadata);
 });
 
+test('All 7 registered parsers work cleanly across Normal, Unificar (mixed tabs), and Lote (multi-series) workflows', async () => {
+  const fixtureCases = [
+    { id: 'wp-lightnovel', indexFixture: 'wp-lightnovel-index.html', chapterFixture: 'wp-lightnovel-chapter.html' },
+    { id: 'madara-theme', indexFixture: 'madara-index.html', chapterFixture: 'madara-chapter.html' },
+    { id: 'royalroad', indexFixture: 'royalroad-index.html', chapterFixture: 'royalroad-chapter.html' },
+    { id: 'scribblehub', indexFixture: 'scribblehub-index-p1.html', chapterFixture: 'scribblehub-chapter.html' },
+    { id: 'novelmania', indexFixture: 'novelmania-index.html', chapterFixture: 'novelmania-chapter.html' },
+    { id: 'novelbin', indexFixture: 'novelbin-index.html', chapterFixture: 'novelbin-chapter.html' },
+    { id: 'generic-html', indexFixture: 'generic-index-p1.html', chapterFixture: 'generic-chapter.html' }
+  ];
+
+  const routes = {
+    [`${SNAPSHOTS.scribblehub.startingUrl}?toc=2`]: readFixture('scribblehub-index-p2.html'),
+    'https://blog.example.org/observatory/page-2': readFixture('generic-index-p2.html')
+  };
+  for (const fc of fixtureCases) {
+    const snap = SNAPSHOTS[fc.id];
+    routes[snap.startingUrl] = readFixture(fc.indexFixture);
+    routes[snap.chapters[0].url] = readFixture(fc.chapterFixture);
+  }
+  mockFetchRoutes(routes);
+
+  // 1. Normal mode: every registered parser loads its series and extracts chapter 1 cleanly
+  for (const fc of fixtureCases) {
+    const snap = SNAPSHOTS[fc.id];
+    const { parser, series } = await loadSeriesWithParser(snap.startingUrl);
+    assert.equal(parser.id, fc.id, `Expected ${fc.id} for ${snap.startingUrl}`);
+    assert.equal(series.title, snap.title);
+    assert.ok(series.chapters.length >= 1);
+
+    const parsedCh = await parser.downloadChapter(series.chapters[0]);
+    const xml = parsedCh.serialize('../styles/stylesheet.css', true);
+    assert.ok(xml.includes('<p'), `Expected paragraph markup for ${fc.id}`);
+  }
+
+  // 2. Unificar (mixed-domain tabs starting from generic-html context):
+  //    each chapter tab resolves its specialized parser instead of locking onto generic-html
+  //    and extracts per-page metadata when extractPageMetadata is enabled (separate-books mode)
+  for (const fc of fixtureCases) {
+    const snap = SNAPSHOTS[fc.id];
+    const chUrl = snap.chapters[0].url;
+    const urlResolvedParser = resolveParserForChapterUrl(
+      chUrl,
+      genericHtmlParser,
+      'auto',
+      'https://tabs-anthology.local/'
+    );
+    const parsedTab = await urlResolvedParser.downloadChapter(
+      { url: chUrl, displayTitle: snap.chapters[0].displayTitle },
+      {
+        parserId: 'auto',
+        detectChapterParser: (doc, url) => parserRegistry.detect(doc, url, 'auto'),
+        extractPageMetadata: true
+      }
+    );
+    const effectiveParser = parsedTab.detectedParser || urlResolvedParser;
+    assert.equal(effectiveParser.id, fc.id, `Unificar tab ${chUrl} should resolve ${fc.id}, got ${effectiveParser.id}`);
+    assert.ok(parsedTab.pageMetadata, `Unificar separate-books should capture pageMetadata for ${fc.id}`);
+    assert.ok(parsedTab.serialize('../styles/stylesheet.css', true).includes('<p'));
+  }
+
+  // 3. Lote mode: loading multiple distinct series URLs sequentially yields independent parsers, titles, covers & chapters
+  const batchSeriesResults = [];
+  for (const fc of fixtureCases) {
+    const snap = SNAPSHOTS[fc.id];
+    const loaded = await loadSeriesWithParser(snap.startingUrl);
+    batchSeriesResults.push(loaded);
+  }
+  assert.deepEqual(
+    batchSeriesResults.map((r) => r.parser.id),
+    fixtureCases.map((f) => f.id)
+  );
+  assert.deepEqual(
+    batchSeriesResults.map((r) => r.series.title),
+    fixtureCases.map((f) => SNAPSHOTS[f.id].title)
+  );
+  assert.equal(batchSeriesResults[0].series.coverUrl, SNAPSHOTS['wp-lightnovel'].coverUrl);
+  assert.equal(batchSeriesResults[1].series.coverUrl, SNAPSHOTS['madara-theme'].coverUrl);
+});
+
