@@ -50,7 +50,7 @@
     "check": "npm run lint && npm test"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.9",
     "addons-linter": "^10.16.0",
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
