@@ -336,7 +336,7 @@ export function switchTab(targetTab) {
     b.setAttribute('aria-selected', String(isSelected));
     b.tabIndex = isSelected ? 0 : -1;
     if (isSelected) {
-      b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
   }
   for (const panel of document.querySelectorAll('.tab-panel')) {

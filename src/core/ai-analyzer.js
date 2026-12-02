@@ -334,6 +334,172 @@ export function parseAiJsonResponse(rawText) {
   }
 }
 
+export function formatAiHttpError(cfg, status, statusText, rawBody) {
+  const prefix = `${cfg.label} HTTP ${status}`;
+  const raw = String(rawBody || '').trim();
+  if (!raw) {
+    return `${prefix}: ${statusText || 'Error'}`;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    const errObj = parsed?.error && typeof parsed.error === 'object' ? parsed.error : parsed;
+    const msg = normalizeSpaces(errObj?.message || '');
+    const statusLabel = normalizeSpaces(errObj?.status || '');
+    if (msg) {
+      const codeSuffix = statusLabel && !String(statusLabel).includes(String(status)) ? ` (${statusLabel})` : '';
+      return `${prefix}${codeSuffix}: ${msg}`;
+    }
+  } catch {
+    // Plain-text or HTML error payload
+  }
+  return `${prefix}: ${raw.slice(0, 500)}`;
+}
+
+function isGeminiTextModel(name) {
+  return !/(?:embedding|imagen|veo|aqa|tts|audio|robotics|computer-use|learnlm)/i.test(name);
+}
+
+function isOpenAiChatModel(id) {
+  return !/(?:embedding|whisper|tts|dall-e|moderation|babbage|davinci|sora|realtime|audio|transcribe|search)/i.test(id);
+}
+
+function sortGeminiModels(models) {
+  const rank = (name) => {
+    const lower = name.toLowerCase();
+    if (lower.includes('flash') && !lower.includes('lite')) return 0;
+    if (lower.includes('flash')) return 1;
+    if (lower.includes('pro')) return 2;
+    return 3;
+  };
+  return [...models].sort((a, b) => rank(a) - rank(b) || b.localeCompare(a));
+}
+
+function sortOpenAiModels(models) {
+  const rank = (name) => {
+    const lower = name.toLowerCase();
+    if (lower === 'gpt-4o-mini') return 0;
+    if (lower === 'gpt-4.1-mini') return 1;
+    if (lower === 'gpt-5-mini') return 2;
+    if (lower.startsWith('gpt-') && lower.includes('mini')) return 3;
+    if (lower.startsWith('gpt-')) return 4;
+    return 5;
+  };
+  return [...models].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
+/**
+ * Queries the provider's model listing endpoint and returns usable text/chat models.
+ */
+export async function listAiProviderModels({
+  provider = 'gemini',
+  apiKey = '',
+  baseUrl = '',
+  signal,
+  fetchImpl = globalThis.fetch
+} = {}) {
+  if (typeof fetchImpl !== 'function') {
+    throw new Error('fetch API unavailable.');
+  }
+  const cfg = AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
+  const endpointBase = assertSafeAiEndpointUrl(baseUrl, cfg.id);
+  const trimmedKey = String(apiKey || '').trim();
+
+  if (cfg.requiresKey && !trimmedKey) {
+    throw new Error(`${cfg.label} requires an API key.`);
+  }
+
+  const controller = new AbortController();
+  const onParentAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', onParentAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), DEFAULT_AI_TIMEOUT_MS);
+
+  try {
+    let url = '';
+    const headers = {};
+    if (cfg.id === 'gemini') {
+      url = `${endpointBase}/models`;
+      headers['x-goog-api-key'] = trimmedKey;
+    } else if (cfg.id === 'ollama') {
+      url = `${endpointBase}/api/tags`;
+    } else {
+      url = `${endpointBase}/models`;
+      if (trimmedKey) {
+        headers.Authorization = `Bearer ${trimmedKey}`;
+      }
+    }
+
+    let res;
+    try {
+      res = await fetchImpl(url, {
+        method: 'GET',
+        headers,
+        signal: controller.signal
+      });
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      if (cfg.isLocal) {
+        throw new Error(
+          `Could not reach local AI at ${endpointBase} (${err.message}). Ensure the local server is running and CORS is enabled (e.g. OLLAMA_ORIGINS="*").`
+        );
+      }
+      throw new Error(`Network error contacting ${cfg.label}: ${err.message}`);
+    }
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      const httpErr = new Error(formatAiHttpError(cfg, res.status, res.statusText, errText));
+      httpErr.status = res.status;
+      throw httpErr;
+    }
+
+    const payload = await res.json();
+    let models = [];
+
+    if (cfg.id === 'gemini') {
+      const raw = Array.isArray(payload?.models) ? payload.models : [];
+      const unique = new Set();
+      for (const item of raw) {
+        const methods = Array.isArray(item?.supportedGenerationMethods) ? item.supportedGenerationMethods : null;
+        if (methods && !methods.includes('generateContent')) continue;
+        const cleanName = String(item?.name || '').replace(/^models\//, '').trim();
+        if (!cleanName || !isGeminiTextModel(cleanName)) continue;
+        unique.add(cleanName);
+      }
+      models = sortGeminiModels(unique);
+    } else if (cfg.id === 'ollama') {
+      const raw = Array.isArray(payload?.models) ? payload.models : [];
+      const unique = new Set();
+      for (const item of raw) {
+        const cleanName = String(item?.name || item?.model || '').trim();
+        if (cleanName) unique.add(cleanName);
+      }
+      models = Array.from(unique);
+    } else {
+      const raw = Array.isArray(payload?.data) ? payload.data : [];
+      const unique = new Set();
+      for (const item of raw) {
+        const cleanId = String(item?.id || '').trim();
+        if (!cleanId) continue;
+        if (cfg.id === 'openai' && !isOpenAiChatModel(cleanId)) continue;
+        unique.add(cleanId);
+      }
+      models = cfg.id === 'openai' ? sortOpenAiModels(unique) : Array.from(unique);
+    }
+
+    return {
+      models,
+      recommendedModel: models[0] || '',
+      endpoint: endpointBase
+    };
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onParentAbort);
+  }
+}
+
 async function callAiProvider({
   provider = 'gemini',
   apiKey = '',
@@ -434,7 +600,9 @@ async function callAiProvider({
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
-      throw new Error(`${cfg.label} HTTP ${res.status}: ${errText.slice(0, 180) || res.statusText}`);
+      const httpErr = new Error(formatAiHttpError(cfg, res.status, res.statusText, errText));
+      httpErr.status = res.status;
+      throw httpErr;
     }
 
     const payload = await res.json();
@@ -751,15 +919,63 @@ export async function testAiProviderConnection({
 }) {
   const cfg = AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
   const endpoint = assertSafeAiEndpointUrl(baseUrl, cfg.id);
-  const res = await callAiProvider({
+  let availableModels = [];
+  let recommendedModel = '';
+
+  try {
+    const listed = await listAiProviderModels({
+      provider: cfg.id,
+      apiKey,
+      baseUrl: endpoint,
+      signal,
+      fetchImpl
+    });
+    availableModels = listed.models || [];
+    recommendedModel = listed.recommendedModel || '';
+  } catch (err) {
+    const status = Number(err?.status) || 0;
+    const unsupportedEndpoint = status === 404 || status === 405 || status === 501;
+    if (!unsupportedEndpoint) {
+      throw err;
+    }
+  }
+
+  const trimmedModel = String(model || '').trim();
+  let resolvedModel = trimmedModel || cfg.defaultModel;
+  let autoFilledModel = false;
+
+  if (!trimmedModel && recommendedModel) {
+    resolvedModel = recommendedModel;
+    autoFilledModel = true;
+  } else if (cfg.isLocal && availableModels.length > 0 && !availableModels.includes(trimmedModel)) {
+    resolvedModel = recommendedModel;
+    autoFilledModel = true;
+  }
+
+  let res;
+  try {
+    res = await callAiProvider({
+      provider: cfg.id,
+      apiKey,
+      baseUrl: endpoint,
+      model: resolvedModel,
+      systemPrompt: 'Return strictly {"ok": true} in JSON.',
+      userPrompt: 'Ping',
+      signal,
+      fetchImpl
+    });
+  } catch (err) {
+    err.availableModels = availableModels;
+    err.recommendedModel = recommendedModel;
+    throw err;
+  }
+
+  return {
+    ok: Boolean(res && typeof res === 'object'),
     provider: cfg.id,
-    apiKey,
-    baseUrl: endpoint,
-    model,
-    systemPrompt: 'Return strictly {"ok": true} in JSON.',
-    userPrompt: 'Ping',
-    signal,
-    fetchImpl
-  });
-  return { ok: Boolean(res && typeof res === 'object'), provider: cfg.id, endpoint };
+    endpoint,
+    model: resolvedModel,
+    availableModels,
+    autoFilledModel
+  };
 }

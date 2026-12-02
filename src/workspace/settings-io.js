@@ -5,6 +5,7 @@ import { initConfirmModal, openConfirmModal, showBanner } from './logger.js';
 import {
   applyExtractionMode,
   applyThemeChoice,
+  populateAiModelSuggestions,
   readOptionsFromUi,
   sanitizeImportedOptions,
   saveOptions,
@@ -195,6 +196,7 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
   $('btn-reset-ai')?.addEventListener('click', () =>
     resetOptionSection('summaryAiSettings', ['aiEnabled', 'aiProvider', 'aiApiKey', 'aiBaseUrl', 'aiModel'], () => {
       state.aiResult = null;
+      populateAiModelSuggestions([]);
       if ($('ai-test-result')) $('ai-test-result').classList.add('hidden');
       if ($('opt-ai-api-key')) $('opt-ai-api-key').type = 'password';
       if ($('btn-toggle-ai-key-visibility')) $('btn-toggle-ai-key-visibility').setAttribute('aria-pressed', 'false');
@@ -298,6 +300,7 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
   $('opt-ai-provider')?.addEventListener('change', async () => {
     const prov = $('opt-ai-provider').value || 'gemini';
     const cfg = AI_PROVIDERS[prov] || AI_PROVIDERS.gemini;
+    populateAiModelSuggestions([]);
     if ($('opt-ai-model')) $('opt-ai-model').value = cfg.defaultModel;
     if ($('ai-test-result')) $('ai-test-result').classList.add('hidden');
     updateAiProviderFieldsUi();
@@ -331,19 +334,45 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
       resEl.classList.remove('hidden', 'ai-status-ok', 'ai-status-err');
     }
     try {
-      await testAiProviderConnection({
+      const result = await testAiProviderConnection({
         provider: state.options.aiProvider,
         apiKey: state.options.aiApiKey,
         baseUrl: state.options.aiBaseUrl,
         model: state.options.aiModel
       });
+      const models = Array.isArray(result?.availableModels) ? result.availableModels : [];
+      populateAiModelSuggestions(models);
+      const modelInput = $('opt-ai-model');
+      if (result?.model && modelInput && (!modelInput.value.trim() || result.autoFilledModel)) {
+        modelInput.value = result.model;
+        readOptionsFromUi();
+        await saveOptions();
+      }
+      const activeModel = result?.model || state.options.aiModel || '';
       if (resEl) {
-        resEl.textContent = t('aiTestConnectionOk');
+        resEl.textContent =
+          models.length > 0
+            ? t('aiTestConnectionOkModels', { model: activeModel, count: models.length })
+            : t('aiTestConnectionOk', { model: activeModel });
         resEl.classList.add('ai-status-ok');
       }
     } catch (err) {
+      const fallbackModels = Array.isArray(err?.availableModels) ? err.availableModels : [];
+      if (fallbackModels.length > 0) {
+        populateAiModelSuggestions(fallbackModels);
+        const modelInput = $('opt-ai-model');
+        if (modelInput && !modelInput.value.trim() && err.recommendedModel) {
+          modelInput.value = err.recommendedModel;
+          readOptionsFromUi();
+          await saveOptions();
+        }
+      }
       if (resEl) {
-        resEl.textContent = t('aiTestConnectionErr', { error: err.message });
+        const baseErr = t('aiTestConnectionErr', { error: err.message });
+        resEl.textContent =
+          fallbackModels.length > 0
+            ? `${baseErr} ${t('aiTestModelsLoadedHint', { count: fallbackModels.length })}`
+            : baseErr;
         resEl.classList.add('ai-status-err');
       }
     } finally {

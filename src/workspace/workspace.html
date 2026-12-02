@@ -336,6 +336,13 @@
                 <span class="wpb-btn-label" data-i18n="btnSmartReportIssue">Reportar site no GitHub</span>
               </button>
             </div>
+            <div id="smart-ai-notice" class="smart-ai-notice hidden mt-sm" role="alert">
+              <span id="smart-ai-notice-msg" class="sm"></span>
+              <div class="smart-ai-notice-actions">
+                <button type="button" id="btn-smart-open-ai-settings" class="btn secondary sm hidden" data-i18n="btnOpenAiSettings">Abrir Configurações de IA</button>
+                <button type="button" id="btn-dismiss-smart-ai-notice" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+              </div>
+            </div>
             <p id="smart-selector-test-result" class="muted sm mt-sm hidden" role="status" aria-live="polite"></p>
 
             <div class="smart-ai-row mt-sm">
@@ -1007,7 +1014,8 @@
               </div>
               <div class="field">
                 <label for="opt-ai-model" data-i18n="labelAiModel">Modelo</label>
-                <input id="opt-ai-model" type="text" placeholder="gemini-3.6-flash">
+                <input id="opt-ai-model" type="text" list="opt-ai-model-list" placeholder="gemini-3.6-flash">
+                <datalist id="opt-ai-model-list"></datalist>
               </div>
               <div class="field">
                 <label for="opt-ai-base-url" data-i18n="labelAiBaseUrl">URL da API (opcional)</label>
@@ -1021,10 +1029,11 @@
                 </div>
               </div>
             </div>
+            <p id="ai-provider-help" class="muted sm mt-xs"></p>
             <div class="row-gap mt-sm">
               <button type="button" id="btn-test-ai-connection" class="btn secondary sm" data-i18n="btnTestAiConnection">Testar conexão</button>
-              <span id="ai-test-result" class="muted sm hidden" role="status" aria-live="polite"></span>
             </div>
+            <p id="ai-test-result" class="ai-test-result muted sm hidden mt-xs" role="status" aria-live="polite"></p>
           </details>
         </section>
 

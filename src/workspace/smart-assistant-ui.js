@@ -16,7 +16,7 @@ import {
 } from '../core/parser-engine.js';
 import { genericHtmlParser } from '../parsers/generic-html.js';
 import { createIcon } from './icons.js';
-import { $, normalizeRuleDomain, state, t } from './state.js';
+import { $, normalizeRuleDomain, state, switchTab, t } from './state.js';
 import { appendLog, showBanner } from './logger.js';
 import { readOptionsFromUi, saveOptions, syncMetadataToUi } from './options-storage.js';
 import { handleSaveDomainRule } from './domain-rules-ui.js';
@@ -609,6 +609,31 @@ async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
   renderSmartAssistant();
 }
 
+export function hideSmartAiNotice() {
+  const box = $('smart-ai-notice');
+  if (!box) return;
+  box.classList.add('hidden');
+  box.classList.remove('is-error');
+  const msgEl = $('smart-ai-notice-msg');
+  if (msgEl) msgEl.textContent = '';
+  const openBtn = $('btn-smart-open-ai-settings');
+  if (openBtn) openBtn.classList.add('hidden');
+}
+
+export function showSmartAiNotice(msg, { showSettingsBtn = false, isError = false } = {}) {
+  const box = $('smart-ai-notice');
+  const msgEl = $('smart-ai-notice-msg');
+  const openBtn = $('btn-smart-open-ai-settings');
+  if (!box || !msgEl) {
+    showBanner(msg, isError ? 'error' : 'info');
+    return;
+  }
+  msgEl.textContent = String(msg || '');
+  box.classList.toggle('is-error', Boolean(isError));
+  if (openBtn) openBtn.classList.toggle('hidden', !showSettingsBtn);
+  box.classList.remove('hidden');
+}
+
 export async function handleSmartAnalyzeWithAi() {
   if (state.aiRunning) return;
   if (!state.options.aiConsentAccepted) {
@@ -616,24 +641,23 @@ export async function handleSmartAnalyzeWithAi() {
     return;
   }
 
+  hideSmartAiNotice();
   readOptionsFromUi();
   if (!state.options.aiEnabled) {
-    showBanner(t('aiNotEnabledMsg'), 'error');
-    const detailsEl = $('ai-settings-details');
-    if (detailsEl) detailsEl.setAttribute('open', '');
+    showSmartAiNotice(t('aiNotEnabledMsg'), { showSettingsBtn: true, isError: false });
     return;
   }
 
   const providerId = state.options.aiProvider || 'gemini';
   const providerCfg = AI_PROVIDERS[providerId] || AI_PROVIDERS.gemini;
   if (providerCfg.requiresKey && !String(state.options.aiApiKey || '').trim()) {
-    showBanner(t('aiMissingKeyMsg'), 'error');
+    showSmartAiNotice(t('aiMissingKeyMsg'), { showSettingsBtn: true, isError: false });
     return;
   }
 
   const startingUrl = ($('starting-url')?.value || state.metadata.startingUrl || '').trim();
   if (!startingUrl) {
-    showBanner(t('smartNeedIndexUrlMsg'), 'error');
+    showSmartAiNotice(t('smartNeedIndexUrlMsg'), { showSettingsBtn: false, isError: true });
     return;
   }
 
@@ -702,7 +726,7 @@ export async function handleSmartAnalyzeWithAi() {
     }
   } catch (err) {
     appendLog(`[AI] Falha na análise: ${err.message}`, 'error');
-    showBanner(t('aiAnalyzeErrorMsg', { error: err.message }), 'error');
+    showSmartAiNotice(t('aiAnalyzeErrorMsg', { error: err.message }), { showSettingsBtn: true, isError: true });
   } finally {
     state.aiRunning = false;
     renderSmartAssistant();
@@ -1057,6 +1081,16 @@ export function wireSmartAssistantEvents() {
   $('btn-smart-generate-range')?.addEventListener('click', handleSmartGenerateRange);
   $('btn-smart-visual-assist')?.addEventListener('click', () => state.onSmartPickRequested?.('list'));
   $('btn-smart-ai-analyze')?.addEventListener('click', handleSmartAnalyzeWithAi);
+  $('btn-dismiss-smart-ai-notice')?.addEventListener('click', hideSmartAiNotice);
+  $('btn-smart-open-ai-settings')?.addEventListener('click', () => {
+    hideSmartAiNotice();
+    switchTab('advanced');
+    const detailsEl = $('ai-settings-details');
+    if (detailsEl) detailsEl.setAttribute('open', '');
+    $('ai-settings-card')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    const targetInput = $('opt-ai-enabled')?.checked ? $('opt-ai-api-key') : $('opt-ai-enabled');
+    if (targetInput && !targetInput.disabled) targetInput.focus?.();
+  });
   $('btn-smart-test-selectors')?.addEventListener('click', () =>
     handleTestSelectors({
       resultEl: $('smart-selector-test-result'),

@@ -1010,6 +1010,40 @@ input:focus, select:focus, textarea:focus {
   color: var(--danger, #dc2626);
 }
 
+.ai-test-result {
+  margin-bottom: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.45;
+  user-select: text;
+}
+
+.smart-ai-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--warn-border, rgba(245, 158, 11, 0.45));
+  background: var(--warn-bg, rgba(245, 158, 11, 0.12));
+  color: var(--text);
+}
+
+.smart-ai-notice.is-error {
+  border-color: rgba(220, 38, 38, 0.45);
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.smart-ai-notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
 .muted-field {
   opacity: 0.72;
 }

@@ -361,14 +361,36 @@ export function updateExtractionModeSummary() {
   }
 }
 
+const AI_PROVIDER_HELP_KEYS = {
+  gemini: 'aiProviderHelpGemini',
+  openai: 'aiProviderHelpOpenAi',
+  ollama: 'aiProviderHelpOllama',
+  'local-openai': 'aiProviderHelpLocalOpenAi'
+};
+
+export function populateAiModelSuggestions(models = []) {
+  const datalist = $('opt-ai-model-list');
+  if (!datalist) return;
+  const unique = Array.from(new Set((Array.isArray(models) ? models : []).map((m) => String(m || '').trim()).filter(Boolean)));
+  const opts = unique.map((name) => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    return opt;
+  });
+  datalist.replaceChildren(...opts);
+}
+
 export function updateAiProviderFieldsUi() {
   const provEl = $('opt-ai-provider');
   const modelEl = $('opt-ai-model');
   const baseEl = $('opt-ai-base-url');
   const keyEl = $('opt-ai-api-key');
   const keyWrap = $('ai-key-field-wrap');
+  const toggleBtn = $('btn-toggle-ai-key-visibility');
+  const helpEl = $('ai-provider-help');
   if (!provEl) return;
   const cfg = AI_PROVIDERS[provEl.value] || AI_PROVIDERS.gemini;
+  const keyDisabled = cfg.id === 'ollama';
   if (modelEl) {
     modelEl.placeholder = cfg.defaultModel;
   }
@@ -376,10 +398,24 @@ export function updateAiProviderFieldsUi() {
     baseEl.placeholder = cfg.defaultBaseUrl;
   }
   if (keyEl) {
-    keyEl.placeholder = cfg.isLocal ? t('placeholderAiKeyOptional') : 'AIza... / sk-...';
+    keyEl.disabled = keyDisabled;
+    keyEl.placeholder = keyDisabled
+      ? t('placeholderAiKeyNotUsed')
+      : cfg.isLocal
+        ? t('placeholderAiKeyOptional')
+        : cfg.id === 'gemini'
+          ? 'AIza...'
+          : 'sk-...';
+  }
+  if (toggleBtn) {
+    toggleBtn.disabled = keyDisabled;
   }
   if (keyWrap) {
     keyWrap.classList.toggle('muted-field', cfg.isLocal);
+  }
+  if (helpEl) {
+    const helpKey = AI_PROVIDER_HELP_KEYS[cfg.id] || 'aiProviderHelpGemini';
+    helpEl.textContent = t(helpKey);
   }
 }
 

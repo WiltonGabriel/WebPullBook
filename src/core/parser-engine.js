@@ -77,6 +77,7 @@ export {
   analyzePageWithAi,
   assertSafeAiEndpointUrl,
   buildAiDomDigest,
+  listAiProviderModels,
   testAiProviderConnection,
   validateAiExtractionPlan
 } from './ai-analyzer.js';

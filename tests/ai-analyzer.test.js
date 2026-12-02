@@ -5,6 +5,7 @@ import {
   analyzePageWithAi,
   assertSafeAiEndpointUrl,
   buildAiDomDigest,
+  listAiProviderModels,
   testAiProviderConnection
 } from '../src/core/parser-engine.js';
 
@@ -309,6 +310,81 @@ test('testAiProviderConnection verifies remote provider health', async () => {
   assert.deepEqual(res, {
     ok: true,
     provider: 'local-openai',
-    endpoint: 'http://127.0.0.1:1234/v1'
+    endpoint: 'http://127.0.0.1:1234/v1',
+    model: 'qwen',
+    availableModels: [],
+    autoFilledModel: false
   });
+});
+
+test('listAiProviderModels filters non-text models and testAiProviderConnection auto-fills model and preserves clean 503 messages', async () => {
+  const geminiListed = await listAiProviderModels({
+    provider: 'gemini',
+    apiKey: 'AIzaTestKey',
+    fetchImpl: async () =>
+      jsonResponse({
+        models: [
+          { name: 'models/gemini-embedding-001', supportedGenerationMethods: ['embedContent'] },
+          { name: 'models/gemini-3.6-flash', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-2.5-pro', supportedGenerationMethods: ['generateContent'] }
+        ]
+      })
+  });
+  assert.deepEqual(geminiListed.models, ['gemini-3.6-flash', 'gemini-2.5-flash', 'gemini-2.5-pro']);
+  assert.equal(geminiListed.recommendedModel, 'gemini-3.6-flash');
+
+  // Ollama auto-fills first local model when configured model is empty or absent
+  const ollamaConn = await testAiProviderConnection({
+    provider: 'ollama',
+    model: '',
+    fetchImpl: async (url) => {
+      if (url.endsWith('/api/tags')) {
+        return jsonResponse({ models: [{ name: 'llama3.2:latest' }, { name: 'qwen2.5:7b' }] });
+      }
+      return jsonResponse({ message: { content: '{"ok": true}' } });
+    }
+  });
+  assert.equal(ollamaConn.ok, true);
+  assert.equal(ollamaConn.model, 'llama3.2:latest');
+  assert.equal(ollamaConn.autoFilledModel, true);
+  assert.deepEqual(ollamaConn.availableModels, ['llama3.2:latest', 'qwen2.5:7b']);
+
+  // Gemini 503 overload preserves full clean error message AND attaches availableModels
+  let capturedErr = null;
+  try {
+    await testAiProviderConnection({
+      provider: 'gemini',
+      apiKey: 'AIzaTestKey',
+      model: 'gemini-3.6-flash',
+      fetchImpl: async (url) => {
+        if (url.endsWith('/models')) {
+          return jsonResponse({
+            models: [
+              { name: 'models/gemini-3.6-flash', supportedGenerationMethods: ['generateContent'] },
+              { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }
+            ]
+          });
+        }
+        return jsonResponse(
+          {
+            error: {
+              code: 503,
+              message: 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.',
+              status: 'UNAVAILABLE'
+            }
+          },
+          503
+        );
+      }
+    });
+  } catch (err) {
+    capturedErr = err;
+  }
+  assert.ok(capturedErr);
+  assert.equal(
+    capturedErr.message,
+    'Google Gemini HTTP 503 (UNAVAILABLE): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.'
+  );
+  assert.deepEqual(capturedErr.availableModels, ['gemini-3.6-flash', 'gemini-2.5-flash']);
 });

@@ -33,6 +33,7 @@ import {
   readOptionsFromUi,
   saveOptions,
   updateCoverPreview,
+  updateAiProviderFieldsUi,
   updateEndPagePreview,
   updateExtractionModeSummary,
   updatePackButtonLabel,
@@ -184,6 +185,7 @@ function applyLanguageChoice(lang) {
   updatePackButtonLabel();
   updateReaderPresetWarning();
   updateExtractionModeSummary();
+  updateAiProviderFieldsUi();
   updateSaveLocationUi();
   renderSmartAssistant();
   if (state.logs.length === 0) {

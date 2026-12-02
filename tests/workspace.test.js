@@ -21,6 +21,7 @@ import {
 import {
   applyExtractionMode,
   applyThemeChoice,
+  populateAiModelSuggestions,
   populateRegistries,
   readOptionsFromUi,
   sanitizeCoverPreviewUrl,
@@ -28,6 +29,7 @@ import {
   stripSensitiveOptions,
   stripSiteScopedOptions,
   syncOptionsToUi,
+  updateAiProviderFieldsUi,
   updateEndPagePreview
 } from '../src/workspace/options-storage.js';
 import {
@@ -37,7 +39,12 @@ import {
   handleUndoRemoveChapters,
   renderAllChapterViews
 } from '../src/workspace/chapters-ui.js';
-import { buildGitHubParserIssueUrl, renderSmartAssistant, wireSmartAssistantEvents } from '../src/workspace/smart-assistant-ui.js';
+import {
+  buildGitHubParserIssueUrl,
+  handleSmartAnalyzeWithAi,
+  renderSmartAssistant,
+  wireSmartAssistantEvents
+} from '../src/workspace/smart-assistant-ui.js';
 import { wireVolumeAndUrlModalEvents } from '../src/workspace/volume-modals.js';
 import { genericHtmlParser } from '../src/parsers/generic-html.js';
 import { novelBinParser } from '../src/parsers/novelbin.js';
@@ -1251,4 +1258,58 @@ test('Chapters toolbar buttons all render minimalist SVG icons preserved on dyna
   assert.equal(findPause().textContent, 'Retomar seleção');
   doc.dispatchEvent(new KeyEv('keydown', { key: 'P', bubbles: true, cancelable: true }));
   assert.equal(findPause().textContent, 'Pausar seleção');
+});
+
+test('AI Assistant shows dismissible inline notice near Analyze button, disables key for Ollama, and populates model datalist', async () => {
+  mountRealWorkspaceBody();
+  wireSmartAssistantEvents();
+  wireSettingsIoEvents({ applyLanguageChoice: () => {} });
+
+  // Clicking Analyze with AI while disabled shows inline #smart-ai-notice near button (and dismiss X hides it)
+  state.options.aiConsentAccepted = true;
+  state.options.aiEnabled = false;
+  syncOptionsToUi();
+  await handleSmartAnalyzeWithAi();
+
+  const notice = globalThis.document.getElementById('smart-ai-notice');
+  const openBtn = globalThis.document.getElementById('btn-smart-open-ai-settings');
+  const dismissBtn = globalThis.document.getElementById('btn-dismiss-smart-ai-notice');
+  assert.equal(notice.classList.contains('hidden'), false);
+  assert.equal(openBtn.classList.contains('hidden'), false);
+  assert.match(notice.textContent, /Configurações/);
+
+  // Clicking "Abrir Configurações de IA" jumps straight to Settings and opens #ai-settings-details
+  openBtn.click();
+  assert.equal(notice.classList.contains('hidden'), true);
+  assert.equal(globalThis.document.getElementById('tab-btn-advanced').classList.contains('active'), true);
+  assert.equal(globalThis.document.getElementById('tab-advanced').classList.contains('hidden'), false);
+  assert.equal(globalThis.document.getElementById('ai-settings-details').hasAttribute('open'), true);
+
+  // Clicking dismiss X also closes the inline notice
+  await handleSmartAnalyzeWithAi();
+  assert.equal(notice.classList.contains('hidden'), false);
+  dismissBtn.click();
+  assert.equal(notice.classList.contains('hidden'), true);
+
+  // Ollama disables key input + eye button and updates provider explanation; Gemini re-enables them
+  const provEl = globalThis.document.getElementById('opt-ai-provider');
+  const keyInput = globalThis.document.getElementById('opt-ai-api-key');
+  const keyBtn = globalThis.document.getElementById('btn-toggle-ai-key-visibility');
+  const helpEl = globalThis.document.getElementById('ai-provider-help');
+
+  provEl.value = 'ollama';
+  updateAiProviderFieldsUi();
+  assert.equal(keyInput.disabled, true);
+  assert.equal(keyBtn.disabled, true);
+  assert.match(helpEl.textContent, /OLLAMA_ORIGINS/);
+
+  provEl.value = 'gemini';
+  updateAiProviderFieldsUi();
+  assert.equal(keyInput.disabled, false);
+  assert.equal(keyBtn.disabled, false);
+  assert.equal(keyInput.placeholder, 'AIza...');
+
+  populateAiModelSuggestions(['gemini-3.6-flash', 'gemini-2.5-flash']);
+  const opts = Array.from(globalThis.document.querySelectorAll('#opt-ai-model-list option')).map((o) => o.value);
+  assert.deepEqual(opts, ['gemini-3.6-flash', 'gemini-2.5-flash']);
 });
