@@ -110,34 +110,34 @@
     <section class="section">
       <div class="container">
         <div class="callout success" style="margin-block-start: 0;">
-          <strong>Executive Summary</strong>
-          <p>The <strong>WebPullBook browser extension</strong> does not collect, log, rent, transmit, or sell personal data, browsing history, or usage telemetry. It runs zero backend servers and loads zero analytics scripts: all extraction, HTML sanitization, image validation, and ebook packaging take place locally inside your browser sandbox.</p>
+          <strong>Overview</strong>
+          <p>The <strong>WebPullBook browser extension</strong> does not collect, log, rent, transmit, or sell personal data, browsing history, or usage telemetry. It operates no developer backend server and loads no analytics scripts: core extraction, HTML sanitization, image validation, and ebook packaging run inside your browser. The only optional non-origin network feature is the off-by-default <strong>AI Assistant</strong> inside the Universal Smart Extractor, which—only when configured and triggered by you—sends a compact structural DOM summary directly to your own chosen API provider or local model endpoint.</p>
           <p style="margin-block-start: 0.5rem;">Separately, <strong>this public documentation website</strong> (<code>wiltongabriel.github.io/WebPullBook</code>) uses <a href="https://www.goatcounter.com/">GoatCounter</a>, an open-source, cookieless analytics system, solely for aggregated page-view totals with zero cookies or personal user profiles.</p>
         </div>
 
         <div class="section-header" style="margin-block-start: 2rem;">
-          <h2>Privacy Commitments &amp; Zero-Collection Scope</h2>
+          <h2>Architecture &amp; Zero-Collection Scope</h2>
           <p>Aligned with Mozilla Add-ons zero-collection standards (<code>data_collection_permissions: ["none"]</code>) and Chrome Web Store Limited Use expectations:</p>
         </div>
 
         <div class="grid-4">
           <article class="card">
-            <h3>No Accounts or Servers</h3>
-            <p>WebPullBook requires no login or registration and communicates with no developer-controlled backend or cloud API.</p>
+            <h3>No Accounts or Developer Servers</h3>
+            <p>WebPullBook requires no login or registration and runs zero developer-controlled servers or cloud APIs.</p>
           </article>
 
           <article class="card">
-            <h3>Zero Telemetry</h3>
+            <h3>No Telemetry</h3>
             <p>The extension collects no behavioral analytics, crash dumps, reading history logs, advertising IDs, or keystrokes.</p>
           </article>
 
           <article class="card">
-            <h3>Local-Only Storage</h3>
+            <h3>Browser Profile Storage</h3>
             <p>Preferences, Library items, and caches stay inside your device profile (never pushed via <code>chrome.storage.sync</code>).</p>
           </article>
 
           <article class="card">
-            <h3>Fully Auditable</h3>
+            <h3>Auditable Code</h3>
             <p>Unbundled vanilla ES modules with strict <code>script-src 'self'</code> CSP and zero third-party runtime dependencies.</p>
           </article>
         </div>
@@ -154,7 +154,7 @@
           </article>
 
           <article class="card">
-            <h3>2. Local Processing, Origin Fetches &amp; Sessions</h3>
+            <h3>2. Browser Processing, Origin Requests &amp; Optional AI</h3>
             <ul>
               <li><strong>Direct Requests to Target Sites:</strong> When you load a story, run a Library update check, or pack chapters, your browser sends standard HTTP/HTTPS requests directly to the chosen website and its image CDNs (which remain governed by their own respective privacy policies).</li>
               <li><strong>Browser Session &amp; Safe Image Retry:</strong> Requests use <code>credentials: 'include'</code> so already signed-in tabs load normally; CDN hotlink errors trigger anonymous fallback retries (<code>credentials: 'omit'</code>, <code>referrerPolicy: 'no-referrer'</code>) and temporary session rules cleaned up when workspace tabs close.</li>
@@ -163,6 +163,16 @@
             </ul>
           </article>
         </div>
+
+        <article class="card" style="margin-block-start: 1.5rem;">
+          <h3>Optional AI Data Flow &amp; Exact Structural Digest</h3>
+          <p>Inside the <a href="features.html#smart-extractor">Universal Smart Extractor</a> (also documented in <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/docs/PRIVACY.md"><code>docs/PRIVACY.md</code></a>), any optional AI request follows strict structural limits:</p>
+          <ul>
+            <li><strong>What is included:</strong> Index URL, page <code>&lt;title&gt;</code>/<code>&lt;h1&gt;</code>, link-cluster CSS selectors with sample titles/URLs, non-link JS row counts, <code>&lt;select&gt;</code>/pagination button selectors, optional 1st-chapter prose candidate metrics (with short 110-char excerpts and next-link candidates), and an optional 1-line hint typed by you—all inspectable beforehand/afterward via <strong>Inspect structural digest sent to AI</strong>.</li>
+            <li><strong>What stays out:</strong> Cookies, passwords, full HTML pages, <code>&lt;script&gt;</code> bodies, full chapter prose, hidden form fields, and unrelated browser tabs are never included.</li>
+            <li><strong>Transport &amp; Key Protection:</strong> Cloud endpoints require HTTPS (Google Gemini keys go via <code>x-goog-api-key</code> header, never in URLs); plain HTTP is restricted to loopback hosts (<code>localhost</code> / <code>127.0.0.1</code> / <code>[::1]</code>). Returned plans are validated locally against real DOM nodes before applying, and any stored API key is excluded when exporting JSON configuration files.</li>
+          </ul>
+        </article>
       </div>
     </section>
 
@@ -390,7 +400,7 @@
 
       <div class="footer-bottom">
         <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.10.0-beta</span></span>
-        <span>Zero runtime dependencies • Local browser execution</span>
+        <span>Zero runtime dependencies • Browser-side execution • No developer server</span>
       </div>
     </div>
   </footer>

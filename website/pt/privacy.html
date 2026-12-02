@@ -110,35 +110,35 @@
     <section class="section">
       <div class="container">
         <div class="callout success" style="margin-block-start: 0;">
-          <strong>Resumo Executivo</strong>
-          <p>A <strong>extensão de navegador WebPullBook</strong> não coleta, registra, aluga, transmite nem vende dados pessoais, histórico de navegação ou telemetria de uso. Ela não opera servidores externos e não carrega scripts de rastreamento ou analytics: toda a extração, sanitização HTML, validação de imagens e empacotamento de ebooks ocorre localmente dentro do seu navegador.</p>
+          <strong>Resumo Geral</strong>
+          <p>A <strong>extensão de navegador WebPullBook</strong> não coleta, registra, aluga, transmite nem vende dados pessoais, histórico de navegação ou telemetria de uso. Ela não opera servidores do desenvolvedor e não carrega scripts de rastreamento: extração, sanitização HTML, validação de imagens e empacotamento de ebooks rodam dentro do seu navegador. O único recurso opcional que pode contatar outro endereço além do site da obra é o <strong>Assistente de IA</strong> (desativado por padrão no Universal Smart Extractor), que — apenas quando configurado e acionado por você — envia um resumo estrutural da página ao provedor escolhido por você ou a um modelo local.</p>
           <p style="margin-block-start: 0.5rem;">Separadamente, <strong>este site público de documentação</strong> (<code>wiltongabriel.github.io/WebPullBook</code>) utiliza o <a href="https://www.goatcounter.com/">GoatCounter</a>, uma ferramenta open source de métricas sem cookies, exclusivamente para contabilizar visualizações agregadas sem cookies nem perfis individuais.</p>
         </div>
 
         <div class="section-header" style="margin-block-start: 2rem;">
-          <h2>Compromissos de Privacidade &amp; Escopo Zero-Coleta</h2>
-          <p>Alinhado às exigências de privacidade do Mozilla Add-ons (<code>data_collection_permissions: ["none"]</code>) e às diretrizes de Uso Limitado de lojas de extensões:</p>
+          <h2>Arquitetura de Privacidade &amp; Escopo Sem Coleta</h2>
+          <p>Alinhado às diretrizes de zero coleta do Mozilla Add-ons (<code>data_collection_permissions: ["none"]</code>) e de Uso Limitado das lojas de extensões:</p>
         </div>
 
         <div class="grid-4">
           <article class="card">
-            <h3>Sem Contas ou Servidores</h3>
-            <p>O WebPullBook não exige cadastro e não se comunica com nenhum backend ou API em nuvem controlada pelo autor.</p>
+            <h3>Sem Contas ou Servidor Próprio</h3>
+            <p>O WebPullBook não exige cadastro e não se comunica com nenhum backend ou API controlada pelo autor.</p>
           </article>
 
           <article class="card">
-            <h3>Telemetria Zero</h3>
+            <h3>Sem Telemetria</h3>
             <p>A extensão não envia analytics de uso, logs de erro automáticos, histórico de leitura, IDs de anúncio ou digitação.</p>
           </article>
 
           <article class="card">
-            <h3>Dados Só no Dispositivo</h3>
+            <h3>Dados no Perfil do Navegador</h3>
             <p>Preferências, Biblioteca e caches ficam apenas no perfil local do navegador (nunca enviados via <code>chrome.storage.sync</code>).</p>
           </article>
 
           <article class="card">
-            <h3>Código 100% Auditável</h3>
-            <p>Módulos ES nativos legíveis sob CSP estrita <code>script-src 'self'</code> e zero dependências externas em runtime.</p>
+            <h3>Código Auditável</h3>
+            <p>Módulos ES nativos legíveis sob CSP estrita <code>script-src 'self'</code> e sem dependências externas de runtime.</p>
           </article>
         </div>
 
@@ -154,7 +154,7 @@
           </article>
 
           <article class="card">
-            <h3>2. Processamento Local, Sites de Origem &amp; Sessões</h3>
+            <h3>2. Processamento no Navegador, Sites de Origem &amp; IA Opcional</h3>
             <ul>
               <li><strong>Requisições Diretas aos Sites Escolhidos:</strong> Quando você carrega uma obra, verifica atualizações na Biblioteca ou exporta capítulos, seu navegador envia requisições HTTP/HTTPS diretas ao site escolhido e aos seus CDNs de imagem (que seguem suas próprias políticas de privacidade).</li>
               <li><strong>Sessão do Navegador &amp; Fallback de Imagens:</strong> A API <code>fetch()</code> usa <code>credentials: 'include'</code> para que páginas já abertas na sua sessão funcionem; falhas hotlink em CDNs usam retentativa anônima (<code>credentials: 'omit'</code>, <code>referrerPolicy: 'no-referrer'</code>) e regras temporárias removidas ao fechar o workspace.</li>
@@ -163,6 +163,16 @@
             </ul>
           </article>
         </div>
+
+        <article class="card" style="margin-block-start: 1.5rem;">
+          <h3>Fluxo Técnico da IA Opcional &amp; Conteúdo do Resumo Estrutural</h3>
+          <p>Dentro do <a href="features.html#smart-extractor">Universal Smart Extractor</a> (detalhado também em <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/docs/pt/PRIVACY.pt.md"><code>docs/pt/PRIVACY.pt.md</code></a>), chamadas opcionais à IA seguem limites rígidos:</p>
+          <ul>
+            <li><strong>O que é enviado:</strong> URL da obra, <code>&lt;title&gt;</code>/<code>&lt;h1&gt;</code>, seletores de grupos de links com amostras curtas, contagens de linhas JS sem link, amostras de <code>&lt;select&gt;</code>/paginação, métricas de candidatos a texto do 1º capítulo (com trechos de até 110 caracteres e candidatos a botão Próximo) e eventual dica de 1 linha escrita por você — tudo inspecionável em <strong>Ver resumo estrutural enviado à IA</strong>.</li>
+            <li><strong>O que nunca sai do navegador:</strong> Cookies, senhas, HTML completo, scripts (<code>&lt;script&gt;</code>), texto integral dos capítulos, campos ocultos de formulário e outras abas abertas nunca são incluídos.</li>
+            <li><strong>Transporte e Proteção da Chave:</strong> Endpoints remotos exigem HTTPS (no Google Gemini a chave vai no cabeçalho <code>x-goog-api-key</code>, nunca na URL); HTTP simples é permitido somente para localhost (<code>localhost</code> / <code>127.0.0.1</code> / <code>[::1]</code>). Planos retornados passam por validação local no DOM real antes de qualquer aplicação, e chaves salvas são excluídas ao exportar configurações em JSON.</li>
+          </ul>
+        </article>
       </div>
     </section>
 
@@ -390,7 +400,7 @@
 
       <div class="footer-bottom">
         <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.10.0-beta</span></span>
-        <span>Zero dependências de runtime • Execução local no navegador</span>
+        <span>Zero dependências de runtime • Execução no navegador • Sem servidor próprio</span>
       </div>
     </div>
   </footer>

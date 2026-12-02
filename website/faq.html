@@ -53,7 +53,7 @@
         "name": "Does any data leave my browser when using WebPullBook?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "The WebPullBook browser extension has no backend server, no telemetry, and no analytics. All parsing, XHTML sanitization, image conversion, and ZIP/EPUB packaging run locally in your browser, and network requests go directly from your browser only to the websites you choose to extract. Separately, this public documentation website uses GoatCounter for cookieless, aggregated page-view counts without personal tracking."
+          "text": "The WebPullBook browser extension has no developer server, no telemetry, and no analytics. Parsing, XHTML sanitization, image conversion, and ZIP/EPUB packaging run in your browser, and network requests go directly only to the websites you choose to extract (plus your own configured API provider or local Ollama/LM Studio endpoint only when you explicitly run the optional AI Assistant in the Universal Smart Extractor). Separately, this public documentation website uses GoatCounter for cookieless, aggregated page-view counts without personal tracking."
         }
       },
       {
@@ -77,7 +77,7 @@
         "name": "Do exported EPUB or HTML books require internet access to open?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. Covers, text, stylesheets, and chapter images are downloaded and bundled directly inside the generated .epub or Single-File .html file so books open 100% offline."
+          "text": "No. Covers, text, stylesheets, and chapter images are downloaded and bundled directly inside the generated .epub or Single-File .html file so books open offline."
         }
       }
     ]
@@ -238,7 +238,14 @@
           <details>
             <summary>What should I do if a website loads 0 chapters or misses chapter content?</summary>
             <div class="details-body">
-              <p>Paste the <strong>1st chapter URL</strong> (or choose it via <strong>Use open tab</strong>) in the field below <em>More metadata</em> and click <strong>Find chapters</strong>, or use <strong>Select on page</strong> inside the <strong>Assistant</strong> to highlight chapters directly in the open tab. For full manual overrides, go to <strong>Settings &rarr; Extraction, Parser &amp; Rules</strong> (or switch <strong>Extraction Mode</strong> to <strong>Assisted</strong> / <strong>Manual</strong>), use <strong>Pick</strong>, check with <strong>Test selectors</strong>, and click <strong>Save for Domain</strong>—or click <strong>Report site on GitHub</strong> if the site needs deeper investigation.</p>
+              <p>Paste the <strong>1st chapter URL</strong> (or choose it via <strong>Use open tab</strong>) in the field below <em>More metadata</em> and click <strong>Find chapters</strong>, or use <strong>Select on page</strong> inside the <strong>Assistant</strong> to highlight chapters directly in the open tab (with <strong>Pause picking</strong> if you need to dismiss popups/ads first, and <strong>Done</strong> when highlighted). For full manual overrides, go to <strong>Settings &rarr; Extraction, Parser &amp; Rules</strong> (or switch <strong>Extraction Mode</strong> to <strong>Assisted</strong> / <strong>Manual</strong>), use <strong>Pick</strong>, check with <strong>Test selectors</strong>, and click <strong>Save for Domain</strong>—or click <strong>Report site on GitHub</strong> if the site needs deeper investigation. See <a href="features.html#smart-extractor">How Universal Smart Extractor works</a>.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>How does the optional AI Assistant work inside Universal Smart Extractor?</summary>
+            <div class="details-body">
+              <p>Disabled by default in <strong>Settings &rarr; AI Assistant</strong>. You can configure your own API key (<strong>Google Gemini</strong> or an <strong>OpenAI-compatible</strong> endpoint) or point to a local model server (<strong>Ollama</strong> or <strong>LM Studio</strong>). After confirming the disclosure dialog, clicking <strong>Analyze with AI</strong> sends only a compact structural DOM summary (never cookies, credentials, or unrelated tabs)—which you can inspect before/after in <strong>Inspect structural digest</strong> alongside an optional 1-line hint. WebPullBook validates the returned plan locally against real DOM elements (with one automatic retry) or, when the site relies on unsupported mechanisms, recommends opening a pre-filled GitHub issue. WebPullBook uses no developer server and holds no affiliation with chosen providers; API keys stay only in your browser profile and are excluded from exported backups.</p>
             </div>
           </details>
 
@@ -342,7 +349,7 @@
           <details>
             <summary>Do exported EPUB or HTML books need internet access to read or display images?</summary>
             <div class="details-body">
-              <p>No. WebPullBook downloads covers, chapter stylesheets, and verified images directly into the <code>.epub</code> package (or bundles them inline inside Single-File <code>.html</code>) so every chapter opens completely offline.</p>
+              <p>No. WebPullBook downloads covers, chapter stylesheets, and verified images directly into the <code>.epub</code> package (or bundles them inline inside Single-File <code>.html</code>) so every chapter opens offline.</p>
             </div>
           </details>
 
@@ -428,7 +435,7 @@
 
       <div class="footer-bottom">
         <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.10.0-beta</span></span>
-        <span>Zero runtime dependencies • Local browser execution</span>
+        <span>Zero runtime dependencies • Browser-side execution • No developer server</span>
       </div>
     </div>
   </footer>

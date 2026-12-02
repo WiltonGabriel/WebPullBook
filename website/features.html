@@ -234,10 +234,57 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="smart-extractor">
       <div class="container">
         <div class="section-header">
-          <h2>3. Inside Settings, Export Options &amp; Diagnostic Logs</h2>
+          <h2>3. Universal Smart Extractor &amp; Optional AI Analysis</h2>
+          <p>How WebPullBook's generic extractor (<code>generic-html</code>) discovers chapters and readable prose on unfamiliar websites—combining local DOM heuristics, 1st-chapter URL seeding, interactive on-page selection, and an optional user-configured AI analysis step.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Automatic Discovery &amp; SPA Fallback</h3>
+            <ul>
+              <li><strong>Multi-Signal Chapter Detection:</strong> Evaluates link-cluster URL templates, <code>&lt;select&gt;</code> chapter dropdowns, JSON-LD <code>ItemList</code> metadata, documentation sidebars, and RSS/Atom feeds while rejecting tag/genre clouds.</li>
+              <li><strong>JS Rows &amp; Sequential Links:</strong> Detects non-link JS rows (such as clickable <code>button</code>/<code>div</code> items without <code>href</code>) and verifies <em>"Next Chapter"</em> links with a 1-hop preview before crawling sequentially.</li>
+              <li><strong>Prose Isolation &amp; SPA Rendering:</strong> Rejects deceptive thin containers to isolate real chapter text and falls back to background tab rendering (<code>TabRenderPool</code>) if static HTML returns an empty JS shell.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Extraction Modes &amp; 1st-Chapter URL Seeding</h3>
+            <ul>
+              <li><strong>Configurable Modes:</strong> Switch between <strong>Automatic</strong>, <strong>Assisted</strong> (opens the Assistant proactively and asks on ambiguous lists), <strong>Manual</strong> (relies strictly on saved/manual CSS selectors), and <strong>Custom</strong>.</li>
+              <li><strong>1st-Chapter URL Field:</strong> Whenever the Universal Smart Extractor is active, a dedicated <strong>1st-chapter URL</strong> field appears directly below <em>More metadata</em> (with <strong>Use open tab</strong> and a reminder banner until filled) so non-link rows or partial pages can be inferred automatically.</li>
+              <li><strong>Extra Hints:</strong> Optional 2nd-chapter URL refinement (lowest common ancestor in the DOM) and numeric range generation when chapter URLs follow a sequential index pattern.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Interactive Visual Selector (Select on Page)</h3>
+            <ul>
+              <li><strong>Live Highlighting &amp; Refinement:</strong> Clicking <strong>Select on page</strong> (for chapter list, chapter body, excluded blocks, or Next button) highlights matching items directly on the open site tab, with <strong>Refine (2nd ch.)</strong>, <strong>+ Scope</strong>, and <strong>− Scope</strong>.</li>
+              <li><strong>Pause to Dismiss Popups:</strong> A <strong>Pause picking</strong> button (or shortcut <code>P</code> / <code>Alt+Click</code>) lets clicks pass normally to the website—useful to close overlays, ad blockers, or cookie banners and open collapsed tabs—before resuming.</li>
+              <li><strong>Done vs. Cancel &amp; Boilerplate Detection:</strong> Click <strong>Done</strong> to apply the highlighted selection and return to WebPullBook, or <strong>Cancel</strong> (<code>ESC</code>) to exit without leaving the site tab. You can also run <strong>Test selectors</strong> directly inside the Assistant, which compares sampled chapters to suggest one-click cleanup filters for repeated header/footer notices.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Embedded Optional AI Analysis (BYOK / Local)</h3>
+            <ul>
+              <li><strong>Opt-In Configuration:</strong> Disabled by default in <strong>Settings &rarr; AI Assistant</strong>. Configure your own API key (<strong>Google Gemini</strong>, <strong>OpenAI / ChatGPT</strong>, or compatible HTTPS endpoint) or a local model server (<strong>Ollama</strong> / <strong>LM Studio</strong>) and test connectivity before use.</li>
+              <li><strong>Structural Digest &amp; Transparency:</strong> After confirming the disclosure dialog, clicking <strong>Analyze with AI</strong> sends only a compact structural DOM summary (along with an optional 1-line user hint and inspectable in <strong>Inspect structural digest</strong>)—never cookies or unrelated browser history.</li>
+              <li><strong>Local Validation &amp; Honest Limits:</strong> WebPullBook validates the returned plan locally against real DOM elements (with 1 retry). If a site requires tools WebPullBook lacks (e.g., encrypted readers or opaque APIs), the AI flags that limitation and recommends opening a pre-filled <strong>Report site on GitHub</strong> issue. WebPullBook uses no developer server and holds no affiliation with external providers; API keys remain in your browser profile and are excluded from backups.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="container">
+        <div class="section-header">
+          <h2>4. Inside Settings, Export Options &amp; Diagnostic Logs</h2>
           <p><strong>Settings</strong> organizes preferences into independent sections—each with its own <strong>Restore Default</strong> confirmation reset—alongside dedicated <strong>Logs</strong> and <strong>About</strong> tabs. Interface language and theme sit right under <strong>General &amp; Export Profile</strong> so the top bar stays uncluttered on desktop and Android.</p>
         </div>
 
@@ -253,8 +300,8 @@
           </article>
 
           <article class="card">
-            <h3>Extraction Modes, Assistant &amp; Domain Rules</h3>
-            <p>Switch cleanly between <strong>Automatic</strong>, <strong>Assisted</strong>, <strong>Manual</strong>, and <strong>Custom</strong> extraction modes. When the <strong>Universal Smart Extractor</strong> is active, enter the <strong>1st-chapter URL</strong> directly below <em>More metadata</em>, review disambiguation polls or 1-hop Next-chapter confirmations in the <strong>Assistant</strong>, highlight chapters live on any page with <strong>Select on page</strong> / <strong>Pick</strong>, optionally run <strong>Analyze with AI</strong> using your own API key (Google Gemini, OpenAI-compatible) or local endpoint (Ollama / LM Studio) with digest inspection and automatic DOM validation, save isolated <strong>Domain Rules</strong>, or open pre-filled <strong>Report site on GitHub</strong> issues.</p>
+            <h3>Extraction, Selectors &amp; Domain Rules</h3>
+            <p>Adjust parser selection, CSS selectors, regex text cleanup, optional AI provider settings, and isolated <strong>Domain Rules</strong> (per-site selectors and SPA mode toggle), or switch between <strong>Automatic</strong>, <strong>Assisted</strong>, and <strong>Manual</strong> modes documented in <a href="#smart-extractor">Section 3 (Universal Smart Extractor)</a>.</p>
           </article>
 
           <article class="card">
@@ -280,17 +327,17 @@
           </figure>
 
           <figure class="screenshot-card">
-            <img src="assets/screenshots/workspace-epub-export.png" alt="WebPullBook completed EPUB export showing 100% progress, Safe Mode toggle, and cached status badges" width="1280" height="800" loading="lazy">
+            <img src="assets/screenshots/workspace-epub-export.png" alt="WebPullBook completed EPUB export progress, Safe Mode toggle, and cached status badges" width="1280" height="800" loading="lazy">
             <figcaption><strong>Controlled Exports:</strong> live progress tracking, mid-run Safe Mode toggle, pause/cancel recovery, and per-chapter cache badges.</figcaption>
           </figure>
         </div>
       </div>
     </section>
 
-    <section class="section alt">
+    <section class="section">
       <div class="container">
         <div class="section-header">
-          <h2>4. Library, Resumable Cache &amp; Reading Comfort</h2>
+          <h2>5. Library, Resumable Cache &amp; Reading Comfort</h2>
           <p>Track ongoing stories for weeks without losing your place, pick up interrupted downloads automatically, and read the interface comfortably day or night.</p>
         </div>
 
@@ -325,11 +372,11 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section alt">
       <div class="container">
         <div class="section-header">
-          <h2>5. Under the Hood: Extraction &amp; Security Pipeline</h2>
-          <p>Every extraction runs locally as vanilla ES modules inside your browser—with zero bundler, zero build step, and zero runtime dependencies—pairing everyday usability with strict security boundaries.</p>
+          <h2>6. Under the Hood: Architecture &amp; Security Pipeline</h2>
+          <p>Core extraction and packaging run in your browser as vanilla ES modules—with zero bundler, zero build step, and zero third-party runtime dependencies—pairing everyday usability with strict security boundaries.</p>
         </div>
 
         <div class="grid-3">
@@ -339,8 +386,8 @@
           </article>
 
           <article class="card">
-            <h3>DOM Scoring &amp; Universal Extractor</h3>
-            <p>Adapters inheriting from <code>BaseParser</code> compete via structural <code>matchScore</code>. When no layout matches, the <strong>Universal Smart Extractor</strong> checks URL templates, <code>&lt;select&gt;</code>, JSON-LD, and docs sidebars, verifies sequential <em>"Next"</em> buttons with a 1-hop preview, and offers First-Chapter URL seeding, quick polls, Extraction Modes, or 1–2 click live visual selection on the open page.</p>
+            <h3>DOM Scoring &amp; Adapter Registry</h3>
+            <p>Specialized adapters inheriting from <code>BaseParser</code> compete via structural <code>matchScore</code>. When no site adapter matches, the extension hands off automatically to the <a href="#smart-extractor">Universal Smart Extractor</a> (<code>generic-html</code>).</p>
           </article>
 
           <article class="card">
@@ -401,7 +448,7 @@
 
       <div class="footer-bottom">
         <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.10.0-beta</span></span>
-        <span>Zero runtime dependencies • Local browser execution</span>
+        <span>Zero runtime dependencies • Browser-side execution • No developer server</span>
       </div>
     </div>
   </footer>

@@ -7,7 +7,7 @@ Contributions are welcome—feel free to open a pull request updating the status
 >
 > **Architecture note:** WebPullBook prioritizes **general structural compatibility** (`BaseParser`, `GenericHtmlParser`, `HtmlSanitizer`) over brittle domain- or URL-specific logic. When testing a new site, prefer improving generic heuristics first so compatibility holds even if a site changes domains or URLs.
 
-> **Note about unlisted websites:** A site not appearing in *Verified & Tested* below can still work. WebPullBook includes the **Universal Smart Extractor** (`generic-html`), sequential *"Next Chapter"* detection, SPA tab rendering, and the visual **Pick** selector—try loading the page directly first.
+> **Note about unlisted websites:** A site not appearing in *Verified & Tested* below can still work. WebPullBook includes the **Universal Smart Extractor** (`generic-html`), sequential *"Next Chapter"* detection, SPA tab rendering, the interactive **Select on page** / **Pick** selector (with pause-to-dismiss popups), and optional user-configured AI structural analysis—try loading the page directly first.
 
 ## Verified & Tested (Verificados e Testados)
 
@@ -36,7 +36,7 @@ Sites without a dedicated adapter that work via WebPullBook's generic HTML extra
 
 | Pattern / Layout | Adapter / Mode | Notes |
 | :--- | :--- | :--- |
-| Static HTML chapter indexes, blogs & paginated lists (`rel="next"`) | `generic-html` | Uses link-cluster scoring, prose density extraction, heuristic selector assistant, and visual picker. |
+| Static HTML chapter indexes, blogs & paginated lists (`rel="next"`) | `generic-html` | Uses link-cluster scoring, prose density extraction, 1st-chapter URL seeding, interactive visual picker, and optional BYOK/local AI analysis. |
 | Sequential chapters without a TOC page | `generic-html` ("Next Chapter" crawl) | Automatically crawls sequential *"Next Chapter"* links when landing on a prose chapter. |
 | JavaScript / SPA pages (React, Vue, Next.js) | Tab rendering (`renderWithTab`) | Extracts hydrated DOM via open or background browser tab when static HTML is an empty shell. |
 | Open browser tabs | Merge Tabs | Compiles open HTTP/HTTPS tabs into a single anthology or standalone books. |

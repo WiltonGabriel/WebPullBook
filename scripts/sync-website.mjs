@@ -146,8 +146,8 @@ const PT_TRANSLATIONS = {
   // Tier 3
   'Static HTML chapter indexes, blogs & paginated lists (`rel="next"`)':
     'Índices HTML estáticos, blogs e listas paginadas (`rel="next"`)',
-  'Uses link-cluster scoring, prose density extraction, heuristic selector assistant, and visual picker.':
-    'Usa pontuação de clusters de links, extração por densidade de prosa, assistente heurístico de seletores e seletor visual Apontar.',
+  'Uses link-cluster scoring, prose density extraction, 1st-chapter URL seeding, interactive visual picker, and optional BYOK/local AI analysis.':
+    'Usa pontuação de clusters de links, extração por densidade de prosa, pista pela URL do 1º capítulo, seletor visual interativo e análise opcional por IA com chave própria ou servidor local.',
   'Sequential chapters without a TOC page':
     'Capítulos sequenciais sem página de sumário',
   '`generic-html` ("Next Chapter" crawl)':

@@ -2,7 +2,7 @@
 
 Authoritative architectural, security, source-of-truth, and workflow instructions for AI coding agents working on **WebPullBook**.
 
-For human contributor guides and parser tutorials, see [CONTRIBUTING.md](CONTRIBUTING.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md), and [docs/READER_PRESETS.md](docs/READER_PRESETS.md).
+For human contributor guides and parser tutorials, see [CONTRIBUTING.md](CONTRIBUTING.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md), [docs/PRIVACY.md](docs/PRIVACY.md), [docs/SMART_EXTRACTOR.md](docs/SMART_EXTRACTOR.md), and [docs/READER_PRESETS.md](docs/READER_PRESETS.md).
 
 ---
 
@@ -26,7 +26,7 @@ WebPullBook/
 ├── README.md / README.pt.md  # Primary repository documentation (EN / PT-BR mirrors)
 ├── manifest.json             # Cross-browser MV3 declaration (Chrome + Firefox gecko)
 ├── package.json              # Scripts & devDependencies (jsdom, fake-indexeddb, @biomejs/biome, addons-linter, playwright)
-├── docs/                     # COMPATIBILITY.md, READER_PRESETS*.md, SEO guide & docs/pt/ mirrors
+├── docs/                     # COMPATIBILITY.md, PRIVACY.md, SMART_EXTRACTOR.md, READER_PRESETS*.md, SEO guide & docs/pt/ mirrors
 ├── icons/                    # Extension icons (SVG + PNG)
 ├── scripts/                  # check.mjs (lint), sync-website.mjs, verify-website.mjs, extract-release-notes.mjs
 ├── src/
@@ -62,7 +62,7 @@ Always inspect the target source file before editing. Key boundaries and invaria
   - `state.js` owns `DEFAULT_OPTIONS`, format-independent function-first `READER_PRESETS` (`standard`, `compact`, `textonly`, `compat` + `custom`), `EXTRACTION_MODES` (`auto`, `assisted`, `manual` + `custom`), `normalizeReaderPresetId()`, `resolveExtractionMode()`, and parser-aware `getCacheKey()`.
   - `options-storage.js` enforces `stripSiteScopedOptions()`, `stripSensitiveOptions()` (omitting `aiApiKey` from backups), `sanitizeImportedOptions()`, `sanitizeCoverPreviewUrl()`, dynamic profile summaries, synchronized `applyExtractionMode()`, and End Page default pre-fill + live `updateEndPagePreview()`; `domain-rules-ui.js` enforces `sanitizeDomainRules()` (`nextSelector` included) and per-series `renderWithTab` scoping.
   - `locales/pt.js` & `locales/en.js` maintain strict PT/EN parity, with `i18n.js` handling `data-i18n`, `data-i18n-placeholder`, `data-i18n-title`, `data-i18n-aria`, and `data-i18n-alt`.
-  - Modular UI controllers (`series-loader.js`, `smart-assistant-ui.js` with dedicated `#smart-seed-section` below *More metadata*, quick disambiguation polls, seed URL inference, Next-chapter lookahead confirmation, live crawl + Stop, RSS preview, consent-gated optional AI analysis + digest preview, and GitHub issue pre-fill, `chapters-ui.js` with Volume `<select>`, per-row delete, confirmed `Remover desmarcados` + 1-step Undo, `chapter-modals.js` with `pinnedCacheKey`, snapshot restore & quick pick buttons, `volume-modals.js`, `cover-ui.js`, `cover-editor.js` with responsive zoom/pan/crop geometry, `export-runner.js`, `library-ui.js`, `library-view.js`, `cache-sessions-ui.js`, `directory-handle.js`, `download-storage.js` with path-traversal validation, lifetime-safe Blob URLs, and forced Save-As prompt diagnostics, `domain-rules-ui.js`, `tab-picker.js` with live 1–2 click Visual Assisted Mode & non-link row feedback + `batch-queue-ui.js` for Merge Tabs `Merge`/`Batch`, `settings-io.js`, `logger.js` with `openConfirmModal` and deferred hidden-tab rendering, `workspace.js`).
+  - Modular UI controllers (`series-loader.js`, `smart-assistant-ui.js` with dedicated `#smart-seed-section` below *More metadata*, quick disambiguation polls, seed URL inference, Next-chapter lookahead confirmation, live crawl + Stop, RSS preview, consent-gated optional AI analysis + digest preview, and GitHub issue pre-fill, `chapters-ui.js` with Volume `<select>`, per-row delete, confirmed `Remover desmarcados` + 1-step Undo, `chapter-modals.js` with `pinnedCacheKey`, snapshot restore & quick pick buttons, `volume-modals.js`, `cover-ui.js`, `cover-editor.js` with responsive zoom/pan/crop geometry, `export-runner.js`, `library-ui.js`, `library-view.js`, `cache-sessions-ui.js`, `directory-handle.js`, `download-storage.js` with path-traversal validation, lifetime-safe Blob URLs, and forced Save-As prompt diagnostics, `domain-rules-ui.js`, `tab-picker.js` with live 1–2 click Visual Assisted Mode, Pause/Resume passthrough for popups, single/list `Done` confirmation, stay-on-tab `Cancel`, and non-link row feedback + `batch-queue-ui.js` for Merge Tabs `Merge`/`Batch`, `settings-io.js`, `logger.js` with `openConfirmModal` and deferred hidden-tab rendering, `workspace.js`).
 
 ---
 

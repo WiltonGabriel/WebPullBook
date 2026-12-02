@@ -142,7 +142,7 @@
         <div>
           <h1>Turn web novels, articles, and open tabs into clean offline ebooks</h1>
           <p class="hero-lead">
-            <strong>WebPullBook</strong> is a free, open-source browser extension that removes web clutter and packages multi-chapter stories, fanfiction, documentation, and reading tabs into neat <strong>EPUB</strong>, <strong>PDF</strong>, <strong>HTML</strong>, <strong>Markdown</strong>, and <strong>Text</strong> books ready for <strong>Kindle</strong>, <strong>Kobo</strong>, <strong>Calibre</strong>, phones, and tablets.
+            <strong>WebPullBook</strong> is an open-source browser extension that removes web clutter and packages multi-chapter stories, fanfiction, documentation, and reading tabs into neat <strong>EPUB</strong>, <strong>PDF</strong>, <strong>HTML</strong>, <strong>Markdown</strong>, and <strong>Text</strong> books ready for <strong>Kindle</strong>, <strong>Kobo</strong>, <strong>Calibre</strong>, phones, and tablets.
           </p>
           <div class="cta-row">
             <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Add to Firefox (Desktop &amp; Android)</a>
@@ -150,8 +150,8 @@
             <a class="btn secondary" href="https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.10.0" data-wpb-link="releasesLatest">Manual Download</a>
           </div>
           <ul class="trust-strip" aria-label="Core highlights">
-            <li>Free &amp; Open Source (AGPLv3)</li>
-            <li>Runs 100% Locally in Your Browser</li>
+            <li>Open Source (GNU AGPLv3)</li>
+            <li>Browser-Side Processing (No Developer Server)</li>
             <li>No Account or Telemetry</li>
             <li>Firefox 128+, Firefox Android 142+ &amp; Chromium</li>
           </ul>
@@ -204,7 +204,7 @@
 
           <div id="panel-shot-export" class="showcase-panel" role="tabpanel" aria-labelledby="tab-shot-export" hidden>
             <figure class="showcase-figure">
-              <img src="assets/screenshots/workspace-epub-export.png" alt="WebPullBook completed EPUB export showing 100% progress bar and chapter status badges" width="1280" height="800" loading="lazy">
+              <img src="assets/screenshots/workspace-epub-export.png" alt="WebPullBook completed EPUB export progress bar and chapter status badges" width="1280" height="800" loading="lazy">
               <figcaption class="showcase-caption">EPUB Export: generates EPUB 2 and EPUB 3 files validated with W3C EPUBCheck and logs per-chapter status.</figcaption>
             </figure>
           </div>
@@ -418,20 +418,20 @@
     <section class="section">
       <div class="container">
         <div class="section-header">
-          <h2>Private by Design, Open Source &amp; Community-Driven</h2>
-          <p>Built to respect your reading privacy and remain completely inspectable in source form.</p>
+          <h2>How Data Processing &amp; Source Code Work</h2>
+          <p>How WebPullBook runs in your browser, handles network requests, and keeps its source code auditable.</p>
         </div>
 
         <div class="grid-2">
           <article class="card">
-            <h3>Zero Servers &amp; Zero Tracking in the Extension</h3>
-            <p>WebPullBook never asks for an account, collects zero usage telemetry inside the extension, and keeps your settings, Library, and download cache solely on your device. Requests go straight from your browser only to the sites you choose to save.</p>
+            <h3>No Developer Servers, Accounts, or Telemetry</h3>
+            <p>WebPullBook requires no account, runs zero developer servers, and keeps settings, Library, and caches on your device. Requests go directly from your browser only to the websites you choose (and, if you explicitly enable and trigger the optional AI Assistant in the Universal Smart Extractor, a compact DOM summary goes to your own configured API provider or local model).</p>
             <p><a href="privacy.html">Read Privacy Policy &amp; Permissions Breakdown &rarr;</a></p>
           </article>
 
           <article class="card">
             <h3>Open Source Under GNU AGPLv3</h3>
-            <p>Written cleanly in plain JavaScript with zero third-party runtime packages. Anyone can verify how it works, report websites or bugs, translate guides, test e-readers, or contribute new site adapters.</p>
+            <p>Written in plain ES modules with zero runtime dependencies. Anyone can inspect how it works, report websites or bugs, translate guides, test e-readers, or contribute new site adapters.</p>
             <p><a href="contributing.html">See How WebPullBook Works &amp; How to Help &rarr;</a></p>
           </article>
         </div>
@@ -463,14 +463,14 @@
           <details>
             <summary>What if a story website isn't listed on the Compatibility page?</summary>
             <div class="details-body">
-              <p>You can still test it right away. The <strong>Universal Smart Extractor</strong> (<code>generic-html</code>) detects chapter lists automatically, follows sequential <em>"Next Chapter"</em> links, renders JavaScript sites via background tab, and includes a point-and-click <strong>Pick</strong> button for custom layouts. See <a href="compatibility.html">Compatibility</a>.</p>
+              <p>You can still test it right away. The <strong>Universal Smart Extractor</strong> (<code>generic-html</code>) detects chapter lists automatically, follows sequential <em>"Next Chapter"</em> links, renders JavaScript sites via background tab, includes the interactive <strong>Select on page</strong> picker, and offers an optional user-configured AI analysis step. See <a href="features.html#smart-extractor">How Universal Smart Extractor works</a> and <a href="compatibility.html">Compatibility</a>.</p>
             </div>
           </details>
 
           <details>
             <summary>Does WebPullBook upload my reading history or files anywhere?</summary>
             <div class="details-body">
-              <p>No. Everything happens directly inside your browser—there is no account, no cloud server, and zero tracking inside the extension. Your browser only contacts the web pages you choose to download. This public website separately uses privacy-friendly <a href="https://www.goatcounter.com/">GoatCounter</a> visit totals without cookies. Read our <a href="privacy.html">Privacy Policy</a>.</p>
+              <p>Extraction, sanitization, and packaging happen inside your browser—there is no account, no developer server, and no telemetry inside the extension. Your browser contacts the web pages you choose to download, plus your own configured API provider (or local Ollama/LM Studio) only if you explicitly enable and run the optional AI Assistant inside the Universal Smart Extractor. This public website separately uses privacy-friendly <a href="https://www.goatcounter.com/">GoatCounter</a> visit totals without cookies. Read our <a href="privacy.html">Privacy Policy</a>.</p>
             </div>
           </details>
 
@@ -532,7 +532,7 @@
 
       <div class="footer-bottom">
         <span>Created and maintained by <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> &amp; contributors • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">GNU AGPLv3 License</a> • <span data-wpb-version data-wpb-version-prefix="Version ">Version v1.10.0-beta</span></span>
-        <span>Zero runtime dependencies • Local browser execution</span>
+        <span>Zero runtime dependencies • Browser-side execution • No developer server</span>
       </div>
     </div>
   </footer>

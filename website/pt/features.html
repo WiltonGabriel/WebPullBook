@@ -234,10 +234,57 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="smart-extractor">
       <div class="container">
         <div class="section-header">
-          <h2>3. Por Dentro de Configurações, Exportação &amp; Aba Logs</h2>
+          <h2>3. Universal Smart Extractor &amp; Análise Opcional com IA</h2>
+          <p>Como o extrator genérico do WebPullBook (<code>generic-html</code>) localiza capítulos e texto legível em sites sem adaptador específico — combinando heurísticas locais de DOM, pista pela URL do 1º capítulo, seleção visual na página e análise opcional com IA configurada pelo usuário.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Descoberta Automática &amp; Fallback SPA</h3>
+            <ul>
+              <li><strong>Múltiplos Sinais Estruturais:</strong> Analisa agrupamentos de links e moldes de URL, menus <code>&lt;select&gt;</code>, JSON-LD <code>ItemList</code>, sumários de documentação e feeds RSS/Atom, filtrando blocos de tags ou gêneros.</li>
+              <li><strong>Linhas JS &amp; Botão Próximo:</strong> Detecta listas sem link direto (botões ou blocos clicáveis sem <code>href</code>) e verifica links de <em>"Próximo Capítulo"</em> em 1 passo antes de iniciar a coleta sequencial.</li>
+              <li><strong>Isolamento de Texto &amp; Modo SPA:</strong> Descarta blocos enganosos com texto curto para isolar a prosa real do capítulo e recorre à renderização em aba auxiliar (<code>TabRenderPool</code>) quando o HTML estático vem vazio.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Modos de Extração &amp; URL do 1º Capítulo</h3>
+            <ul>
+              <li><strong>Modos Configuráveis:</strong> Alterne entre <strong>Automático</strong>, <strong>Assistido</strong> (abre o Assistente quando há dúvida e pergunta em listas ambíguas), <strong>Manual</strong> (usa estritamente os seletores definidos) e <strong>Personalizado</strong>.</li>
+              <li><strong>Campo URL do 1º Capítulo:</strong> Sempre que o Universal Smart Extractor estiver ativo, o campo <strong>URL do 1º capítulo</strong> aparece logo abaixo de <em>Mais metadados</em> (com <strong>Usar aba aberta</strong> e aviso até ser preenchido) para inferir capítulos a partir da URL inicial.</li>
+              <li><strong>Pistas Extras:</strong> Refinamento opcional informando a URL do 2º capítulo (ancestral comum no DOM) e geração de faixa numérica quando as URLs seguem sequência regular.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Seletor Visual na Página (Selecionar na página)</h3>
+            <ul>
+              <li><strong>Destaque ao Vivo &amp; Ajuste de Escopo:</strong> Ao clicar em <strong>Selecionar na página</strong> (para lista, conteúdo, exclusões ou botão Próximo), os itens encontrados são destacados na própria aba do site com controles <strong>Refinar (2º cap.)</strong>, <strong>+ Escopo</strong> e <strong>− Escopo</strong>.</li>
+              <li><strong>Pausa para Interagir com o Site:</strong> O botão <strong>Pausar seleção</strong> (ou atalho <code>P</code> / <code>Alt+Clique</code>) libera os cliques normais na página — útil para fechar anúncios, pop-ups ou banners de cookies e expandir abas fechadas — antes de retomar.</li>
+              <li><strong>Concluir, Cancelar &amp; Detecção de Avisos Repetidos:</strong> Clique em <strong>Concluir</strong> para aplicar o seletor capturado e voltar ao WebPullBook, ou em <strong>Cancelar</strong> (<code>ESC</code>) para encerrar permanecendo na página. O botão <strong>Testar seletores</strong> direto no Assistente também compara capítulos amostrados e sugere adicionar linhas repetidas de rodapé/aviso ao filtro em 1 clique.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Análise Opcional com IA Embutida (Chave Própria / Local)</h3>
+            <ul>
+              <li><strong>Configuração Opcional:</strong> Desativada por padrão em <strong>Configurações &rarr; Assistente de IA</strong>. Você pode informar sua própria chave (<strong>Google Gemini</strong>, <strong>OpenAI / ChatGPT</strong> ou API compatível via HTTPS) ou conectar a um modelo local (<strong>Ollama</strong> / <strong>LM Studio</strong>) e testar a conexão antes de usar.</li>
+              <li><strong>Resumo Estrutural Inspecionável:</strong> Após confirmar o aviso inicial, clicar em <strong>Analisar com IA</strong> envia apenas um resumo estrutural compacto da página (junto com uma dica opcional de 1 linha, visível em <strong>Ver resumo estrutural enviado à IA</strong>) — nunca cookies ou histórico de navegação.</li>
+              <li><strong>Validação Local &amp; Limites Claros:</strong> O WebPullBook testa o plano retornado diretamente contra o DOM real da página (com 1 retentativa). Se o site exigir ferramentas que a extensão não possui, a IA aponta essa limitação e sugere abrir um relato pré-preenchido em <strong>Reportar site no GitHub</strong>. Não há servidor do desenvolvedor nem vínculo com provedores externos; chaves permanecem no navegador e são omitidas de backups.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="container">
+        <div class="section-header">
+          <h2>4. Por Dentro de Configurações, Exportação &amp; Aba Logs</h2>
           <p>A aba <strong>Configurações</strong> organiza todas as preferências em blocos independentes — cada um com botão de <strong>Restaurar Padrão</strong> com confirmação — ao lado das abas <strong>Logs</strong> e <strong>Sobre</strong>. Idioma e tema ficam logo abaixo de <strong>Geral &amp; Perfil de Exportação</strong>, mantendo o cabeçalho limpo no desktop e no Android.</p>
         </div>
 
@@ -253,8 +300,8 @@
           </article>
 
           <article class="card">
-            <h3>Modos de Extração, Assistente &amp; Regras por Domínio</h3>
-            <p>Alterne entre <strong>Automático</strong>, <strong>Assistido</strong>, <strong>Manual</strong> ou <strong>Personalizado</strong>. Quando o <strong>Universal Smart Extractor</strong> estiver ativo, informe a <strong>URL do 1º capítulo</strong> logo abaixo de <em>Mais metadados</em>, confirme listas ou botão Próximo no <strong>Assistente</strong>, destaque capítulos ao vivo com <strong>Selecionar na página</strong> / <strong>Apontar</strong>, execute opcionalmente <strong>Analisar com IA</strong> com sua própria chave de API (Google Gemini, compatível com OpenAI) ou modelo local (Ollama / LM Studio) com inspeção do resumo estrutural e validação local em DOM, salve <strong>Regras por Domínio</strong> isoladas ou envie relatos em <strong>Reportar site no GitHub</strong>.</p>
+            <h3>Extração, Seletores &amp; Regras por Domínio</h3>
+            <p>Ajuste parser, seletores CSS, limpeza por regex, provedor opcional de IA e <strong>Regras por Domínio</strong> isoladas (seletores e Modo SPA por site), ou alterne entre <strong>Automático</strong>, <strong>Assistido</strong> e <strong>Manual</strong> detalhados na <a href="#smart-extractor">Seção 3 (Universal Smart Extractor)</a>.</p>
           </article>
 
           <article class="card">
@@ -280,17 +327,17 @@
           </figure>
 
           <figure class="screenshot-card">
-            <img src="../assets/screenshots/workspace-epub-export.png" alt="Exportação EPUB concluída no WebPullBook mostrando barra em 100%, Modo Seguro e selos de cache" width="1280" height="800" loading="lazy">
+            <img src="../assets/screenshots/workspace-epub-export.png" alt="Exportação EPUB concluída no WebPullBook mostrando barra de progresso, Modo Seguro e selos de cache" width="1280" height="800" loading="lazy">
             <figcaption><strong>Exportação Controlada:</strong> progresso em tempo real, chave do Modo Seguro ao vivo, pausa/retomada e selos de cache por capítulo.</figcaption>
           </figure>
         </div>
       </div>
     </section>
 
-    <section class="section alt">
+    <section class="section">
       <div class="container">
         <div class="section-header">
-          <h2>4. Biblioteca, Cache Retomável &amp; Conforto Visual</h2>
+          <h2>5. Biblioteca, Cache Retomável &amp; Conforto Visual</h2>
           <p>Acompanhe obras contínuas por semanas sem perder onde parou, retome downloads interrompidos na hora e use o workspace com conforto visual em qualquer horário.</p>
         </div>
 
@@ -325,11 +372,11 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section alt">
       <div class="container">
         <div class="section-header">
-          <h2>5. Por Baixo dos Panos: Extração &amp; Segurança</h2>
-          <p>Todo o processamento executa localmente em módulos ES nativos no navegador — sem bundler, sem etapa de build e sem dependências de runtime — integrando praticidade para leitores e fronteiras estritas de segurança.</p>
+          <h2>6. Por Baixo dos Panos: Arquitetura &amp; Segurança</h2>
+          <p>O núcleo de extração e empacotamento executa no navegador em módulos ES nativos — sem bundler, sem etapa de build e sem dependências externas de runtime — integrando uso prático e fronteiras claras de segurança.</p>
         </div>
 
         <div class="grid-3">
@@ -339,8 +386,8 @@
           </article>
 
           <article class="card">
-            <h3>Pontuação DOM &amp; Extrator Universal</h3>
-            <p>Adaptadores baseados em <code>BaseParser</code> competem por pontuação estrutural (<code>matchScore</code>). Sem adaptador específico, o <strong>Universal Smart Extractor</strong> analisa moldes de URL, <code>&lt;select&gt;</code>, JSON-LD e sumários de documentação, verifica botões <em>"Próximo"</em> antes de avançar e oferece pista pela URL do 1º capítulo, enquetes rápidas, Modos de Extração e seleção visual ao vivo em 1–2 cliques.</p>
+            <h3>Pontuação DOM &amp; Registro de Adaptadores</h3>
+            <p>Adaptadores baseados em <code>BaseParser</code> competem por pontuação estrutural (<code>matchScore</code>). Quando nenhum adaptador específico corresponde à página, o fluxo passa ao <a href="#smart-extractor">Universal Smart Extractor</a> (<code>generic-html</code>).</p>
           </article>
 
           <article class="card">
@@ -401,7 +448,7 @@
 
       <div class="footer-bottom">
         <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.10.0-beta</span></span>
-        <span>Zero dependências de runtime • Execução local no navegador</span>
+        <span>Zero dependências de runtime • Execução no navegador • Sem servidor próprio</span>
       </div>
     </div>
   </footer>

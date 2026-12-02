@@ -53,7 +53,7 @@
         "name": "Algum dado sai do meu navegador ao usar o WebPullBook?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "A extensão de navegador WebPullBook não possui servidor próprio, telemetria ou analytics. Todo o processamento HTML, sanitização XHTML, conversão de imagens e empacotamento ZIP/EPUB ocorre localmente no seu navegador, e as requisições de rede vão diretamente apenas para os sites que você escolher extrair. Separadamente, este site público de documentação utiliza o GoatCounter para contagem agregada de visualizações sem cookies e sem rastreamento pessoal."
+          "text": "A extensão de navegador WebPullBook não possui servidor próprio, telemetria ou analytics. O processamento HTML, sanitização XHTML, conversão de imagens e empacotamento ZIP/EPUB ocorrem no seu navegador, e as requisições vão diretamente apenas para os sites escolhidos (além do seu próprio provedor de IA ou servidor local Ollama/LM Studio, somente se você configurar e acionar o Assistente de IA opcional no Universal Smart Extractor). Separadamente, este site público de documentação utiliza o GoatCounter para contagem agregada de visualizações sem cookies e sem rastreamento pessoal."
         }
       },
       {
@@ -77,7 +77,7 @@
         "name": "Os ebooks EPUB ou HTML gerados precisam de internet para abrir?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Não. Capa, textos, folhas de estilo e imagens dos capítulos são baixados e embutidos dentro do próprio arquivo .epub ou HTML Único para funcionar 100% offline."
+          "text": "Não. Capa, textos, folhas de estilo e imagens dos capítulos são baixados e embutidos dentro do próprio arquivo .epub ou HTML Único para funcionar offline."
         }
       }
     ]
@@ -238,7 +238,14 @@
           <details>
             <summary>O que fazer quando um site carrega 0 capítulos ou não encontra o texto?</summary>
             <div class="details-body">
-              <p>Cole a <strong>URL do 1º capítulo</strong> (ou escolha via <strong>Usar aba aberta</strong>) no campo logo abaixo de <em>Mais metadados</em> e clique em <strong>Localizar capítulos</strong>, ou use <strong>Selecionar na página</strong> no <strong>Assistente</strong> para destacar os capítulos direto na aba do site. Para controle manual completo, acesse <strong>Configurações &rarr; Extração, Parser &amp; Regras</strong> (ou mude o <strong>Modo de Extração</strong> para <strong>Assistido</strong> / <strong>Manual</strong>), use <strong>Apontar</strong>, confira com <strong>Testar seletores</strong> e clique em <strong>Salvar p/ Domínio</strong> — ou use <strong>Reportar site no GitHub</strong>.</p>
+              <p>Cole a <strong>URL do 1º capítulo</strong> (ou escolha via <strong>Usar aba aberta</strong>) no campo logo abaixo de <em>Mais metadados</em> e clique em <strong>Localizar capítulos</strong>, ou use <strong>Selecionar na página</strong> no <strong>Assistente</strong> para destacar os capítulos direto na aba do site (com <strong>Pausar seleção</strong> caso precise fechar um anúncio/pop-up primeiro, e <strong>Concluir</strong> quando destacado). Para controle manual completo, acesse <strong>Configurações &rarr; Extração, Parser &amp; Regras</strong> (ou mude o <strong>Modo de Extração</strong> para <strong>Assistido</strong> / <strong>Manual</strong>), use <strong>Apontar</strong>, confira com <strong>Testar seletores</strong> e clique em <strong>Salvar p/ Domínio</strong> — ou use <strong>Reportar site no GitHub</strong>. Veja <a href="features.html#smart-extractor">como o Universal Smart Extractor funciona</a>.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Como funciona o Assistente de IA opcional dentro do Universal Smart Extractor?</summary>
+            <div class="details-body">
+              <p>Vem desativado por padrão em <strong>Configurações &rarr; Assistente de IA</strong>. Você pode configurar sua própria chave (<strong>Google Gemini</strong> ou endpoint compatível com <strong>OpenAI</strong>) ou apontar para um servidor local (<strong>Ollama</strong> ou <strong>LM Studio</strong>). Após confirmar o aviso inicial, clicar em <strong>Analisar com IA</strong> envia apenas um resumo estrutural compacto da página (sem cookies, credenciais ou outras abas) — inspecionável em <strong>Ver resumo estrutural enviado à IA</strong>, junto com uma dica opcional de 1 linha. O WebPullBook valida o plano retornado localmente no DOM real (com 1 retentativa) ou, se o site exigir recursos não suportados, recomenda reportar no GitHub com o resumo técnico preenchido. Não há servidor do desenvolvedor nem vínculo com os provedores; a chave fica salva apenas no navegador e é excluída ao exportar configurações.</p>
             </div>
           </details>
 
@@ -342,7 +349,7 @@
           <details>
             <summary>Os ebooks EPUB ou HTML gerados precisam de internet para abrir ou mostrar imagens?</summary>
             <div class="details-body">
-              <p>Não. O WebPullBook baixa capas, folhas de estilo e imagens válidas para dentro do próprio pacote <code>.epub</code> (ou incorpora diretamente no <code>.html</code> único) para que todo livro abra 100% offline.</p>
+              <p>Não. O WebPullBook baixa capas, folhas de estilo e imagens válidas para dentro do próprio pacote <code>.epub</code> (ou incorpora diretamente no <code>.html</code> único) para que todo livro abra offline.</p>
             </div>
           </details>
 
@@ -428,7 +435,7 @@
 
       <div class="footer-bottom">
         <span>Criado e mantido por <a href="https://github.com/WiltonGabriel">Wilton Gabriel</a> e contribuidores • <a href="https://github.com/WiltonGabriel/WebPullBook/blob/main/LICENSE">Licença GNU AGPLv3</a> • <span data-wpb-version data-wpb-version-prefix="Versão ">Versão v1.10.0-beta</span></span>
-        <span>Zero dependências de runtime • Execução local no navegador</span>
+        <span>Zero dependências de runtime • Execução no navegador • Sem servidor próprio</span>
       </div>
     </div>
   </footer>
