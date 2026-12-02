@@ -316,8 +316,8 @@ export function parseRssAtomFeed(xmlText, feedUrl, indexUrl = '') {
   if (!xmlText || typeof xmlText !== 'string') {
     return { chapters: [], matchesCurrentPath: false, feedTitle: '' };
   }
-  let baseOrigin = '';
-  let indexPrefix = '/';
+  let baseOrigin;
+  let indexPrefix;
   try {
     const parsedBase = new URL(indexUrl || feedUrl);
     baseOrigin = parsedBase.origin;
