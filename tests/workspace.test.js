@@ -42,7 +42,9 @@ import {
 import {
   buildGitHubParserIssueUrl,
   handleSmartAnalyzeWithAi,
+  openReportIssueModal,
   renderSmartAssistant,
+  resolveReportAutoPrefill,
   wireSmartAssistantEvents
 } from '../src/workspace/smart-assistant-ui.js';
 import { wireVolumeAndUrlModalEvents } from '../src/workspace/volume-modals.js';
@@ -1312,4 +1314,86 @@ test('AI Assistant shows dismissible inline notice near Analyze button, disables
   populateAiModelSuggestions(['gemini-3.6-flash', 'gemini-2.5-flash']);
   const opts = Array.from(globalThis.document.querySelectorAll('#opt-ai-model-list option')).map((o) => o.value);
   assert.deepEqual(opts, ['gemini-3.6-flash', 'gemini-2.5-flash']);
+});
+
+test('Assistant, AI, and Report buttons stay visible independently and GitHub issue prefill populates domain, title, URLs, and notes accurately', () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  wireSmartAssistantEvents();
+
+  const btnAssistant = globalThis.document.getElementById('btn-toggle-smart-assistant');
+  const btnAi = globalThis.document.getElementById('btn-toggle-ai-assistant');
+  const btnReport = globalThis.document.getElementById('btn-smart-report-issue');
+  const cardAssistant = globalThis.document.getElementById('smart-assistant-card');
+  const cardAi = globalThis.document.getElementById('ai-assistant-card');
+
+  // All 3 header action buttons remain visible outside both assistant cards
+  assert.equal(btnAssistant.classList.contains('hidden'), false);
+  assert.equal(btnAi.classList.contains('hidden'), false);
+  assert.equal(btnReport.classList.contains('hidden'), false);
+  assert.equal(Boolean(cardAssistant.contains(btnReport)), false);
+  assert.equal(Boolean(cardAi.contains(btnReport)), false);
+
+  // Toggling Assistente and IA controls each card independently
+  state.smartAssistantOpen = false;
+  state.aiAssistantOpen = false;
+  renderSmartAssistant();
+  assert.equal(cardAssistant.classList.contains('hidden'), true);
+  assert.equal(cardAi.classList.contains('hidden'), true);
+
+  btnAssistant.click();
+  assert.equal(cardAssistant.classList.contains('hidden'), false);
+  assert.equal(cardAi.classList.contains('hidden'), true);
+  assert.equal(btnAssistant.getAttribute('aria-pressed'), 'true');
+  assert.equal(btnAi.getAttribute('aria-pressed'), 'false');
+
+  btnAi.click();
+  assert.equal(cardAssistant.classList.contains('hidden'), false);
+  assert.equal(cardAi.classList.contains('hidden'), false);
+  assert.equal(btnAi.getAttribute('aria-pressed'), 'true');
+
+  globalThis.document.getElementById('btn-close-ai-assistant').click();
+  assert.equal(cardAi.classList.contains('hidden'), true);
+  assert.equal(cardAssistant.classList.contains('hidden'), false);
+
+  // Auto-prefill resolves firstChap from autoSeedUrl / non-index chapter, sets [Parser]: <domain>, and fills modal inputs
+  globalThis.document.getElementById('starting-url').value = 'https://novel-hub.example/series/starlight';
+  state.metadata.startingUrl = 'https://novel-hub.example/series/starlight';
+  state.activeParser = genericHtmlParser;
+  state.smartDiagnostics = { reason: 'js_chapter_rows_need_seed', autoSeedUrl: 'https://novel-hub.example/series/starlight/cap-1' };
+  state.chapters = [];
+  state.aiResult = null;
+
+  const prefill = resolveReportAutoPrefill();
+  assert.equal(prefill.domain, 'novel-hub.example');
+  assert.equal(prefill.firstChap, 'https://novel-hub.example/series/starlight/cap-1');
+
+  const urlWithSeed = new URL(buildGitHubParserIssueUrl({ includeUrl: true }));
+  assert.equal(urlWithSeed.searchParams.get('title'), '[Parser]: novel-hub.example');
+  assert.equal(urlWithSeed.searchParams.get('site_name'), 'novel-hub.example');
+  assert.equal(urlWithSeed.searchParams.get('generic_test'), 'Yes - failed completely');
+  assert.equal(urlWithSeed.searchParams.get('chapter_url'), 'https://novel-hub.example/series/starlight/cap-1');
+
+  // Dedicated parser failure marks generic_test as No and Fix broken existing parser
+  state.activeParser = { id: 'madara-theme', name: 'Madara WordPress Theme' };
+  state.smartDiagnostics = null;
+  state.chapters = [{ url: 'https://novel-hub.example/series/starlight', status: 'error' }, { url: 'https://novel-hub.example/series/starlight/ch-2', status: 'error' }];
+  const urlDedicated = new URL(buildGitHubParserIssueUrl({ includeUrl: true }));
+  assert.equal(urlDedicated.searchParams.get('request_type'), 'Fix broken existing parser');
+  assert.equal(urlDedicated.searchParams.get('generic_test'), 'No');
+  assert.equal(urlDedicated.searchParams.get('chapter_url'), 'https://novel-hub.example/series/starlight/ch-2');
+  assert.match(urlDedicated.searchParams.get('notes') || '', /Chapters detected: 2 \(2 failed\)/);
+
+  // includeUrl: false strips title, site_name, index_url, and chapter_url
+  const urlPrivate = new URL(buildGitHubParserIssueUrl({ includeUrl: false }));
+  assert.equal(urlPrivate.searchParams.get('title'), null);
+  assert.equal(urlPrivate.searchParams.get('site_name'), null);
+  assert.equal(urlPrivate.searchParams.get('index_url'), null);
+  assert.equal(urlPrivate.searchParams.get('chapter_url'), null);
+
+  // openReportIssueModal populates editable modal inputs and summary
+  openReportIssueModal();
+  assert.equal(globalThis.document.getElementById('report-index-url').value, 'https://novel-hub.example/series/starlight');
+  assert.equal(globalThis.document.getElementById('report-chapter-url').value, 'https://novel-hub.example/series/starlight/ch-2');
+  assert.match(globalThis.document.getElementById('report-prefill-summary').textContent, /novel-hub\.example/);
 });

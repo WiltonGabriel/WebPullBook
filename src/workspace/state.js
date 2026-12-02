@@ -250,6 +250,7 @@ export const state = {
   onOpenChapterPreview: null,
   smartDiagnostics: null,
   smartAssistantOpen: false,
+  aiAssistantOpen: false,
   smartCrawlAbort: null,
   aiResult: null,
   aiRunning: false,

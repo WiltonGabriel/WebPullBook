@@ -207,6 +207,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
     state.chapters = hydratedChapters;
     state.lastRemovedChaptersSnapshot = null;
     state.aiResult = null;
+    state.aiAssistantOpen = false;
     state.smartDiagnostics = series.smartDiagnostics || null;
     if (
       state.smartDiagnostics?.usedStrategy === 'nonlink-rows-auto-seed' &&

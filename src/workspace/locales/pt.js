@@ -685,6 +685,11 @@ export const PT_MESSAGES = {
   smartAssistantIntro:
     'Quando a lista automática ficar em dúvida ou não encontrar capítulos, cole a URL do 1º capítulo ou clique diretamente na página.',
   btnToggleSmartAssistant: 'Assistente',
+  btnToggleAiAssistant: 'IA',
+  aiAssistantTitle: 'Assistente de IA',
+  aiAssistantCardIntro:
+    'Envia apenas um resumo estrutural da página ao provedor configurado por você e valida os seletores sugeridos localmente.',
+  aiBadgeDisabled: 'Desativado',
   labelSmartFirstUrl: 'URL do 1º capítulo',
   smartFirstUrlRequiredNotice: 'Por favor, coloque também a URL do primeiro capítulo.',
   smartJsRowsDetectedTitle: '{count} capítulos detectados sem link direto',
@@ -742,6 +747,10 @@ export const PT_MESSAGES = {
   modalReportIssueDesc:
     'Este site não funcionou ou a extração veio incompleta? Vamos abrir o formulário do GitHub para você descrever o que aconteceu (URL do índice, URL do 1º capítulo e se havia capítulos paginados ou bloqueio).',
   optReportIncludeUrl: 'Pré-preencher domínio e URLs carregadas no formulário do GitHub',
+  labelReportIndexUrl: 'URL do índice / obra (pré-preenchida)',
+  labelReportChapterUrl: 'URL de um capítulo (pré-preenchida)',
+  reportPrefillSummary: 'Domínio: {domain} • Parser: {parser}',
+  reportPrefillEmpty: 'Nenhuma URL detectada ainda — você pode informar manualmente antes de abrir o GitHub.',
   btnOpenGitHubIssue: 'Abrir no GitHub',
   volSelectAddNew: '+ Novo volume...',
   modalNewVolumeTitle: 'Novo Volume',

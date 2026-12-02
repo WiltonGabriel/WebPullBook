@@ -325,15 +325,31 @@
               <button type="button" id="btn-smart-visual-assist" class="btn secondary sm" data-wpb-icon="crosshair">
                 <span class="wpb-btn-label" data-i18n="btnSmartVisualAssist">Selecionar na página</span>
               </button>
-              <button type="button" id="btn-smart-ai-analyze" class="btn secondary sm" data-wpb-icon="wand">
-                <span class="wpb-btn-label" data-i18n="btnSmartAiAnalyze">Analisar com IA</span>
-              </button>
               <button type="button" id="btn-smart-test-selectors" class="btn ghost sm" data-wpb-icon="search-check">
                 <span class="wpb-btn-label" data-i18n="btnTestSelectors">Testar seletores</span>
               </button>
               <button type="button" id="btn-smart-save-rule" class="btn ghost sm" data-i18n="btnSmartSaveRule">Salvar padrão para este site</button>
-              <button type="button" id="btn-smart-report-issue" class="btn ghost sm smart-report-btn" data-wpb-icon="flag">
-                <span class="wpb-btn-label" data-i18n="btnSmartReportIssue">Reportar site no GitHub</span>
+            </div>
+            <p id="smart-selector-test-result" class="muted sm mt-sm hidden" role="status" aria-live="polite"></p>
+          </section>
+
+          <!-- Dedicated AI Assistant Card -->
+          <section id="ai-assistant-card" class="card smart-assistant-card hidden" aria-labelledby="ai-assistant-heading">
+            <div class="card-header">
+              <div class="row-gap">
+                <h2 id="ai-assistant-heading" data-i18n="aiAssistantTitle">Assistente de IA</h2>
+                <span id="ai-assistant-badge" class="pill muted"></span>
+              </div>
+              <button type="button" id="btn-close-ai-assistant" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+            </div>
+            <p class="muted sm mt-xs" data-i18n="aiAssistantCardIntro">
+              Envia apenas um resumo estrutural da página ao provedor configurado por você e valida os seletores sugeridos localmente.
+            </p>
+            <div id="ai-result-area" class="smart-poll-area hidden"></div>
+            <div class="smart-ai-row mt-sm">
+              <input id="smart-ai-hint" type="text" class="grow" placeholder="Dica opcional para a IA (ex.: remova notas no final, capítulos começam após o aviso)" data-i18n-placeholder="placeholderSmartAiHint" data-i18n-aria="placeholderSmartAiHint" aria-label="Dica opcional para análise com IA">
+              <button type="button" id="btn-smart-ai-analyze" class="btn secondary sm" data-wpb-icon="wand">
+                <span class="wpb-btn-label" data-i18n="btnSmartAiAnalyze">Analisar com IA</span>
               </button>
             </div>
             <div id="smart-ai-notice" class="smart-ai-notice hidden mt-sm" role="alert">
@@ -343,12 +359,6 @@
                 <button type="button" id="btn-dismiss-smart-ai-notice" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
               </div>
             </div>
-            <p id="smart-selector-test-result" class="muted sm mt-sm hidden" role="status" aria-live="polite"></p>
-
-            <div class="smart-ai-row mt-sm">
-              <input id="smart-ai-hint" type="text" class="grow" placeholder="Dica opcional para a IA (ex.: remova notas no final, capítulos começam após o aviso)" data-i18n-placeholder="placeholderSmartAiHint" data-i18n-aria="placeholderSmartAiHint" aria-label="Dica opcional para análise com IA">
-            </div>
-
             <details id="smart-ai-digest-details" class="more-meta mt-sm hidden">
               <summary data-i18n="summarySmartAiDigest">Ver resumo estrutural enviado à IA</summary>
               <pre id="smart-ai-digest-preview" class="ai-digest-pre mt-xs"></pre>
@@ -359,11 +369,21 @@
           <section class="card chapters-card">
         <div class="chapters-top">
           <div class="chapters-title-row">
-            <h2 data-i18n="chaptersHeading">Capítulos</h2>
-            <span id="chapter-count-badge" class="pill">0 / 0 selecionados</span>
-            <button type="button" id="btn-toggle-smart-assistant" class="btn ghost sm hidden" data-wpb-icon="wand">
-              <span class="wpb-btn-label" data-i18n="btnToggleSmartAssistant">Assistente</span>
-            </button>
+            <div class="chapters-title-main">
+              <h2 data-i18n="chaptersHeading">Capítulos</h2>
+              <span id="chapter-count-badge" class="pill">0 / 0 selecionados</span>
+            </div>
+            <div class="chapters-header-actions">
+              <button type="button" id="btn-toggle-smart-assistant" class="btn ghost sm" data-wpb-icon="sliders" aria-pressed="false">
+                <span class="wpb-btn-label" data-i18n="btnToggleSmartAssistant">Assistente</span>
+              </button>
+              <button type="button" id="btn-toggle-ai-assistant" class="btn ghost sm" data-wpb-icon="wand" aria-pressed="false">
+                <span class="wpb-btn-label" data-i18n="btnToggleAiAssistant">IA</span>
+              </button>
+              <button type="button" id="btn-smart-report-issue" class="btn ghost sm" data-wpb-icon="flag">
+                <span class="wpb-btn-label" data-i18n="btnSmartReportIssue">Reportar site no GitHub</span>
+              </button>
+            </div>
           </div>
 
           <div class="range-controls">
@@ -1718,6 +1738,17 @@
         <input type="checkbox" id="report-include-url" checked>
         <span data-i18n="optReportIncludeUrl">Pré-preencher domínio e URLs carregadas no formulário do GitHub</span>
       </label>
+      <div id="report-prefill-fields" class="report-prefill-fields mt-sm">
+        <div class="field">
+          <label for="report-index-url" data-i18n="labelReportIndexUrl">URL do índice / obra (pré-preenchida)</label>
+          <input id="report-index-url" type="url" placeholder="https://example.com/book/123">
+        </div>
+        <div class="field">
+          <label for="report-chapter-url" data-i18n="labelReportChapterUrl">URL de um capítulo (pré-preenchida)</label>
+          <input id="report-chapter-url" type="url" placeholder="https://example.com/book/123/chapter-1">
+        </div>
+      </div>
+      <p id="report-prefill-summary" class="muted sm mt-xs"></p>
     </div>
     <div class="dialog-footer">
       <form method="dialog" class="row-gap">

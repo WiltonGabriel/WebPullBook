@@ -795,10 +795,25 @@ input:focus, select:focus, textarea:focus {
 
 .chapters-title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
+}
+
+.chapters-title-main {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.chapters-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
 }
 
 .range-controls {
@@ -977,14 +992,17 @@ input:focus, select:focus, textarea:focus {
   gap: 0.5rem;
 }
 
-.smart-report-btn {
-  margin-left: auto;
-}
-
 .smart-ai-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+.report-prefill-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
 }
 
 .ai-digest-pre {
@@ -1051,12 +1069,6 @@ input:focus, select:focus, textarea:focus {
 .btn[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
-}
-
-@media (max-width: 640px) {
-  .smart-report-btn {
-    margin-left: 0;
-  }
 }
 
 .chap-url-line {

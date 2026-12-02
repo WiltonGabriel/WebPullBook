@@ -685,6 +685,11 @@ export const EN_MESSAGES = {
   smartAssistantIntro:
     'When automatic detection is unsure or finds zero chapters, paste the 1st chapter URL or click directly on the open page.',
   btnToggleSmartAssistant: 'Assistant',
+  btnToggleAiAssistant: 'AI',
+  aiAssistantTitle: 'AI Assistant',
+  aiAssistantCardIntro:
+    'Sends only a compact structural summary of the page to your configured provider and validates suggested selectors locally.',
+  aiBadgeDisabled: 'Disabled',
   labelSmartFirstUrl: '1st chapter URL',
   smartFirstUrlRequiredNotice: 'Please also enter the first chapter URL.',
   smartJsRowsDetectedTitle: '{count} chapters detected without direct links',
@@ -742,6 +747,10 @@ export const EN_MESSAGES = {
   modalReportIssueDesc:
     'Did this site fail to extract or return incomplete chapters? We will open the GitHub issue form so you can share what happened (index URL, 1st chapter URL, and whether pagination or blocks occurred).',
   optReportIncludeUrl: 'Pre-fill loaded domain and URLs in the GitHub form',
+  labelReportIndexUrl: 'Index / series URL (pre-filled)',
+  labelReportChapterUrl: 'Sample chapter URL (pre-filled)',
+  reportPrefillSummary: 'Domain: {domain} • Parser: {parser}',
+  reportPrefillEmpty: 'No URL detected yet — you can type one manually before opening GitHub.',
   btnOpenGitHubIssue: 'Open on GitHub',
   volSelectAddNew: '+ New volume...',
   modalNewVolumeTitle: 'New Volume',
