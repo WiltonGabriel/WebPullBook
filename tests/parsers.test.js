@@ -23,6 +23,7 @@ import { royalRoadParser } from '../src/parsers/royalroad.js';
 import { novelManiaParser } from '../src/parsers/novelmania.js';
 import { scribbleHubParser } from '../src/parsers/scribblehub.js';
 import { novelBinParser } from '../src/parsers/novelbin.js';
+import { mediaWikiParser } from '../src/parsers/mediawiki.js';
 import { genericHtmlParser } from '../src/parsers/generic-html.js';
 
 let restoreDom;
@@ -47,6 +48,7 @@ test('ParserRegistry ranks specialized adapters above generic fallback and honor
   const rrDoc = new DOMParser().parseFromString(readFixture('royalroad-index.html'), 'text/html');
   const nmDoc = new DOMParser().parseFromString(readFixture('novelmania-index.html'), 'text/html');
   const nbDoc = new DOMParser().parseFromString(readFixture('novelbin-index.html'), 'text/html');
+  const mwDoc = new DOMParser().parseFromString(readFixture('mediawiki-article.html'), 'text/html');
   const genericDoc = new DOMParser().parseFromString(readFixture('generic-index-p1.html'), 'text/html');
 
   assert.equal(parserRegistry.detect(wpDoc, 'https://novel.example.org/').id, 'wp-lightnovel');
@@ -54,6 +56,7 @@ test('ParserRegistry ranks specialized adapters above generic fallback and honor
   assert.equal(parserRegistry.detect(rrDoc, 'https://www.royalroad.com/fiction/99900/clockwork-vanguard').id, 'royalroad');
   assert.equal(parserRegistry.detect(nmDoc, 'https://novelmania.com.br/novels/cronicas-da-nevoa').id, 'novelmania');
   assert.equal(parserRegistry.detect(nbDoc, 'https://novelbin.example.org/novel/glass-spire').id, 'novelbin');
+  assert.equal(parserRegistry.detect(mwDoc, 'https://wiki.example.org/wiki/Ciencia_da_Computacao').id, 'mediawiki');
   assert.equal(parserRegistry.detect(genericDoc, 'https://blog.example.org/').id, 'generic-html');
 
   // Explicit forcedId overrides DOM score
@@ -1414,7 +1417,82 @@ test('resolveParserForChapterUrl does not lock onto generic-html and downloadCha
   assert.ok(parsed.pageMetadata);
 });
 
-test('All 7 registered parsers work cleanly across Normal, Unificar (mixed tabs), and Lote (multi-series) workflows', async () => {
+test('Regression snapshot: mediawiki single article strips editorial noise and preserves EPUB 3 pop-up footnotes', async () => {
+  const expected = SNAPSHOTS.mediawiki;
+  mockFetchRoutes({
+    [expected.startingUrl]: readFixture('mediawiki-article.html')
+  });
+
+  const { parser, series } = await loadSeriesWithParser(expected.startingUrl);
+  assertParserSnapshot(expected, { parser, series });
+
+  const parsedCh = await parser.downloadChapter(series.chapters[0]);
+  assert.equal(parsedCh.chapterTitle, 'Ciência da Computação');
+  const chXhtml = parsedCh.serialize('../styles/stylesheet.css', true, { popupFootnotes: true });
+  assert.doesNotMatch(chXhtml, /Nota de desambiguação removível/);
+  assert.doesNotMatch(chXhtml, /Aviso editorial removível/);
+  assert.doesNotMatch(chXhtml, /Caixa de navegação removível/);
+  assert.doesNotMatch(chXhtml, /\[editar\]/);
+  assert.match(chXhtml, /sistemas digitais modernos/);
+  assert.match(chXhtml, /<aside[^>]+epub:type="footnote"/);
+  assert.match(chXhtml, /On Computable Numbers/);
+});
+
+test('MediaWikiParser detects multi-page subpage book indexes and ignores edit/navbox links', async () => {
+  const indexUrl = 'https://books.example.org/wiki/Manual_de_Sistemas';
+  mockFetchRoutes({
+    [indexUrl]: readFixture('mediawiki-book-index.html')
+  });
+
+  const { parser, series } = await loadSeriesWithParser(indexUrl);
+  assert.equal(parser.id, 'mediawiki');
+  assert.equal(series.title, 'Manual de Sistemas');
+  assert.deepEqual(
+    series.chapters.map((c) => ({ url: c.url, displayTitle: c.displayTitle })),
+    [
+      { url: 'https://books.example.org/wiki/Manual_de_Sistemas/Capitulo_1', displayTitle: 'Capítulo 1 — Arquitetura' },
+      { url: 'https://books.example.org/wiki/Manual_de_Sistemas/Capitulo_2', displayTitle: 'Capítulo 2 — Processos' },
+      { url: 'https://books.example.org/wiki/Manual_de_Sistemas/Capitulo_3', displayTitle: 'Capítulo 3 — Memória' }
+    ]
+  );
+});
+
+test('Universal Smart Extractor (generic-html) treats prose-heavy wiki articles as single-page instead of false TOC', async () => {
+  const articleUrl = SNAPSHOTS.mediawiki.startingUrl;
+  mockFetchRoutes({
+    [articleUrl]: readFixture('mediawiki-article.html')
+  });
+
+  const { parser, series } = await loadSeriesWithParser(articleUrl, { parserId: 'generic-html' });
+  assert.equal(parser.id, 'generic-html');
+  assert.equal(series.chapters.length, 1);
+  assert.equal(series.chapters[0].url, articleUrl);
+  assert.equal(series.smartDiagnostics.usedStrategy, 'single-page');
+});
+
+test('resolveParserForChapterUrl matches Wikipedia/Wikibooks URLs structurally and skips utility namespaces', () => {
+  assert.equal(
+    resolveParserForChapterUrl(
+      'https://pt.wikipedia.org/wiki/Inform%C3%A1tica',
+      genericHtmlParser,
+      'auto',
+      'https://tabs-anthology.local/'
+    ).id,
+    'mediawiki'
+  );
+  assert.equal(
+    resolveParserForChapterUrl(
+      'https://pt.wikipedia.org/wiki/Especial:Pesquisar',
+      genericHtmlParser,
+      'auto',
+      'https://tabs-anthology.local/'
+    ).id,
+    'generic-html'
+  );
+  assert.equal(mediaWikiParser.id, 'mediawiki');
+});
+
+test('All 8 registered parsers work cleanly across Normal, Unificar (mixed tabs), and Lote (multi-series) workflows', async () => {
   const fixtureCases = [
     { id: 'wp-lightnovel', indexFixture: 'wp-lightnovel-index.html', chapterFixture: 'wp-lightnovel-chapter.html' },
     { id: 'madara-theme', indexFixture: 'madara-index.html', chapterFixture: 'madara-chapter.html' },
@@ -1422,6 +1500,7 @@ test('All 7 registered parsers work cleanly across Normal, Unificar (mixed tabs)
     { id: 'scribblehub', indexFixture: 'scribblehub-index-p1.html', chapterFixture: 'scribblehub-chapter.html' },
     { id: 'novelmania', indexFixture: 'novelmania-index.html', chapterFixture: 'novelmania-chapter.html' },
     { id: 'novelbin', indexFixture: 'novelbin-index.html', chapterFixture: 'novelbin-chapter.html' },
+    { id: 'mediawiki', indexFixture: 'mediawiki-article.html', chapterFixture: 'mediawiki-article.html' },
     { id: 'generic-html', indexFixture: 'generic-index-p1.html', chapterFixture: 'generic-chapter.html' }
   ];
 

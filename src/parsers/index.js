@@ -11,6 +11,7 @@ import { royalRoadParser } from './royalroad.js';
 import { scribbleHubParser } from './scribblehub.js';
 import { novelManiaParser } from './novelmania.js';
 import { novelBinParser } from './novelbin.js';
+import { mediaWikiParser } from './mediawiki.js';
 import { genericHtmlParser } from './generic-html.js';
 
 /**
@@ -64,6 +65,7 @@ export const parserRegistry = new ParserRegistry([
   scribbleHubParser,
   novelManiaParser,
   novelBinParser,
+  mediaWikiParser,
   genericHtmlParser
 ]);
 

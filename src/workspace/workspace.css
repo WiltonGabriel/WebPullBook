@@ -366,6 +366,13 @@ body {
   min-width: 0;
 }
 
+.banner .banner-close,
+.export-report-counts .report-close {
+  flex: 0 0 auto;
+  padding: 0.2rem 0.35rem;
+  line-height: 1;
+}
+
 .banner.info .banner-icon {
   color: var(--accent);
 }

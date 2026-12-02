@@ -71,6 +71,8 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     'opt-crawl-next',
     'opt-request-timeout-sec',
     'opt-spa-timeout-sec',
+    'opt-skip-short-chapters',
+    'opt-min-chapter-words',
     'opt-ai-enabled',
     'opt-ai-provider',
     'opt-ai-model',
@@ -217,6 +219,8 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
       'autoPauseOnRateLimit',
       'continueOnError',
       'skip404',
+      'skipShortChapters',
+      'minChapterWords',
       'renderWithTab',
       'autoFallbackTab',
       'preferOpenTabDom'
@@ -308,7 +312,15 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     await saveOptions();
   });
 
-  for (const fieldId of ['opt-ai-model', 'opt-ai-base-url', 'opt-ai-api-key', 'opt-request-timeout-sec', 'opt-spa-timeout-sec']) {
+  for (const fieldId of [
+    'opt-ai-model',
+    'opt-ai-base-url',
+    'opt-ai-api-key',
+    'opt-request-timeout-sec',
+    'opt-spa-timeout-sec',
+    'opt-skip-short-chapters',
+    'opt-min-chapter-words'
+  ]) {
     $(fieldId)?.addEventListener('change', async () => {
       readOptionsFromUi();
       await saveOptions();

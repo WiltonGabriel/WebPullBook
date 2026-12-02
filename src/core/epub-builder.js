@@ -49,6 +49,7 @@ export async function buildEpubBlob({
   groupNestedVolumes = false,
   onLog = () => {},
   onWarning = () => {},
+  onProgress = () => {},
   signal
 }) {
   const buildStartedAt = Date.now();
@@ -80,6 +81,9 @@ export async function buildEpubBlob({
   let coverItem = null;
   let hasCoverPage = false;
   const coverCandidates = [metadata.coverUrl, metadata.coverThumbUrl].filter(Boolean);
+  if (coverCandidates.length > 0) {
+    onProgress({ phase: 'cover' });
+  }
   for (const cUrl of coverCandidates) {
     try {
       const { blob, bytes: rawBytes, mime } = await fetchImageBytes(cUrl, signal, {
@@ -236,6 +240,10 @@ export async function buildEpubBlob({
   if (options.skipImages) {
     onLog('[IMG] Imagens desativadas nas opções (skipImages=true)', 'debug');
   }
+  const totalImages = options.skipImages
+    ? 0
+    : parsedChapters.reduce((sum, pc) => sum + (pc?.images?.length || 0), 0);
+  let processedImages = 0;
 
   for (let i = 0; i < parsedChapters.length; i++) {
     const parsed = parsedChapters[i];
@@ -352,6 +360,11 @@ export async function buildEpubBlob({
         imgInfo.element.remove();
         const topIdx = Array.isArray(parsed.nodes) ? parsed.nodes.indexOf(imgInfo.element) : -1;
         if (topIdx !== -1) parsed.nodes.splice(topIdx, 1);
+      } finally {
+        processedImages++;
+        if (totalImages > 0) {
+          onProgress({ phase: 'images', done: processedImages, total: totalImages });
+        }
       }
     }
 
@@ -487,6 +500,7 @@ export async function buildEpubBlob({
     })
   });
 
+  onProgress({ phase: 'packaging' });
   const zipBlob = await createZipBlob(entries);
   const buildMs = Date.now() - buildStartedAt;
   onLog?.(

@@ -37,7 +37,8 @@ import {
   updateEndPagePreview,
   updateExtractionModeSummary,
   updatePackButtonLabel,
-  updateReaderPresetWarning
+  updateReaderPresetWarning,
+  updateResetSeriesButtonState
 } from './options-storage.js';
 import { updatePathPreview, updateSaveLocationUi } from './directory-handle.js';
 import { loadDomainRules, renderDomainRules, sanitizeDomainRules } from './domain-rules-ui.js';
@@ -67,7 +68,7 @@ import {
   openMergeChaptersModal,
   setPreviewEditMode
 } from './chapter-modals.js';
-import { handleLoadSeries, setLoadingOverlay } from './series-loader.js';
+import { handleLoadSeries, handleResetSeries, setLoadingOverlay } from './series-loader.js';
 import { handlePackEpub } from './export-runner.js';
 import {
   downloadBlobToChrome,
@@ -295,6 +296,8 @@ function wireEvents() {
   $('btn-save-queue-library').addEventListener('click', handleSaveQueueToLibrary);
   $('btn-clear-batch-queue').addEventListener('click', clearBatchQueue);
   $('btn-save-library').addEventListener('click', saveCurrentSeriesToLibrary);
+  $('btn-reset-series')?.addEventListener('click', () => handleResetSeries({ clearBatch: clearBatchQueue }));
+  $('starting-url')?.addEventListener('input', updateResetSeriesButtonState);
   $('btn-save-library-tab').addEventListener('click', saveCurrentSeriesToLibrary);
   $('btn-check-all-library').addEventListener('click', handleCheckAllLibrary);
   $('btn-download-library-updates').addEventListener('click', handleDownloadLibraryUpdates);

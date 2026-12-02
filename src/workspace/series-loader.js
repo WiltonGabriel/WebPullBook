@@ -11,8 +11,8 @@ import { loadSeriesWithParser, parserRegistry, resolveParserForChapterUrl } from
 import { genericHtmlParser } from '../parsers/generic-html.js';
 import { setButtonLabel } from './icons.js';
 import { $, normalizeRuleDomain, state, t } from './state.js';
-import { appendLog, hideBanner, showBanner } from './logger.js';
-import { readOptionsFromUi, saveOptions, syncMetadataToUi } from './options-storage.js';
+import { appendLog, hideBanner, openConfirmModal, showBanner } from './logger.js';
+import { readOptionsFromUi, saveOptions, syncMetadataToUi, updateResetSeriesButtonState } from './options-storage.js';
 import { applyDomainRuleForUrl } from './domain-rules-ui.js';
 import { getVolumeGroups, hydrateChaptersFromCache, populateRangeSelects, renderAllChapterViews } from './chapters-ui.js';
 import { renderSmartAssistant, shouldAutoOpenSmartAssistant } from './smart-assistant-ui.js';
@@ -505,4 +505,126 @@ export async function handleTestSelectors({
       setButtonLabel(btn, t('btnTestSelectors'));
     }
   }
+}
+
+export function resetCurrentSeriesWorkspace({ clearBatch } = {}) {
+  currentLoadSeq++;
+  if (state.smartCrawlAbort) {
+    state.smartCrawlAbort.abort();
+    state.smartCrawlAbort = null;
+  }
+
+  if (state.batchQueue.length > 0) {
+    if (typeof clearBatch === 'function') {
+      clearBatch();
+    } else {
+      state.batchQueue = [];
+      state.activeBatchQueueIndex = -1;
+      $('batch-queue-bar')?.classList.add('hidden');
+      $('batch-queue-list')?.replaceChildren();
+    }
+  }
+
+  state.metadata = {
+    startingUrl: '',
+    title: '',
+    author: '',
+    language: state.options.uiLang || 'pt',
+    filename: '',
+    coverUrl: '',
+    coverThumbUrl: '',
+    originalCoverUrl: '',
+    originalCoverThumbUrl: '',
+    genres: [],
+    synopsis: '',
+    status: '',
+    isMergedTabs: false,
+    separateBooksMode: false
+  };
+  state.chapters = [];
+  state.lastRemovedChaptersSnapshot = null;
+  state.volumeFilter = null;
+  state.lastClickedIdx = -1;
+  state.lastClickedChapState = null;
+  state.lastClickedVolIdx = -1;
+  state.lastClickedVolState = null;
+  state.activeParser = genericHtmlParser;
+  state.seriesRequiresTab = false;
+  state.pageDomCache.clear();
+  state.smartDiagnostics = null;
+  state.smartAssistantOpen = false;
+  state.aiAssistantOpen = false;
+  state.aiResult = null;
+  state.autoFilledSelectors = null;
+  state.appliedRuleDomain = '';
+  state.lastLoadedDomain = '';
+  state.lastReport = null;
+
+  for (const id of [
+    'starting-url',
+    'chapter-filter',
+    'smart-first-url',
+    'smart-second-url',
+    'smart-last-url',
+    'opt-first-chapter-url',
+    'opt-second-chapter-url',
+    'opt-next-selector',
+    'opt-list-selector',
+    'opt-content-selector',
+    'opt-exclude-selector',
+    'opt-strip-regex'
+  ]) {
+    const el = $(id);
+    if (el) el.value = '';
+  }
+
+  if ($('opt-ui-lang')) {
+    readOptionsFromUi();
+  } else {
+    state.options.smartFirstChapterUrl = '';
+    state.options.smartSecondChapterUrl = '';
+    state.options.customNextSelector = '';
+    state.options.customListSelector = '';
+    state.options.customContentSelector = '';
+    state.options.customExcludeSelector = '';
+    state.options.customStripPatterns = '';
+  }
+
+  $('progress-box')?.classList.add('hidden');
+  $('btn-retry-failed')?.classList.add('hidden');
+  $('chapters-undo-bar')?.classList.add('hidden');
+  const selectorTestEl = $('selector-test-result');
+  if (selectorTestEl) {
+    selectorTestEl.textContent = '';
+    selectorTestEl.classList.add('hidden');
+  }
+  const smartTestEl = $('smart-selector-test-result');
+  if (smartTestEl) {
+    smartTestEl.textContent = '';
+    smartTestEl.classList.add('hidden');
+  }
+  hideBanner();
+
+  syncMetadataToUi();
+  populateRangeSelects();
+  renderAllChapterViews();
+  renderSmartAssistant();
+  updateResetSeriesButtonState();
+  appendLog('[RESET] Obra atual limpa da tela.');
+  showBanner(t('msgSeriesReset'), 'success');
+}
+
+export function handleResetSeries({ clearBatch } = {}) {
+  if (state.running || state.batchRunning) {
+    showBanner(t('msgLoadBlockedExportRunning'), 'error');
+    return;
+  }
+  openConfirmModal({
+    title: t('modalResetSeriesTitle'),
+    desc: t('modalResetSeriesDesc'),
+    confirmLabel: t('btnConfirmResetSeries'),
+    onConfirm: () => {
+      resetCurrentSeriesWorkspace({ clearBatch });
+    }
+  });
 }

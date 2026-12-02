@@ -87,6 +87,8 @@ export const DEFAULT_OPTIONS = {
   autoFallbackTab: true,
   preferOpenTabDom: true,
   skip404: false,
+  skipShortChapters: false,
+  minChapterWords: 50,
   fontFamily: 'reader-default',
   textAlign: 'justify',
   lineHeight: 1.55,

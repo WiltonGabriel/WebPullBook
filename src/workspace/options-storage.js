@@ -81,6 +81,7 @@ export function sanitizeImportedOptions(raw) {
     renderWaitMs: [0, 5000],
     requestTimeoutSec: [5, 120],
     spaTimeoutSec: [5, 60],
+    minChapterWords: [0, 5000],
     lineHeight: [1.1, 2.4]
   };
   const allowedEnums = {
@@ -717,6 +718,8 @@ export function syncOptionsToUi() {
   $('opt-skip-images').checked = o.skipImages;
   $('opt-use-svg').checked = o.useSvgForImages;
   $('opt-skip-404').checked = o.skip404;
+  if ($('opt-skip-short-chapters')) $('opt-skip-short-chapters').checked = Boolean(o.skipShortChapters);
+  if ($('opt-min-chapter-words')) $('opt-min-chapter-words').value = o.minChapterWords ?? 50;
   $('opt-font-family').value = o.fontFamily || 'reader-default';
   $('opt-text-align').value = o.textAlign || 'justify';
   $('opt-line-height').value = o.lineHeight ?? 1.55;
@@ -749,6 +752,7 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
   const renderWaitParsed = parseInt($('opt-render-wait-ms').value, 10);
   const requestTimeoutParsed = parseInt($('opt-request-timeout-sec')?.value, 10);
   const spaTimeoutParsed = parseInt($('opt-spa-timeout-sec')?.value, 10);
+  const minChapterWordsParsed = parseInt($('opt-min-chapter-words')?.value, 10);
   const qualityParsed = parseInt($('opt-image-quality').value, 10);
   const infoPageMode = $('opt-info-page-mode').value || 'always';
   const tocPageMode = $('opt-toc-page-mode').value || 'always';
@@ -849,6 +853,12 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
     skipImages: $('opt-skip-images').checked,
     useSvgForImages: $('opt-use-svg').checked,
     skip404: $('opt-skip-404').checked,
+    skipShortChapters: $('opt-skip-short-chapters')
+      ? $('opt-skip-short-chapters').checked
+      : Boolean(state.options.skipShortChapters),
+    minChapterWords: Number.isNaN(minChapterWordsParsed)
+      ? 50
+      : Math.max(0, Math.min(5000, minChapterWordsParsed)),
     fontFamily: $('opt-font-family').value || 'reader-default',
     textAlign: $('opt-text-align').value || 'justify',
     lineHeight: Math.min(2.4, Math.max(1.1, parseFloat($('opt-line-height').value) || 1.55)),
@@ -876,6 +886,20 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
   updateEndPagePreview();
 }
 
+export function updateResetSeriesButtonState() {
+  const btn = $('btn-reset-series');
+  if (!btn) return;
+  const hasContent = Boolean(
+    state.chapters.length > 0 ||
+      state.batchQueue.length > 0 ||
+      state.metadata?.startingUrl ||
+      state.metadata?.title ||
+      state.metadata?.coverUrl ||
+      ($('starting-url')?.value || '').trim()
+  );
+  btn.disabled = !hasContent || Boolean(state.running || state.batchRunning);
+}
+
 export function syncMetadataToUi() {
   const m = state.metadata;
   $('starting-url').value = m.startingUrl || '';
@@ -891,6 +915,7 @@ export function syncMetadataToUi() {
     m.status || (state.chapters.length ? t('statusCapsCount', { count: state.chapters.length }) : t('statusWaitingUrl'));
   updateCoverPreview();
   updateEndPagePreview();
+  updateResetSeriesButtonState();
 }
 
 export function readMetadataFromUi() {

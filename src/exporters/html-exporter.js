@@ -26,14 +26,18 @@ export class HtmlExporter extends BaseExporter {
     });
   }
 
-  async exportBook({ metadata, bookTitle, parsedChapters, options = {}, signal, onLog = () => {} }) {
+  async exportBook({ metadata, bookTitle, parsedChapters, options = {}, signal, onLog = () => {}, onProgress = () => {} }) {
     const parsedQuality = Number(options.imageQuality);
     const customImageQuality = Number.isFinite(parsedQuality)
       ? Math.min(0.98, Math.max(0.4, parsedQuality / 100))
       : null;
 
     let coverDataUri = '';
-    for (const cUrl of [metadata.coverUrl, metadata.coverThumbUrl].filter(Boolean)) {
+    const coverCandidates = [metadata.coverUrl, metadata.coverThumbUrl].filter(Boolean);
+    if (coverCandidates.length > 0) {
+      onProgress({ phase: 'cover' });
+    }
+    for (const cUrl of coverCandidates) {
       try {
         const fetched = await fetchImageBytes(cUrl, signal, {
           refererUrl: metadata.startingUrl || ''
@@ -66,6 +70,23 @@ export class HtmlExporter extends BaseExporter {
     const inlineChapterImages = !options.skipImages;
     const chapterImgCache = new Map();
     const sections = [];
+    let totalImages = 0;
+    if (inlineChapterImages) {
+      for (const p of parsedChapters) {
+        for (const root of p.nodes || []) {
+          if (!root || root.nodeType !== 1) continue;
+          if (root.tagName?.toLowerCase() === 'img' && /^https?:\/\//i.test((root.getAttribute('src') || '').trim())) {
+            totalImages++;
+          }
+          if (root.querySelectorAll) {
+            for (const imgEl of root.querySelectorAll('img')) {
+              if (/^https?:\/\//i.test((imgEl.getAttribute('src') || '').trim())) totalImages++;
+            }
+          }
+        }
+      }
+    }
+    let processedImages = 0;
 
     for (let idx = 0; idx < parsedChapters.length; idx++) {
       const p = parsedChapters[idx];
@@ -144,6 +165,10 @@ export class HtmlExporter extends BaseExporter {
           }
           if (cached.dataUri) {
             imgEl.setAttribute('src', cached.dataUri);
+          }
+          processedImages++;
+          if (totalImages > 0) {
+            onProgress({ phase: 'images', done: processedImages, total: totalImages });
           }
         }
       }
@@ -247,6 +272,8 @@ export class HtmlExporter extends BaseExporter {
   </main>${endBlock}
 </body>
 </html>`;
+
+    onProgress({ phase: 'packaging' });
 
     return new Blob([html], { type: this.mimeType });
   }

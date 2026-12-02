@@ -17,7 +17,7 @@ import { applyNavigationHeaderRules, clearNavigationHeaderRules } from '../core/
 import { parserRegistry, resolveParserForChapterUrl } from '../parsers/index.js';
 import { $, getCacheKey, getCurrentSeriesKey, state, t } from './state.js';
 import { appendLog, hideBanner, renderExportReport, showBanner, showToast } from './logger.js';
-import { readMetadataFromUi, readOptionsFromUi, saveOptions } from './options-storage.js';
+import { readMetadataFromUi, readOptionsFromUi, saveOptions, updateResetSeriesButtonState } from './options-storage.js';
 import { getChapterFromCaches, persistSessionSnapshot, renderChaptersTable } from './chapters-ui.js';
 import { generateDefaultCoverDataUrl } from './cover-ui.js';
 import { renderSmartAssistant } from './smart-assistant-ui.js';
@@ -121,6 +121,37 @@ function countChapterContentMetrics(nodes) {
   return { wordCount, imageCount };
 }
 
+export function evaluateShortChapter({ wordCount, imageCount, skipShortChapters = false, minChapterWords = 50 }) {
+  const parsedMin = Number(minChapterWords);
+  const minWords = Number.isFinite(parsedMin) ? Math.max(0, Math.min(5000, Math.trunc(parsedMin))) : 50;
+  const isShort = minWords > 0 && wordCount < minWords && imageCount === 0;
+  return {
+    isShort,
+    shouldSkip: Boolean(isShort && skipShortChapters),
+    minWords
+  };
+}
+
+export function computeExportProgressPct({ jobStartPct = 0, jobEndPct = 100, phase = 'chapters', done = 0, total = 1 }) {
+  const span = Math.max(0, jobEndPct - jobStartPct);
+  const frac = total > 0 ? Math.max(0, Math.min(1, done / total)) : 1;
+  let localPct = 0;
+  if (phase === 'chapters') {
+    localPct = 0.7 * frac;
+  } else if (phase === 'cover') {
+    localPct = 0.71;
+  } else if (phase === 'images') {
+    localPct = 0.7 + 0.25 * frac;
+  } else if (phase === 'packaging') {
+    localPct = 0.96;
+  } else if (phase === 'saving') {
+    localPct = 0.99;
+  } else if (phase === 'done') {
+    return 100;
+  }
+  return Math.max(0, Math.min(99, Math.round(jobStartPct + span * localPct)));
+}
+
 export async function handlePackEpub(arg = {}) {
   if (state.running) {
     return { filesGenerated: 0, totalOkChapters: 0, totalFailedChapters: 0, cancelled: false };
@@ -141,6 +172,7 @@ export async function handlePackEpub(arg = {}) {
   state.running = true;
   state.lastDownloadBrowserPrompted = false;
   $('btn-pack-epub').disabled = true;
+  updateResetSeriesButtonState();
 
   const packController = new AbortController();
   const onExternalAbort = () => packController.abort(externalSignal.reason);
@@ -385,9 +417,21 @@ export async function handlePackEpub(arg = {}) {
       }
     };
 
+    let chaptersBeforeJob = 0;
     for (let j = 0; j < jobs.length; j++) {
       const job = jobs[j];
       const parsedChapters = [];
+      const jobStartPct = totalChaptersAll > 0 ? (chaptersBeforeJob / totalChaptersAll) * 100 : 0;
+      const jobEndPct = totalChaptersAll > 0 ? ((chaptersBeforeJob + job.chapters.length) / totalChaptersAll) * 100 : 100;
+      let jobChaptersDone = 0;
+      const setJobProgress = (phase, done, total, detailText = '') => {
+        const pct = computeExportProgressPct({ jobStartPct, jobEndPct, phase, done, total });
+        $('progress-bar').value = pct;
+        $('progress-pct').textContent = `${pct}%`;
+        if (detailText) {
+          $('progress-detail').textContent = detailText;
+        }
+      };
 
       let c = 0;
       while (c < job.chapters.length) {
@@ -403,10 +447,12 @@ export async function handlePackEpub(arg = {}) {
         const wave = job.chapters.slice(c, c + waveWidth);
         const firstCh = wave[0];
         $('progress-label').textContent = `(${j + 1}/${jobs.length}) ${job.volumeLabel || extUpper}`;
-        $('progress-detail').textContent = `${firstCh.displayTitle} (${completedGlobal + 1}/${totalChaptersAll})`;
-        const pct = Math.round((completedGlobal / totalChaptersAll) * 100);
-        $('progress-bar').value = pct;
-        $('progress-pct').textContent = `${pct}%`;
+        setJobProgress(
+          'chapters',
+          jobChaptersDone,
+          job.chapters.length,
+          `${firstCh.displayTitle} (${completedGlobal + 1}/${totalChaptersAll})`
+        );
 
         const waveResults = await Promise.all(wave.map((ch) => processSingleChapterFetch(ch)));
         let waveHadNetwork = false;
@@ -454,32 +500,49 @@ export async function handlePackEpub(arg = {}) {
             if (res.fatal) throw res.err;
           } else if (res.kind === 'ok') {
             const { wordCount, imageCount } = countChapterContentMetrics(res.hydrated?.nodes || []);
-            if (wordCount < 50 && imageCount === 0) {
-              const shortMsg = t('shortChapterWarnMsg', { words: wordCount });
-              const logId = appendLog(
-                `[WARN] Capítulo muito curto (${wordCount} palavras): "${res.ch.displayTitle}" (${res.ch.url})`,
+            const { isShort, shouldSkip, minWords } = evaluateShortChapter({
+              wordCount,
+              imageCount,
+              skipShortChapters: Boolean(state.options.skipShortChapters),
+              minChapterWords: state.options.minChapterWords
+            });
+            if (shouldSkip) {
+              res.ch.status = 'skipped';
+              res.ch.errorMsg = t('shortChapterSkippedMsg', { words: wordCount, min: minWords });
+              res.ch.logId = appendLog(
+                `[SKIP] Capítulo muito curto pulado (${wordCount} < ${minWords} palavras): "${res.ch.displayTitle}" (${res.ch.url})`,
                 'warn'
               );
-              const shortWarn = {
-                kind: 'short-chapter',
-                chapterId: res.ch.id,
-                chapterIndex: res.ch.index,
-                chapterTitle: res.ch.displayTitle,
-                chapterUrl: res.ch.url,
-                message: shortMsg,
-                logId
-              };
-              res.ch.warnings = res.ch.warnings || [];
-              res.ch.warnings.push(shortWarn);
-              imageWarnings.push(shortWarn);
+            } else {
+              if (isShort) {
+                const shortMsg = t('shortChapterWarnMsg', { words: wordCount });
+                const logId = appendLog(
+                  `[WARN] Capítulo muito curto (${wordCount} palavras): "${res.ch.displayTitle}" (${res.ch.url})`,
+                  'warn'
+                );
+                const shortWarn = {
+                  kind: 'short-chapter',
+                  chapterId: res.ch.id,
+                  chapterIndex: res.ch.index,
+                  chapterTitle: res.ch.displayTitle,
+                  chapterUrl: res.ch.url,
+                  message: shortMsg,
+                  logId
+                };
+                res.ch.warnings = res.ch.warnings || [];
+                res.ch.warnings.push(shortWarn);
+                imageWarnings.push(shortWarn);
+              }
+              parsedChapters.push(res.hydrated);
+              allPackagedChapters.push(res.ch);
+              totalOkChapters++;
             }
-            parsedChapters.push(res.hydrated);
-            allPackagedChapters.push(res.ch);
-            totalOkChapters++;
           }
           completedGlobal++;
+          jobChaptersDone++;
         }
 
+        setJobProgress('chapters', jobChaptersDone, job.chapters.length);
         renderChaptersTable();
         if (pausedAtOffset >= 0) {
           c = waveStart + pausedAtOffset;
@@ -499,6 +562,7 @@ export async function handlePackEpub(arg = {}) {
 
       if (parsedChapters.length === 0) {
         appendLog(`Pulando ${job.bookTitle}: nenhum capítulo disponível.`, 'warn');
+        chaptersBeforeJob += job.chapters.length;
         continue;
       }
 
@@ -543,6 +607,15 @@ export async function handlePackEpub(arg = {}) {
         options: state.options,
         groupNestedVolumes: job.groupNestedVolumes,
         onLog: appendLog,
+        onProgress: ({ phase, done = 0, total = 0 }) => {
+          if (phase === 'cover') {
+            setJobProgress('cover', 0, 1, t('progressFetchingCover'));
+          } else if (phase === 'images') {
+            setJobProgress('images', done, total, t('progressImagesDetail', { done, total }));
+          } else if (phase === 'packaging') {
+            setJobProgress('packaging', 1, 1, t('progressPackagingDetail', { ext: extUpper }));
+          }
+        },
         onWarning: (w) => {
           imageWarnings.push(w);
           if (w.chapterId) {
@@ -566,11 +639,13 @@ export async function handlePackEpub(arg = {}) {
         extension: exporter.extension
       });
 
+      setJobProgress('saving', 1, 1, t('progressSavingDetail', { name: outName }));
       const savedPath = await saveBookOutput(outBlob, outName, activeDirHandle, {
         deliveryMode: exporter.deliveryMode || 'download'
       });
       savedPaths.push(savedPath);
       filesGenerated++;
+      chaptersBeforeJob += job.chapters.length;
       appendLog(`Arquivo salvo: ${savedPath} (${(outBlob.size / 1024).toFixed(1)} KB, ${parsedChapters.length} caps)`);
     }
 
@@ -676,6 +751,7 @@ export async function handlePackEpub(arg = {}) {
     await clearNavigationHeaderRules();
     state.running = false;
     $('btn-pack-epub').disabled = false;
+    updateResetSeriesButtonState();
     if (!state.batchRunning) {
       state.paused = false;
       state.abortController = null;

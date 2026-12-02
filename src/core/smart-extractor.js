@@ -10,7 +10,7 @@ import {
 } from './text-utils.js';
 
 export const EXCLUDED_CONTAINER_SELECTOR =
-  'nav, header, footer, aside, .menu, .navbar, .sidebar, #sidebar, #comments, .comments, [id*="comments" i], [id*="comentarios" i], [class*="related" i], [id*="parecidas" i], [class*="recommend" i], .pagination, .breadcrumb, .genres, .tags, .genre-list, .tag-list, .categories, .category-list, [class*="genre" i], [class*="tag-list" i], [class*="tags" i], [data-testid*="genre" i], [data-testid*="tag" i], [aria-label*="leia tamb" i], [aria-label*="relacionad" i], [aria-label*="recomend" i], [aria-label*="related" i], [aria-label*="similar" i], [aria-label*="more like" i], [aria-label*="also like" i], [aria-label*="gêneros" i], [aria-label*="generos" i], [aria-label*="genres" i]';
+  'nav, header, footer, aside, .menu, .navbar, .sidebar, #sidebar, #comments, .comments, [id*="comments" i], [id*="comentarios" i], [class*="related" i], [id*="parecidas" i], [class*="recommend" i], .pagination, .breadcrumb, .genres, .tags, .genre-list, .tag-list, .categories, .category-list, [class*="genre" i], [class*="tag-list" i], [class*="tags" i], [data-testid*="genre" i], [data-testid*="tag" i], [aria-label*="leia tamb" i], [aria-label*="relacionad" i], [aria-label*="recomend" i], [aria-label*="related" i], [aria-label*="similar" i], [aria-label*="more like" i], [aria-label*="also like" i], [aria-label*="gêneros" i], [aria-label*="generos" i], [aria-label*="genres" i], .navbox, .vertical-navbox, .sistersitebox, .catlinks, #catlinks, .mw-editsection, .hatnote, .ambox, .references, .reflist';
 
 export const CHAPTER_HINT_RX =
   /\b(?:cap[íi]tulo|chapter|cap\.?|ch\.?|ep\.?|epis[óo]dio|episode|part|parte|volume|vol\.?|book|livro|pr[óo]logo|prologue|ep[íi]logo|epilogue|se[çc][ãa]o|section|lesson|li[çc][ãa]o|guia|guide)(?:\b|(?=\d))/i;
@@ -24,12 +24,32 @@ export const TAXONOMY_PATH_RX =
 export const TAXONOMY_QUERY_KEY_RX =
   /^(?:genre|genres|genero|generos|tag|tags|category|categories|categoria|categorias|filter|filters|sort|order|status|type|tipo)$/i;
 
+const WIKI_UTILITY_ACTION_RX =
+  /^(?:edit|submit|history|info|purge|raw|delete|protect|watch|unwatch)$/i;
+
+const WIKI_UTILITY_QUERY_KEY_RX = /^(?:veaction|redlink|oldid|diff|printable)$/i;
+
+const WIKI_UTILITY_NAMESPACE_RX =
+  /(?:^|\/)(?:Special|Especial|File|Ficheiro|Arquivo|Image|Imagem|Category|Categoria|Help|Ajuda|Portal|Template|Predefini[çc][ãa]o|Talk|Discuss[ãa]o|User|Usu[áa]rio|Utilizador|Wikipedia|Wikip[ée]dia|MediaWiki|Module|M[óo]dulo|TimedText|Draft|Rascunho):/i;
+
 export function isTaxonomyUrl(parsedUrl) {
   if (!parsedUrl) return false;
-  if (TAXONOMY_PATH_RX.test(parsedUrl.pathname || '')) return true;
+  const rawPath = parsedUrl.pathname || '';
+  if (TAXONOMY_PATH_RX.test(rawPath)) return true;
+  let decodedPath = rawPath;
+  try {
+    decodedPath = decodeURIComponent(rawPath);
+  } catch {
+    decodedPath = rawPath;
+  }
+  if (WIKI_UTILITY_NAMESPACE_RX.test(decodedPath)) return true;
   if (parsedUrl.searchParams) {
     for (const key of parsedUrl.searchParams.keys()) {
       if (TAXONOMY_QUERY_KEY_RX.test(key)) return true;
+      if (WIKI_UTILITY_QUERY_KEY_RX.test(key)) return true;
+      if (/^action$/i.test(key) && WIKI_UTILITY_ACTION_RX.test(parsedUrl.searchParams.get(key) || '')) {
+        return true;
+      }
     }
   }
   return false;
@@ -1027,7 +1047,7 @@ function extractSameOriginLinksFrom(container, targetUrl, baseOrigin, { ignoreNa
   const links = [];
   const seen = new Set();
   const excludeSel = ignoreNavAside
-    ? 'header, footer, #comments, .comments, [id*="comments" i], [id*="comentarios" i], [class*="related" i], [id*="parecidas" i], [class*="recommend" i], .pagination, .breadcrumb, .genres, .tags, .genre-list, .tag-list, .categories, .category-list, [class*="genre" i], [class*="tag-list" i], [class*="tags" i], [data-testid*="genre" i], [data-testid*="tag" i], [aria-label*="leia tamb" i], [aria-label*="relacionad" i], [aria-label*="recomend" i], [aria-label*="related" i], [aria-label*="similar" i], [aria-label*="more like" i], [aria-label*="also like" i], [aria-label*="gêneros" i], [aria-label*="generos" i], [aria-label*="genres" i]'
+    ? 'header, footer, #comments, .comments, [id*="comments" i], [id*="comentarios" i], [class*="related" i], [id*="parecidas" i], [class*="recommend" i], .pagination, .breadcrumb, .genres, .tags, .genre-list, .tag-list, .categories, .category-list, [class*="genre" i], [class*="tag-list" i], [class*="tags" i], [data-testid*="genre" i], [data-testid*="tag" i], [aria-label*="leia tamb" i], [aria-label*="relacionad" i], [aria-label*="recomend" i], [aria-label*="related" i], [aria-label*="similar" i], [aria-label*="more like" i], [aria-label*="also like" i], [aria-label*="gêneros" i], [aria-label*="generos" i], [aria-label*="genres" i], .navbox, .vertical-navbox, .sistersitebox, .catlinks, #catlinks, .mw-editsection, .hatnote, .ambox, .references, .reflist'
     : EXCLUDED_CONTAINER_SELECTOR;
 
   for (const a of container.querySelectorAll('a[href]')) {
@@ -1131,6 +1151,36 @@ function scoreMainListCandidate(container, targetUrl, baseOrigin, context = {}) 
   const textChars = Math.max(1, rawTextLen - timeChars);
   const linkChars = links.reduce((sum, l) => sum + l.text.length, 0);
   const linkCoverage = linkChars / textChars;
+
+  let inlineProseLinks = 0;
+  const paragraphStatsCache = new Map();
+  for (const l of links) {
+    const p = l.el?.closest?.('p');
+    if (!p || !container.contains(p)) continue;
+    let pStats = paragraphStatsCache.get(p);
+    if (!pStats) {
+      const pTotalLen = normalizeSpaces(p.textContent).length;
+      let pLinkLen = 0;
+      for (const a of p.querySelectorAll('a[href]')) {
+        pLinkLen += normalizeSpaces(a.textContent).length;
+      }
+      pStats = { pTotalLen, pLinkLen };
+      paragraphStatsCache.set(p, pStats);
+    }
+    if (pStats.pTotalLen >= 120 && pStats.pLinkLen / pStats.pTotalLen < 0.45) {
+      inlineProseLinks += 1;
+    }
+  }
+  const inlineProseShare = inlineProseLinks / links.length;
+  if (
+    !isExplicitClass &&
+    inlineProseShare >= 0.45 &&
+    linkCoverage < 0.3 &&
+    textChars >= 1000 &&
+    chapterHints / links.length < 0.25
+  ) {
+    return { score: -80, links, coherence: tplStats.coherence, hasChapterSignals: false };
+  }
 
   let score = links.length * 2.5;
   score += chapterHints * 3;
@@ -1778,11 +1828,11 @@ export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
     doc.querySelectorAll('.epcontent, .chapter-content, #chapter-content, .reading-content, .entry-content')
   );
   let bestExplicit = null;
+  let bestShortExplicit = null;
   for (const el of explicitCandidates) {
     if (isNoiseRegion(el)) continue;
     const totalLen = normalizeSpaces(el.textContent).length;
     const hasImg = Boolean(el.querySelector('img'));
-    if (totalLen < 40 && !hasImg) continue;
     const linkLen = Array.from(el.querySelectorAll('a')).reduce(
       (sum, a) => sum + normalizeSpaces(a.textContent).length,
       0
@@ -1790,6 +1840,12 @@ export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
     const linkDensity = totalLen > 0 ? linkLen / totalLen : 0;
     // Reject deceptive .entry-content containers that are actually link lists/TOCs
     if (linkDensity > 0.45 && !hasImg) continue;
+    if (totalLen < 40 && !hasImg) {
+      if (totalLen > 0 && (!bestShortExplicit || totalLen > bestShortExplicit.totalLen)) {
+        bestShortExplicit = { el, totalLen, linkDensity };
+      }
+      continue;
+    }
     if (!bestExplicit || totalLen > bestExplicit.totalLen) {
       bestExplicit = { el, totalLen, linkDensity };
     }
@@ -1810,7 +1866,55 @@ export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
   }
 
   if (scored.length === 0) {
-    return doc.querySelector('article, main');
+    if (bestShortExplicit) {
+      return bestShortExplicit.el;
+    }
+    const fallbackLandmark = doc.querySelector('article, main');
+    if (
+      fallbackLandmark &&
+      (normalizeSpaces(fallbackLandmark.textContent).length > 0 || Boolean(fallbackLandmark.querySelector('img')))
+    ) {
+      return fallbackLandmark;
+    }
+
+    const shortScored = [];
+    for (const el of candidates) {
+      if (!el || isNoiseRegion(el)) continue;
+      const idAndClass = `${el.getAttribute('id') || ''} ${typeof el.className === 'string' ? el.className : el.getAttribute('class') || ''}`;
+      if (NEGATIVE_PROSE_HINT_RX.test(idAndClass)) continue;
+      const blocks = Array.from(el.querySelectorAll('p, blockquote')).filter((b) => !isNoiseRegion(b));
+      if (blocks.length === 0) continue;
+      let pTextLen = 0;
+      for (const blk of blocks) {
+        pTextLen += normalizeSpaces(blk.textContent).length;
+      }
+      if (pTextLen < 1) continue;
+      const totalLen = normalizeSpaces(el.textContent).length || 1;
+      const linkLen = Array.from(el.querySelectorAll('a')).reduce(
+        (sum, a) => sum + normalizeSpaces(a.textContent).length,
+        0
+      );
+      if (linkLen / totalLen > 0.35) continue;
+      shortScored.push({
+        el,
+        pTextLen,
+        hasHint: POSITIVE_PROSE_HINT_RX.test(idAndClass) ? 1 : 0
+      });
+    }
+    if (shortScored.length > 0) {
+      shortScored.sort((a, b) => b.hasHint - a.hasHint || b.pTextLen - a.pTextLen);
+      let shortBest = shortScored[0];
+      for (let i = 1; i < shortScored.length; i++) {
+        const challenger = shortScored[i];
+        if (!isDescendantOf(challenger.el, shortBest.el)) continue;
+        if (challenger.pTextLen >= shortBest.pTextLen * 0.85) {
+          shortBest = challenger;
+        }
+      }
+      return shortBest.el;
+    }
+
+    return fallbackLandmark;
   }
 
   scored.sort((a, b) => b.score - a.score);

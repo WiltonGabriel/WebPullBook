@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildTargetManifest, packageExtension } from '../scripts/package-extension.mjs';
+import { readZipArchive } from './helpers/zip-reader.js';
 
 const ROOT_MANIFEST = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
 
@@ -28,7 +28,7 @@ test('buildTargetManifest strips Firefox keys for chrome and strips service_work
   assert.equal(typeof ROOT_MANIFEST.background?.service_worker, 'string');
 });
 
-test('packageExtension builds clean chrome and firefox ZIPs without dev files or cross-store manifest leftovers', () => {
+test('packageExtension builds clean chrome and firefox ZIPs without dev files or cross-store manifest leftovers', async () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'webpullbook-pkg-test-'));
   try {
     const chromePkg = packageExtension({ target: 'chrome', outDir });
@@ -39,14 +39,8 @@ test('packageExtension builds clean chrome and firefox ZIPs without dev files or
     assert.ok(chromePkg.sizeBytes > 0);
     assert.ok(firefoxPkg.sizeBytes > 0);
 
-    const listEntries = (zipPath) =>
-      new Set(
-        execFileSync('unzip', ['-Z1', zipPath], { encoding: 'utf8' })
-          .split(/\r?\n/)
-          .filter(Boolean)
-      );
-
-    const chromeNames = listEntries(chromePkg.zipPath);
+    const chromeArchive = await readZipArchive(fs.readFileSync(chromePkg.zipPath));
+    const chromeNames = new Set(chromeArchive.files.keys());
     assert.equal(chromeNames.has('manifest.json'), true);
     assert.equal(chromeNames.has('src/background/service-worker.js'), true);
     assert.equal(chromeNames.has('LICENSE'), true);
@@ -57,22 +51,19 @@ test('packageExtension builds clean chrome and firefox ZIPs without dev files or
       false
     );
 
-    const packagedChromeManifest = JSON.parse(
-      execFileSync('unzip', ['-p', chromePkg.zipPath, 'manifest.json'], { encoding: 'utf8' })
-    );
+    const packagedChromeManifest = JSON.parse(chromeArchive.files.get('manifest.json').text());
     assert.equal(packagedChromeManifest.background?.scripts, undefined);
     assert.equal(packagedChromeManifest.browser_specific_settings, undefined);
     assert.equal(packagedChromeManifest.background?.service_worker, 'src/background/service-worker.js');
 
-    const firefoxNames = listEntries(firefoxPkg.zipPath);
+    const firefoxArchive = await readZipArchive(fs.readFileSync(firefoxPkg.zipPath));
+    const firefoxNames = new Set(firefoxArchive.files.keys());
     assert.equal(firefoxNames.has('manifest.json'), true);
     assert.equal(firefoxNames.has('README.md'), true);
     assert.equal(firefoxNames.has('README.pt.md'), true);
     assert.equal(firefoxNames.has('CHROMEWEBSTORE.md'), false);
 
-    const packagedFirefoxManifest = JSON.parse(
-      execFileSync('unzip', ['-p', firefoxPkg.zipPath, 'manifest.json'], { encoding: 'utf8' })
-    );
+    const packagedFirefoxManifest = JSON.parse(firefoxArchive.files.get('manifest.json').text());
     assert.equal(packagedFirefoxManifest.background?.service_worker, undefined);
     assert.deepEqual(packagedFirefoxManifest.background?.scripts, ['src/background/service-worker.js']);
     assert.equal(packagedFirefoxManifest.browser_specific_settings?.gecko_android?.strict_min_version, '142.0');

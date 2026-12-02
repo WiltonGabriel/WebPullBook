@@ -28,6 +28,7 @@ import {
   sanitizeImportedOptions,
   stripSensitiveOptions,
   stripSiteScopedOptions,
+  syncMetadataToUi,
   syncOptionsToUi,
   updateAiProviderFieldsUi,
   updateEndPagePreview
@@ -52,6 +53,9 @@ import { genericHtmlParser } from '../src/parsers/generic-html.js';
 import { novelBinParser } from '../src/parsers/novelbin.js';
 import { clearBatchQueue, loadTabsIntoBatchQueue, saveActiveBookToQueue, selectBatchQueueItem } from '../src/workspace/batch-queue-ui.js';
 import { wireSettingsIoEvents } from '../src/workspace/settings-io.js';
+import { computeExportProgressPct, evaluateShortChapter } from '../src/workspace/export-runner.js';
+import { findSmartContentRoot } from '../src/core/smart-extractor.js';
+import { resetCurrentSeriesWorkspace } from '../src/workspace/series-loader.js';
 import { injectWebPullBookPicker, registerPickerMessageListener } from '../src/workspace/tab-picker.js';
 import { SNAPSHOTS, mockFetchRoutes, readFixture } from './helpers/parser-snapshot.js';
 import { applyI18nToDom } from '../src/workspace/i18n.js';
@@ -62,7 +66,7 @@ import {
   saveBookOutput,
   writeBlobToDirectoryHandle
 } from '../src/workspace/download-storage.js';
-import { hideToast, initConfirmModal, showToast } from '../src/workspace/logger.js';
+import { hideToast, initConfirmModal, renderExportReport, showBanner, showToast } from '../src/workspace/logger.js';
 import {
   isDirectAnchorDownloadOnly,
   updatePathPreview,
@@ -1396,4 +1400,175 @@ test('Assistant, AI, and Report buttons stay visible independently and GitHub is
   assert.equal(globalThis.document.getElementById('report-index-url').value, 'https://novel-hub.example/series/starlight');
   assert.equal(globalThis.document.getElementById('report-chapter-url').value, 'https://novel-hub.example/series/starlight/ch-2');
   assert.match(globalThis.document.getElementById('report-prefill-summary').textContent, /novel-hub\.example/);
+});
+
+test('Short-chapter settings default to disabled with 50 min words, wire cleanly without marking preset custom, and extract tiny thank-you chapters', async () => {
+  assert.equal(DEFAULT_OPTIONS.skipShortChapters, false);
+  assert.equal(DEFAULT_OPTIONS.minChapterWords, 50);
+
+  const clampedLow = sanitizeImportedOptions({ skipShortChapters: true, minChapterWords: -10 });
+  assert.equal(clampedLow.skipShortChapters, true);
+  assert.equal(clampedLow.minChapterWords, 0);
+
+  const clampedHigh = sanitizeImportedOptions({ minChapterWords: 99999 });
+  assert.equal(clampedHigh.minChapterWords, 5000);
+
+  const validCustom = sanitizeImportedOptions({ skipShortChapters: false, minChapterWords: 120 });
+  assert.equal(validCustom.skipShortChapters, false);
+  assert.equal(validCustom.minChapterWords, 120);
+
+  assert.deepEqual(
+    evaluateShortChapter({ wordCount: 8, imageCount: 0, skipShortChapters: false, minChapterWords: 50 }),
+    { isShort: true, shouldSkip: false, minWords: 50 }
+  );
+  assert.deepEqual(
+    evaluateShortChapter({ wordCount: 8, imageCount: 0, skipShortChapters: true, minChapterWords: 50 }),
+    { isShort: true, shouldSkip: true, minWords: 50 }
+  );
+  assert.deepEqual(
+    evaluateShortChapter({ wordCount: 0, imageCount: 1, skipShortChapters: true, minChapterWords: 50 }),
+    { isShort: false, shouldSkip: false, minWords: 50 }
+  );
+  assert.deepEqual(
+    evaluateShortChapter({ wordCount: 8, imageCount: 0, skipShortChapters: true, minChapterWords: 0 }),
+    { isShort: false, shouldSkip: false, minWords: 0 }
+  );
+  assert.equal(
+    evaluateShortChapter({ wordCount: 15, imageCount: 0, skipShortChapters: true, minChapterWords: 20 }).shouldSkip,
+    true
+  );
+  assert.equal(
+    evaluateShortChapter({ wordCount: 25, imageCount: 0, skipShortChapters: true, minChapterWords: 20 }).isShort,
+    false
+  );
+
+  mountRealWorkspaceBody();
+  state.options = { ...DEFAULT_OPTIONS, readerPreset: 'standard' };
+  syncOptionsToUi();
+  wireSettingsIoEvents({ applyLanguageChoice: () => {} });
+
+  const skipToggle = globalThis.document.getElementById('opt-skip-short-chapters');
+  const minInput = globalThis.document.getElementById('opt-min-chapter-words');
+  assert.equal(skipToggle.checked, false);
+  assert.equal(minInput.value, '50');
+
+  const EventCtor = globalThis.document.defaultView.Event;
+  skipToggle.checked = true;
+  skipToggle.dispatchEvent(new EventCtor('change'));
+  minInput.value = '25';
+  minInput.dispatchEvent(new EventCtor('change'));
+  await new Promise((r) => setTimeout(r, 0));
+
+  assert.equal(state.options.skipShortChapters, true);
+  assert.equal(state.options.minChapterWords, 25);
+  assert.equal(state.options.readerPreset, 'standard');
+
+  const explicitDoc = new DOMParser().parseFromString(
+    '<html><body><div class="chapter-content"><p>Obrigado por ler!</p></div></body></html>',
+    'text/html'
+  );
+  const explicitRoot = findSmartContentRoot(explicitDoc);
+  assert.ok(explicitRoot);
+  assert.match(explicitRoot.textContent, /Obrigado por ler!/);
+
+  const genericDoc = new DOMParser().parseFromString(
+    '<html><body><header><nav><a href="/">Home</a></nav></header><div class="story-body"><p>Valeu pessoal!</p></div></body></html>',
+    'text/html'
+  );
+  const genericRoot = findSmartContentRoot(genericDoc);
+  assert.ok(genericRoot);
+  assert.match(genericRoot.textContent, /Valeu pessoal!/);
+});
+
+test('Top notices dismiss immediately for success/clean and confirm for errors/warnings, Clear Series resets workspace, and phased progress stays below 100 until done', async () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  initConfirmModal();
+
+  const dialog = globalThis.document.getElementById('confirm-reset-modal');
+  const EventCtor = globalThis.document.defaultView.Event;
+  dialog.showModal = () => dialog.setAttribute('open', '');
+  dialog.close = (val) => {
+    dialog.returnValue = val || '';
+    dialog.removeAttribute('open');
+    dialog.dispatchEvent(new EventCtor('close'));
+  };
+
+  // 1. Success banner closes immediately without opening confirmation dialog
+  showBanner('Concluído!', 'success');
+  const banner = globalThis.document.getElementById('status-banner');
+  assert.equal(banner.classList.contains('hidden'), false);
+  banner.querySelector('.banner-close').click();
+  assert.equal(banner.classList.contains('hidden'), true);
+  assert.equal(dialog.hasAttribute('open'), false);
+
+  // 2. Error banner asks confirmation before closing
+  showBanner('Falha ao baixar', 'error');
+  assert.equal(banner.classList.contains('hidden'), false);
+  banner.querySelector('.banner-close').click();
+  assert.equal(dialog.hasAttribute('open'), true);
+  assert.equal(banner.classList.contains('hidden'), false);
+  await globalThis.document.getElementById('btn-confirm-reset-all').click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(banner.classList.contains('hidden'), true);
+
+  // 3. Clean export report closes directly; error export report asks confirmation
+  renderExportReport({ okCount: 5, chapterErrors: [], imageWarnings: [] });
+  const reportEl = globalThis.document.getElementById('export-report');
+  assert.equal(reportEl.classList.contains('hidden'), false);
+  reportEl.querySelector('.report-close').click();
+  assert.equal(reportEl.classList.contains('hidden'), true);
+  assert.equal(dialog.hasAttribute('open'), false);
+
+  renderExportReport({
+    okCount: 4,
+    chapterErrors: [{ chapterIndex: 1, chapterTitle: 'Cap 1', message: 'HTTP 500' }],
+    imageWarnings: []
+  });
+  assert.equal(reportEl.classList.contains('hidden'), false);
+  reportEl.querySelector('.report-close').click();
+  assert.equal(dialog.hasAttribute('open'), true);
+  assert.equal(reportEl.classList.contains('hidden'), false);
+  await globalThis.document.getElementById('btn-confirm-reset-all').click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(reportEl.classList.contains('hidden'), true);
+
+  // 4. Clear Series resets loaded series/UI without touching Library or Domain Rules
+  state.library = [{ id: 'lib-1', title: 'Série Salva' }];
+  state.domainRules = { 'example.org': { domain: 'example.org', listSelector: '.ch a' } };
+  state.metadata = {
+    ...state.metadata,
+    startingUrl: 'https://example.org/book',
+    title: 'Obra Carregada',
+    author: 'Autor'
+  };
+  state.chapters = [
+    { id: 'ch_1', index: 1, url: 'https://example.org/c1', displayTitle: 'Cap 1', volume: 'Volume 01', included: true }
+  ];
+  syncOptionsToUi();
+  syncMetadataToUi();
+  globalThis.document.getElementById('progress-box').classList.remove('hidden');
+  assert.equal(globalThis.document.getElementById('btn-reset-series').disabled, false);
+
+  resetCurrentSeriesWorkspace();
+  assert.equal(state.chapters.length, 0);
+  assert.equal(state.metadata.startingUrl, '');
+  assert.equal(state.metadata.title, '');
+  assert.equal(globalThis.document.getElementById('starting-url').value, '');
+  assert.equal(globalThis.document.getElementById('meta-title').value, '');
+  assert.equal(globalThis.document.getElementById('progress-box').classList.contains('hidden'), true);
+  assert.equal(globalThis.document.getElementById('btn-reset-series').disabled, true);
+  assert.equal(state.library.length, 1);
+  assert.equal(Object.hasOwn(state.domainRules, 'example.org'), true);
+
+  // 5. Phased progress stays <= 99 until done
+  assert.equal(computeExportProgressPct({ jobStartPct: 0, jobEndPct: 100, phase: 'chapters', done: 214, total: 214 }), 70);
+  assert.equal(computeExportProgressPct({ jobStartPct: 0, jobEndPct: 100, phase: 'images', done: 180, total: 360 }), 83);
+  assert.equal(computeExportProgressPct({ jobStartPct: 0, jobEndPct: 100, phase: 'packaging', done: 1, total: 1 }), 96);
+  assert.equal(computeExportProgressPct({ jobStartPct: 0, jobEndPct: 100, phase: 'saving', done: 1, total: 1 }), 99);
+  assert.equal(computeExportProgressPct({ jobStartPct: 0, jobEndPct: 100, phase: 'done', done: 1, total: 1 }), 100);
+  const job1End = computeExportProgressPct({ jobStartPct: 0, jobEndPct: 50, phase: 'saving', done: 1, total: 1 });
+  const job2Mid = computeExportProgressPct({ jobStartPct: 50, jobEndPct: 100, phase: 'chapters', done: 1, total: 2 });
+  assert.ok(job1End <= 50);
+  assert.ok(job2Mid > job1End && job2Mid < 99);
 });

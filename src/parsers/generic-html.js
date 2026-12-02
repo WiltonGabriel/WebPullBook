@@ -136,7 +136,7 @@ export class GenericHtmlParser extends BaseParser {
     const selected = selectedList || this._selectListCandidate(doc, targetUrl, {}, options);
     const best = selected.discovery?.bestCandidate;
     if ((selected.score >= 999 || best?.isExplicit) && selected.links.length >= 2) return true;
-    if (selected.links.length <= 1) return false;
+    if (selected.score <= 0 || selected.links.length <= 1) return false;
 
     const proseRoot = this.findChapterContentRoot(doc);
     const proseChars = proseRoot ? normalizeSpaces(proseRoot.textContent).length : 0;
@@ -147,6 +147,9 @@ export class GenericHtmlParser extends BaseParser {
           this._findTocIndexUrl(doc, targetUrl, baseOrigin)
       );
       if (hasChapterNav && selected.links.length <= 15 && selected.score < 80) {
+        return false;
+      }
+      if (!best?.isExplicit && !best?.hasChapterSignals && selected.score < 80) {
         return false;
       }
     }

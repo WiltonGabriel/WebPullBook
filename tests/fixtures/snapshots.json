@@ -197,5 +197,22 @@
         "volume": "Volume 01"
       }
     ]
+  },
+  "mediawiki": {
+    "parserId": "mediawiki",
+    "startingUrl": "https://wiki.example.org/wiki/Ciencia_da_Computacao",
+    "title": "Ciência da Computação",
+    "author": "Enciclopédia Livre",
+    "language": "pt",
+    "genres": ["Ciência da computação", "Tecnologia"],
+    "coverUrl": "https://upload.example.org/wiki/computacao-capa.jpg",
+    "synopsis": "Ciência da Computação é o estudo sistemático dos fundamentos teóricos da informação e da computação, bem como de suas técnicas práticas para implementação em sistemas digitais modernos.",
+    "chapters": [
+      {
+        "url": "https://wiki.example.org/wiki/Ciencia_da_Computacao",
+        "displayTitle": "Ciência da Computação",
+        "volume": "Volume 01"
+      }
+    ]
   }
 }

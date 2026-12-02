@@ -205,6 +205,9 @@
             <h2 data-i18n="metaHeading">Metadados da Obra</h2>
             <div class="row-gap">
               <button type="button" id="btn-save-library" class="btn secondary sm" data-i18n="btnSaveLibrary">Salvar na Biblioteca</button>
+              <button type="button" id="btn-reset-series" class="btn ghost sm" data-wpb-icon="rotate-cw" disabled>
+                <span class="wpb-btn-label" data-i18n="btnResetSeries">Limpar Obra</span>
+              </button>
               <span id="parser-badge" class="pill">Parser: Auto</span>
               <span id="series-status-pill" class="pill muted" data-i18n="statusWaitingUrl">Aguardando URL</span>
             </div>
@@ -974,6 +977,11 @@
               <label for="opt-spa-timeout-sec" data-i18n="labelSpaTimeoutSec">Tempo limite de carga no Modo SPA (s)</label>
               <input id="opt-spa-timeout-sec" type="number" min="5" max="60" step="1" value="12">
             </div>
+            <div class="field span-2">
+              <label for="opt-min-chapter-words" data-i18n="labelMinChapterWords">Mínimo de palavras por capítulo (aviso / filtro de capítulos curtos)</label>
+              <input id="opt-min-chapter-words" type="number" min="0" max="5000" step="5" value="50">
+              <small class="muted" data-i18n="minChapterWordsHint">Padrão: 50 palavras (ignorado quando o capítulo tiver imagens; 0 desativa o limite).</small>
+            </div>
           </div>
 
           <div class="checks-col">
@@ -992,6 +1000,10 @@
             <label class="checkbox-row">
               <input type="checkbox" id="opt-skip-404">
               <span data-i18n="optSkip404">Pular silenciosamente capítulos com erro HTTP 404</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="opt-skip-short-chapters">
+              <span data-i18n="optSkipShortChapters">Não incluir / pular capítulos muito curtos (abaixo do mínimo de palavras e sem imagens)</span>
             </label>
             <label class="checkbox-row">
               <input type="checkbox" id="opt-render-with-tab">

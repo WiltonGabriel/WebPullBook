@@ -189,6 +189,26 @@ export function showBanner(msg, type = 'info', action = null) {
   const icon = createIcon(STATUS_ICON_MAP[type] || 'info', { size: 17, className: 'banner-icon' });
   const textSpan = document.createElement('span');
   textSpan.className = 'banner-text';
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'btn ghost sm banner-close';
+  closeBtn.setAttribute('aria-label', t('ariaCloseBanner'));
+  closeBtn.title = t('ariaCloseBanner');
+  closeBtn.appendChild(createIcon('x', { size: 14 }));
+  closeBtn.addEventListener('click', () => {
+    if (type === 'success' || !$('confirm-reset-modal')) {
+      banner.classList.add('hidden');
+      return;
+    }
+    openConfirmModal({
+      title: t('modalDismissNoticeTitle'),
+      desc: t('modalDismissNoticeDesc'),
+      confirmLabel: t('btnConfirmDismissNotice'),
+      onConfirm: () => {
+        banner.classList.add('hidden');
+      }
+    });
+  });
   const safeActionUrl = action?.url ? resolveSafeHttpUrl(action.url) : null;
   if (action?.label && safeActionUrl) {
     textSpan.textContent = `${msg} `;
@@ -203,12 +223,18 @@ export function showBanner(msg, type = 'info', action = null) {
         window.open(safeActionUrl, '_blank', 'noopener,noreferrer');
       }
     });
-    banner.replaceChildren(icon, textSpan, btn);
+    banner.replaceChildren(icon, textSpan, btn, closeBtn);
   } else {
     textSpan.textContent = msg;
-    banner.replaceChildren(icon, textSpan);
+    banner.replaceChildren(icon, textSpan, closeBtn);
   }
   banner.classList.remove('hidden');
+}
+
+export function hideExportReport() {
+  const rep = $('export-report');
+  if (rep) rep.classList.add('hidden');
+  state.lastReport = null;
 }
 
 export function hideBanner() {
@@ -321,7 +347,28 @@ export function renderExportReport({ okCount, chapterErrors, imageWarnings }) {
   warnPill.className = `status-pill${warnCount > 0 ? ' warn' : ''}`;
   warnPill.textContent = t('reportWarningsCount', { count: warnCount });
 
-  counts.append(errPill, warnPill);
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'btn ghost sm report-close';
+  closeBtn.setAttribute('aria-label', t('ariaCloseReport'));
+  closeBtn.title = t('ariaCloseReport');
+  closeBtn.appendChild(createIcon('x', { size: 14 }));
+  closeBtn.addEventListener('click', () => {
+    if (tone === 'is-ok' || !$('confirm-reset-modal')) {
+      hideExportReport();
+      return;
+    }
+    openConfirmModal({
+      title: t('modalDismissNoticeTitle'),
+      desc: t('modalDismissReportDesc'),
+      confirmLabel: t('btnConfirmDismissNotice'),
+      onConfirm: () => {
+        hideExportReport();
+      }
+    });
+  });
+
+  counts.append(errPill, warnPill, closeBtn);
   head.append(titleWrap, counts);
 
   const items = [];
@@ -393,14 +440,13 @@ export function renderExportReport({ okCount, chapterErrors, imageWarnings }) {
 }
 
 let pendingConfirmAction = null;
-let confirmModalBound = false;
+const boundConfirmButtons = new WeakSet();
 
 export function initConfirmModal() {
-  if (confirmModalBound) return;
   const confirmBtn = $('btn-confirm-reset-all');
   const dialog = $('confirm-reset-modal');
-  if (!confirmBtn || !dialog) return;
-  confirmModalBound = true;
+  if (!confirmBtn || !dialog || boundConfirmButtons.has(confirmBtn)) return;
+  boundConfirmButtons.add(confirmBtn);
   confirmBtn.addEventListener('click', async () => {
     const action = pendingConfirmAction;
     pendingConfirmAction = null;
