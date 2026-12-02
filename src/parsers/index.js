@@ -183,6 +183,28 @@ export function looksLikeSpaShell(doc) {
   return false;
 }
 
+const SERIES_PATH_RX =
+  /(?:^|\/)(?:series|serie|novel|novels|obra|obras|book|books|fiction|story|stories|manga|manhwa|manhua|webtoon|comic|title)\//i;
+
+export function shouldRetrySeriesSpaFallback(series, initialDoc, initialUrl) {
+  const chapters = series?.chapters || [];
+  if (chapters.length === 0) return true;
+  if (chapters.length === 1 && series?.smartDiagnostics?.usedStrategy === 'single-page') {
+    if (series.smartDiagnostics.hiddenTabHint) return true;
+    try {
+      const pathname = new URL(initialUrl).pathname || '';
+      const hasScripts = (initialDoc?.querySelectorAll?.('script[src], script[type="module"]').length || 0) > 0;
+      const proseChars = series.smartDiagnostics.proseChars ?? 0;
+      if (SERIES_PATH_RX.test(pathname) && hasScripts && proseChars < 1500) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export async function loadSeriesWithParser(inputUrl, options = {}, signal) {
   const initialUrl = normalizeUrl(inputUrl);
   let effectiveOptions = { ...options };
@@ -285,9 +307,9 @@ export async function loadSeriesWithParser(inputUrl, options = {}, signal) {
     }
   }
 
-  // Intelligent SPA fallback: if static parse yielded 0 chapters, render via tab and re-detect parser on hydrated DOM
+  // Intelligent SPA fallback: if static parse yielded 0 chapters (or a short series landing page), render via tab and re-detect parser on hydrated DOM
   if (
-    (series.chapters || []).length === 0 &&
+    shouldRetrySeriesSpaFallback(series, initialDoc, initialUrl) &&
     !effectiveOptions.renderWithTab &&
     !effectiveOptions._usedTabFallback &&
     !series._usedTabFallback &&
@@ -295,7 +317,7 @@ export async function loadSeriesWithParser(inputUrl, options = {}, signal) {
     effectiveOptions.autoFallbackTab !== false &&
     canUseTabScripting()
   ) {
-    effectiveOptions.onLog?.(`[SPA] 0 capítulos no HTML estático -> tentando aba renderizada em ${initialUrl}`, 'debug');
+    effectiveOptions.onLog?.(`[SPA] Sem lista de capítulos no HTML estático -> tentando aba renderizada em ${initialUrl}`, 'debug');
     try {
       const renderedDoc = await fetchRenderedTabDocument(initialUrl, {
         waitMs: Math.max(effectiveOptions.renderWaitMs ?? 1100, 1200),
@@ -307,7 +329,9 @@ export async function loadSeriesWithParser(inputUrl, options = {}, signal) {
       const renderedOpts = { ...effectiveOptions, renderWithTab: true, _usedTabFallback: true };
       const renderedParser = parserRegistry.detect(renderedDoc, initialUrl, renderedOpts.parserId || 'auto');
       const renderedSeries = await renderedParser.loadSeries(initialUrl, renderedOpts, signal, renderedDoc);
-      if ((renderedSeries.chapters || []).length > 0) {
+      const renderedCount = (renderedSeries.chapters || []).length;
+      const initialCount = (series.chapters || []).length;
+      if (renderedCount > initialCount && (initialCount === 0 || renderedCount >= 2)) {
         initialDoc = renderedDoc;
         parser = renderedParser;
         series = { ...renderedSeries, requiresTabRender: true };

@@ -20,7 +20,7 @@ export class HtmlExporter extends BaseExporter {
   constructor() {
     super({
       id: 'html',
-      name: 'HTML Único (Offline)',
+      name: 'HTML Único',
       extension: 'html',
       mimeType: 'text/html;charset=utf-8'
     });

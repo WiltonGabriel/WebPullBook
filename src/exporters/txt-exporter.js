@@ -5,7 +5,7 @@ export class TxtExporter extends BaseExporter {
   constructor() {
     super({
       id: 'txt',
-      name: 'Texto Puro (.txt)',
+      name: 'Texto Puro',
       extension: 'txt',
       mimeType: 'text/plain;charset=utf-8'
     });

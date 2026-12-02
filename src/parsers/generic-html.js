@@ -1,34 +1,46 @@
 import {
   BaseParser,
   buildReadableSelector,
+  detectHiddenChapterTab,
+  detectNonLinkChapterRows,
+  discoverListCandidates,
   ensureAscendingChapterOrder,
+  extractRssFeedLinks,
   extractVolumeLabel,
   fetchDocumentWithOptions,
-  isDescendantOf,
+  findNextChapterCandidate,
+  findSmartContentRoot,
+  inferChaptersFromNonLinkRowsAndSeed,
+  inferChaptersFromSeed,
   normalizeSpaces,
   normalizeUrl,
-  resolveSafeHttpUrl
+  resolveSafeHttpUrl,
+  verifyNextChapterCandidate
 } from '../core/parser-engine.js';
 
-const EXCLUDED_CONTAINER_SELECTOR =
-  'nav, header, footer, aside, .menu, .navbar, .sidebar, #sidebar, #comments, .comments, [id*="comments" i], [id*="comentarios" i], [class*="related" i], [id*="parecidas" i], [class*="recommend" i], .pagination, .breadcrumb';
-const CHAPTER_HINT_RX = /(?:cap[íi]tulo|chapter|cap\.?|ch\.?|ep\.?|epis[óo]dio|episode|part|parte|volume|vol\.?|book|livro|pr[óo]logo|prologue|ep[íi]logo|epilogue)/i;
-const URL_HINT_RX = /(?:cap|chapter|ch|ep|vol|parte|read|lesson|section)[-_/\d]/i;
-const TAXONOMY_PATH_RX = /(?:^|\/)(?:genero|generos|genre|genres|tag|tags|category|categories|categoria|categorias|author|authors|autor|autores|perfil|profile|user|users|login|register|signup|search|busca|sobre|about|contato|contact|privacy|terms)(?:\/|$)/i;
-const CTA_TEXT_RX = /^(?:come[çc]ar\s+a\s+ler|continuar\s+lendo|start\s+reading|read\s+first|continue\s+reading)$/i;
-const NEXT_CHAPTER_RX =
-  /^(?:next(?:\s+(?:chapter|part|page|ep(?:isode)?))?|pr[óo]xim[oa](?:\s+(?:cap[íi]tulo|parte|p[áa]gina|epis[óo]dio))?|cap[íi]tulo\s+seguinte|seguinte|avan[çc]ar|siguiente(?:\s+cap[íi]tulo)?|»+|›+|→)$/i;
+const TAXONOMY_PATH_RX =
+  /(?:^|\/)(?:genero|generos|genre|genres|tag|tags|category|categories|categoria|categorias|author|authors|autor|autores|perfil|profile|user|users|login|register|signup|signin|account|search|busca|sobre|about|contato|contact|privacy|privacidade|terms|termos)(?:\/|$)/i;
 const TOC_LINK_RX =
   /^(?:[íi]ndice|sum[áa]rio|table\s+of\s+contents|toc|lista\s+de\s+cap[íi]tulos|todos\s+os\s+cap[íi]tulos|all\s+chapters|chapters?\s+list|chapter\s+index|back\s+to\s+(?:index|toc|series|novel|book))$/i;
-const POSITIVE_PROSE_HINT_RX =
-  /(?:^|[\s_-])(?:content|chapter|prose|reading|story|novel|texto|capitulo|article|entry|post-body|text-body|chapter-text|正文|章节|本文)(?:$|[\s_-])/i;
-const NEGATIVE_PROSE_HINT_RX =
-  /(?:^|[\s_-])(?:comment|sidebar|footer|widget|recommend|related|share|meta|author-bio|nav|menu)(?:$|[\s_-])/i;
-const VOLUME_HEADING_RX = /\b(?:vol(?:ume)?\.?\s*\d+|book\s*\d+|livro\s*\d+|tome\s*\d+|ano\s*\d+|part(?:e)?\s*(?:\d+|[ivx]+))/i;
+
+function serializeCandidate(cand) {
+  if (!cand) return null;
+  return {
+    id: cand.id,
+    source: cand.source,
+    label: cand.label,
+    selector: cand.selector || '',
+    count: cand.chapters?.length || 0,
+    coherence: Number(cand.coherence || 0),
+    isExplicit: Boolean(cand.isExplicit),
+    sampleTitles: Array.isArray(cand.sampleTitles) ? cand.sampleTitles : [],
+    chapters: (cand.chapters || []).map((c) => ({ ...c }))
+  };
+}
 
 /**
- * Intelligent fallback adapter using DOM cluster scoring for chapter indexes
- * and Readability-inspired prose scoring for chapter bodies.
+ * Intelligent fallback adapter using multi-strategy candidate scoring, URL template
+ * fingerprinting, seed URL anchoring, 1-hop Next verification, and conservative prose detection.
  */
 export class GenericHtmlParser extends BaseParser {
   constructor() {
@@ -45,189 +57,25 @@ export class GenericHtmlParser extends BaseParser {
     return 20;
   }
 
-  _isNoiseRegion(el) {
-    if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
-    return Boolean(el.closest(EXCLUDED_CONTAINER_SELECTOR));
-  }
-
-  _extractSameOriginLinks(container, targetUrl, baseOrigin) {
-    const links = [];
-    const seen = new Set();
-    for (const a of container.querySelectorAll('a[href]')) {
-      if (this._isNoiseRegion(a)) continue;
-      const absUrl = resolveSafeHttpUrl(a.getAttribute('href'), targetUrl);
-      if (!absUrl) continue;
-
-      let pathname = '';
-      try {
-        const u = new URL(absUrl);
-        if (u.origin !== baseOrigin) continue;
-        pathname = u.pathname || '';
-        if (TAXONOMY_PATH_RX.test(pathname)) continue;
-      } catch {
-        continue;
-      }
-      if (absUrl === targetUrl || seen.has(absUrl)) continue;
-
-      const timeEl = a.querySelector('time');
-      let text;
-      if (timeEl) {
-        const clone = a.cloneNode(true);
-        for (const t of clone.querySelectorAll('time')) t.remove();
-        text = normalizeSpaces(clone.textContent);
-      } else {
-        text = normalizeSpaces(a.textContent);
-      }
-      if (!text || text.length > 180 || CTA_TEXT_RX.test(text)) continue;
-
-      const dateText = timeEl
-        ? (timeEl.getAttribute('datetime') || '').slice(0, 10) || normalizeSpaces(timeEl.textContent)
-        : '';
-
-      seen.add(absUrl);
-      links.push({ url: absUrl, text, dateText, el: a });
+  _selectListCandidate(doc, targetUrl, context = {}, options = {}) {
+    const discovery = discoverListCandidates(doc, targetUrl, options, context);
+    const best = discovery.bestCandidate;
+    if (!best) {
+      return { container: doc?.body || null, links: [], score: 0, discovery };
     }
-    return links;
-  }
-
-  _inferVolumeFromAncestors(linkEl, stopEl, text, url) {
-    const explicit = extractVolumeLabel('', text, url);
-    if (/\b(?:vol(?:ume)?|book|livro|tome|parte?)[-_\s]*\d+/i.test(`${text} ${url}`)) {
-      return explicit;
-    }
-    let cur = linkEl?.parentElement;
-    for (let depth = 0; depth < 4 && cur && cur !== stopEl && cur !== stopEl?.parentElement; depth++) {
-      // Check previous sibling heading/header element of the link's list block
-      let prev = cur.previousElementSibling;
-      while (prev) {
-        if (/^(?:h[2-5]|div|header|summary|p)$/i.test(prev.tagName) && prev.querySelectorAll('a').length === 0) {
-          const headingTxt = normalizeSpaces(prev.textContent);
-          if (headingTxt && headingTxt.length <= 120 && VOLUME_HEADING_RX.test(headingTxt)) {
-            return extractVolumeLabel(headingTxt, '', '');
-          }
-        }
-        prev = prev.previousElementSibling;
-      }
-      if (cur.tagName?.toLowerCase() === 'details') {
-        const sumTxt = normalizeSpaces(cur.querySelector('summary')?.textContent);
-        if (sumTxt && VOLUME_HEADING_RX.test(sumTxt)) {
-          return extractVolumeLabel(sumTxt, '', '');
-        }
-      }
-      cur = cur.parentElement;
-    }
-    return explicit;
-  }
-
-  _selectListCandidate(doc, targetUrl, context = {}) {
-    let baseOrigin = '';
-    try {
-      baseOrigin = new URL(targetUrl).origin;
-    } catch {
-      return { container: doc?.body || null, links: [], score: 0 };
-    }
-    const explicit = doc?.querySelector?.('.chapter-list, .chapters, #chapter-list, .toc');
-    if (explicit) {
-      const directLinks = this._extractSameOriginLinks(explicit, targetUrl, baseOrigin);
-      if (directLinks.length > 0) {
-        return { container: explicit, links: directLinks, score: 999 };
-      }
-    }
-
-    const root = doc?.querySelector?.('main, article') || doc?.body;
-    if (!root) return { container: null, links: [], score: 0 };
-    const candidates = Array.from(root.querySelectorAll('ul, ol, table, div, section'));
-    const scored = [];
-
-    for (const el of candidates) {
-      const evaluated = this._scoreListCandidate(el, targetUrl, baseOrigin, context);
-      if (evaluated.score >= 12 && evaluated.links.length > 0) {
-        scored.push({ ...evaluated, container: el });
-      }
-    }
-
-    if (scored.length > 0) {
-      scored.sort((a, b) => b.score - a.score);
-      let best = scored[0];
-      // Innermost Node Wins: prefer a tighter descendant list that preserves >= 85% of chapter links
-      for (let i = 1; i < scored.length; i++) {
-        const challenger = scored[i];
-        if (!isDescendantOf(challenger.container, best.container)) continue;
-        if (
-          challenger.links.length >= Math.max(2, Math.ceil(best.links.length * 0.85)) &&
-          challenger.score >= best.score * 0.8
-        ) {
-          best = challenger;
-        }
-      }
-      return best;
-    }
-
     return {
-      container: root,
-      score: 0,
-      links: this._extractSameOriginLinks(root, targetUrl, baseOrigin).filter(
-        (l) => CHAPTER_HINT_RX.test(l.text) || URL_HINT_RX.test(l.url)
-      )
+      container: best.container || doc?.body || null,
+      links: (best.chapters || []).map((c) => ({
+        url: c.url,
+        text: c.displayTitle || c.titleText,
+        dateText: c.dateText || '',
+        volume: c.volume || ''
+      })),
+      chapters: best.chapters || [],
+      score: best.score || 0,
+      selector: best.selector || '',
+      discovery
     };
-  }
-
-  _scoreListCandidate(container, targetUrl, baseOrigin, context = {}) {
-    if (this._isNoiseRegion(container)) return { score: -999, links: [] };
-    const links = this._extractSameOriginLinks(container, targetUrl, baseOrigin);
-    if (links.length === 0) return { score: -1, links };
-
-    const knownPrefixes = context?.knownPrefixes || new Set();
-    let matchesKnownPrefix = false;
-    let chapterHints = 0;
-    let urlHints = 0;
-    let numericHints = 0;
-    const prefixCounts = new Map();
-
-    for (const l of links) {
-      if (CHAPTER_HINT_RX.test(l.text)) chapterHints++;
-      if (URL_HINT_RX.test(l.url)) urlHints++;
-      if (/\d+/.test(l.text)) numericHints++;
-      try {
-        const parts = new URL(l.url).pathname.split('/').filter(Boolean);
-        const prefix = parts.length > 1 ? `/${parts[0]}/` : '/';
-        if (knownPrefixes.has(prefix)) matchesKnownPrefix = true;
-        prefixCounts.set(prefix, (prefixCounts.get(prefix) || 0) + 1);
-      } catch {
-        // ignore
-      }
-    }
-
-    if (links.length < 2 && !matchesKnownPrefix && chapterHints === 0 && urlHints === 0) {
-      return { score: -1, links };
-    }
-
-    const maxPrefixShare = Math.max(0, ...prefixCounts.values()) / links.length;
-    const rawTextLen = normalizeSpaces(container.textContent).length;
-    let timeChars = 0;
-    for (const t of container.querySelectorAll('time')) {
-      timeChars += normalizeSpaces(t.textContent).length;
-    }
-    const textChars = Math.max(1, rawTextLen - timeChars);
-    const linkChars = links.reduce((sum, l) => sum + l.text.length, 0);
-    const linkCoverage = linkChars / textChars;
-
-    let score = links.length * 2.5;
-    score += chapterHints * 3;
-    score += urlHints * 2;
-    score += numericHints * 1.2;
-    if (matchesKnownPrefix) score += 20;
-    if (maxPrefixShare > 0.7 && links.length >= 2) score += 15;
-    if (linkCoverage > 0.45) score += 10;
-    if (linkCoverage < 0.2) score -= 15;
-    if (container.querySelector('h1, form, .synopsis, .description, [data-testid*="synopsis"]')) {
-      score -= 40;
-    }
-    if (container.matches('.chapter-list, .chapters, #chapter-list, .toc, [class*="chapter"], [id*="chapter"]')) {
-      score += 30;
-    }
-
-    return { score, links };
   }
 
   _findTocIndexUrl(doc, currentUrl, baseOrigin) {
@@ -270,7 +118,9 @@ export class GenericHtmlParser extends BaseParser {
       const candPath = new URL(abs).pathname;
       if (
         candPath.length < curPath.length &&
-        /(?:^|\/)(?:series|novel|novels|fiction|obra|obras|book|books|story|stories|manga|webnovel)\//i.test(candPath)
+        /(?:^|\/)(?:series|novel|novels|fiction|obra|obras|book|books|story|stories|manga|webnovel|docs|guide)\//i.test(
+          candPath
+        )
       ) {
         return abs;
       }
@@ -282,9 +132,10 @@ export class GenericHtmlParser extends BaseParser {
    * Distinguish a true Table-of-Contents page from a chapter page that happens to include
    * a small sidebar/footer list of recent chapters.
    */
-  isTableOfContents(doc, targetUrl, selectedList = null) {
-    const selected = selectedList || this._selectListCandidate(doc, targetUrl, {});
-    if (selected.score >= 999 && selected.links.length >= 2) return true;
+  isTableOfContents(doc, targetUrl, selectedList = null, options = {}) {
+    const selected = selectedList || this._selectListCandidate(doc, targetUrl, {}, options);
+    const best = selected.discovery?.bestCandidate;
+    if ((selected.score >= 999 || best?.isExplicit) && selected.links.length >= 2) return true;
     if (selected.links.length <= 1) return false;
 
     const proseRoot = this.findChapterContentRoot(doc);
@@ -292,7 +143,7 @@ export class GenericHtmlParser extends BaseParser {
     if (proseChars >= 1200) {
       const baseOrigin = new URL(targetUrl).origin;
       const hasChapterNav = Boolean(
-        this._findNextChapterUrl(doc, targetUrl, baseOrigin) ||
+        this._findNextChapterUrl(doc, targetUrl, baseOrigin, options.customNextSelector) ||
           this._findTocIndexUrl(doc, targetUrl, baseOrigin)
       );
       if (hasChapterNav && selected.links.length <= 15 && selected.score < 80) {
@@ -304,11 +155,15 @@ export class GenericHtmlParser extends BaseParser {
 
   async resolveIndexDocument(inputUrl, doc, signal, options = {}) {
     const targetUrl = normalizeUrl(inputUrl);
-    if ((options.customListSelector || '').trim()) {
+    if (
+      (options.customListSelector || '').trim() ||
+      (options.smartFirstChapterUrl || '').trim() ||
+      (options.extractionMode === 'manual' && !options.customNextSelector)
+    ) {
       return { targetUrl, doc };
     }
-    const initialList = this._selectListCandidate(doc, targetUrl, {});
-    if (this.isTableOfContents(doc, targetUrl, initialList)) {
+    const initialList = this._selectListCandidate(doc, targetUrl, {}, options);
+    if (this.isTableOfContents(doc, targetUrl, initialList, options)) {
       return { targetUrl, doc };
     }
 
@@ -320,7 +175,7 @@ export class GenericHtmlParser extends BaseParser {
 
     try {
       const tocDoc = await fetchDocumentWithOptions(tocUrl, options, signal);
-      const tocList = this._selectListCandidate(tocDoc, tocUrl, {});
+      const tocList = this._selectListCandidate(tocDoc, tocUrl, {}, options);
       if (tocList.links.length >= 2) {
         options.onLog?.(`[PARSE] Índice resolvido automaticamente a partir do capítulo: ${tocUrl}`, 'debug');
         return { targetUrl: tocUrl, doc: tocDoc };
@@ -332,8 +187,13 @@ export class GenericHtmlParser extends BaseParser {
     return { targetUrl, doc };
   }
 
-  collectChapterNodes(doc, targetUrl, _options = {}, context = {}) {
-    const selected = this._selectListCandidate(doc, targetUrl, context);
+  collectChapterNodes(doc, targetUrl, options = {}, context = {}) {
+    const selected = this._selectListCandidate(doc, targetUrl, context, options);
+    if (selected.chapters?.length > 0) {
+      return context?.pageIndex !== undefined
+        ? selected.chapters
+        : ensureAscendingChapterOrder(selected.chapters, false);
+    }
 
     const chapters = selected.links.map((l) => ({
       url: l.url,
@@ -341,7 +201,7 @@ export class GenericHtmlParser extends BaseParser {
       titleText: l.text,
       dateText: l.dateText || '',
       displayTitle: l.text,
-      volume: this._inferVolumeFromAncestors(l.el, selected.container, l.text, l.url),
+      volume: l.volume || extractVolumeLabel('', l.text, l.url),
       included: true
     }));
     if (context?.pageIndex !== undefined) {
@@ -350,41 +210,43 @@ export class GenericHtmlParser extends BaseParser {
     return ensureAscendingChapterOrder(chapters, false);
   }
 
-  _findNextChapterUrl(doc, currentUrl, baseOrigin) {
-    const normCurrent = normalizeUrl(currentUrl);
-    const validateHref = (href) => {
-      const abs = resolveSafeHttpUrl(href, currentUrl);
-      if (!abs) return null;
-      try {
-        const u = new URL(abs);
-        if (u.origin !== baseOrigin || TAXONOMY_PATH_RX.test(u.pathname || '')) return null;
-        return abs !== normCurrent ? abs : null;
-      } catch {
-        return null;
-      }
-    };
+  _findNextChapterUrl(doc, currentUrl, baseOrigin, customNextSelector = '') {
+    return findNextChapterCandidate(doc, currentUrl, baseOrigin, customNextSelector)?.url || null;
+  }
 
-    const explicit = doc.querySelector(
-      'a[rel="next"], .chapter-nav a.next, .nav-links a.next, .post-navigation .nav-next a, a[data-next-chapter]'
-    );
-    const explicitUrl = validateHref(explicit?.getAttribute('href'));
-    if (explicitUrl) return explicitUrl;
-
-    for (const a of doc.querySelectorAll('a[href]')) {
-      if (a.closest('#comments, .comments, footer, .sidebar, #sidebar')) continue;
-      const label = normalizeSpaces(a.textContent);
-      const aria = normalizeSpaces(a.getAttribute('aria-label') || a.getAttribute('title') || '');
-      if (NEXT_CHAPTER_RX.test(label) || (aria && NEXT_CHAPTER_RX.test(aria))) {
-        const abs = validateHref(a.getAttribute('href'));
-        if (abs) return abs;
+  findNextPageUrl(doc, currentUrl) {
+    const baseNext = super.findNextPageUrl(doc, currentUrl);
+    if (baseNext) return baseNext;
+    // Detect numeric pagination links (e.g. ?page=2, /page/2, /p/2) inside explicit pagination containers
+    const pagBox = doc?.querySelector?.('.pagination, .nav-links, .pager, [role="navigation"][aria-label*="pag" i]');
+    if (!pagBox || !currentUrl) return null;
+    try {
+      const curU = new URL(currentUrl);
+      const curPage = parseInt(curU.searchParams.get('page') || curU.pathname.match(/\/(?:page|p)\/(\d+)/i)?.[1] || '1', 10);
+      for (const a of pagBox.querySelectorAll('a[href]')) {
+        const abs = resolveSafeHttpUrl(a.getAttribute('href'), currentUrl);
+        if (!abs) continue;
+        const candU = new URL(abs);
+        if (candU.origin !== curU.origin) continue;
+        const candPage = parseInt(candU.searchParams.get('page') || candU.pathname.match(/\/(?:page|p)\/(\d+)/i)?.[1] || '0', 10);
+        if (candPage === curPage + 1) {
+          return normalizeUrl(abs);
+        }
       }
+    } catch {
+      return null;
     }
     return null;
+  }
+
+  async crawlConfirmedNextChapters(startDoc, startUrl, options = {}, signal) {
+    return this._crawlChaptersFromNextLinks(startDoc, startUrl, options, signal);
   }
 
   async _crawlChaptersFromNextLinks(startDoc, startUrl, options = {}, signal) {
     const maxCrawl = Math.max(1, Math.min(300, Number(options.maxCrawlChapters) || 100));
     const baseOrigin = new URL(startUrl).origin;
+    const customNextSelector = options.customNextSelector || '';
     const chapters = [];
     const visited = new Set();
 
@@ -392,7 +254,7 @@ export class GenericHtmlParser extends BaseParser {
     let curUrl = normalizeUrl(startUrl);
 
     for (let step = 0; step < maxCrawl; step++) {
-      if (!curUrl || visited.has(curUrl)) break;
+      if (signal?.aborted || !curUrl || visited.has(curUrl)) break;
       visited.add(curUrl);
       if (curDoc && options.pageDomCache) {
         options.pageDomCache.set(curUrl, curDoc);
@@ -411,8 +273,13 @@ export class GenericHtmlParser extends BaseParser {
         volume: extractVolumeLabel('', chapterTitle, curUrl),
         included: true
       });
+      options.onCrawlProgress?.({
+        count: chapters.length,
+        title: chapterTitle,
+        url: curUrl
+      });
 
-      const nextUrl = this._findNextChapterUrl(curDoc, curUrl, baseOrigin);
+      const nextUrl = this._findNextChapterUrl(curDoc, curUrl, baseOrigin, customNextSelector);
       if (!nextUrl || visited.has(nextUrl)) break;
       try {
         curDoc = await fetchDocumentWithOptions(nextUrl, options, signal);
@@ -426,141 +293,302 @@ export class GenericHtmlParser extends BaseParser {
     return chapters;
   }
 
+  _writeDiagnostics(options, patch) {
+    if (options && typeof options._smartDiagnostics === 'object' && options._smartDiagnostics !== null) {
+      Object.assign(options._smartDiagnostics, patch);
+    }
+  }
+
+  async loadSeries(inputUrl, options = {}, signal, preloadedDoc = null) {
+    const smartDiagnostics = {};
+    const passOptions = { ...options, _smartDiagnostics: smartDiagnostics };
+    const result = await super.loadSeries(inputUrl, passOptions, signal, preloadedDoc);
+    return {
+      ...result,
+      smartDiagnostics
+    };
+  }
+
   async collectAllChapters(indexDoc, targetUrl, options = {}, signal) {
     const customListSelector = (options.customListSelector || '').trim();
-    if (!customListSelector) {
-      const selected = this._selectListCandidate(indexDoc, targetUrl, {
-        pageIndex: 0,
-        knownPrefixes: new Set()
+    const firstSeedUrl = (options.smartFirstChapterUrl || '').trim();
+    const secondSeedUrl = (options.smartSecondChapterUrl || '').trim();
+    const extractionMode = options.extractionMode || 'auto';
+    const customNextSelector = (options.customNextSelector || '').trim();
+
+    if (customListSelector) {
+      const superOpts = { ...options, _usedCustomListFallback: false };
+      const collected = await super.collectAllChapters(indexDoc, targetUrl, superOpts, signal);
+      this._writeDiagnostics(options, {
+        extractionMode,
+        confidence: collected.length >= 2 ? 'high' : 'none',
+        reason: 'custom_selector',
+        usedStrategy: 'custom-selector',
+        candidates: [],
+        hiddenTabHint: detectHiddenChapterTab(indexDoc),
+        rssFeeds: extractRssFeedLinks(indexDoc, targetUrl)
       });
-      const isToc = this.isTableOfContents(indexDoc, targetUrl, selected);
-      if (!isToc || selected.links.length <= 1) {
-        const proseRoot = this.findChapterContentRoot(indexDoc);
-        const proseChars = proseRoot ? normalizeSpaces(proseRoot.textContent).length : 0;
-        if (proseChars >= 120) {
-          if (options.crawlNextLinks !== false) {
-            const baseOrigin = new URL(targetUrl).origin;
-            const nextChapterUrl = this._findNextChapterUrl(indexDoc, targetUrl, baseOrigin);
-            if (nextChapterUrl) {
-              return this._crawlChaptersFromNextLinks(indexDoc, targetUrl, options, signal);
+      const usedCustom = !superOpts._usedCustomListFallback;
+      return usedCustom ? collected : ensureAscendingChapterOrder(collected, false);
+    }
+
+    // Seed URL path (user-provided 1st chapter reference)
+    if (firstSeedUrl) {
+      let seedRes = inferChaptersFromSeed(indexDoc, targetUrl, firstSeedUrl, secondSeedUrl);
+      if (!seedRes.found || seedRes.chapters.length < 2) {
+        const nonLinkSeedRes = inferChaptersFromNonLinkRowsAndSeed(indexDoc, firstSeedUrl);
+        if (nonLinkSeedRes.found && nonLinkSeedRes.chapters.length >= 2) {
+          seedRes = nonLinkSeedRes;
+        }
+      }
+      if (seedRes.found && seedRes.chapters.length >= 2) {
+        options.onLog?.(
+          `[SMART] Lista inferida pela URL de referência (${seedRes.strategy}, ${seedRes.chapters.length} capítulos, confiança=${seedRes.confidence}).`,
+          'info'
+        );
+        this._writeDiagnostics(options, {
+          extractionMode,
+          confidence: seedRes.confidence,
+          reason: seedRes.strategy,
+          usedStrategy: seedRes.strategy,
+          suggestedSelector: seedRes.selector || '',
+          seedUrl: firstSeedUrl,
+          candidates: [
+            serializeCandidate({
+              id: 'seed_1',
+              source: seedRes.strategy,
+              label: seedRes.selector || 'Seed URL',
+              selector: seedRes.selector,
+              chapters: seedRes.chapters,
+              sampleTitles: seedRes.sampleTitles,
+              coherence: 0.9
+            })
+          ],
+          hiddenTabHint: detectHiddenChapterTab(indexDoc),
+          rssFeeds: extractRssFeedLinks(indexDoc, targetUrl)
+        });
+        return seedRes.chapters;
+      }
+      this._writeDiagnostics(options, {
+        extractionMode,
+        confidence: 'none',
+        reason: 'seed_not_in_index',
+        seedNotFoundInIndex: true,
+        seedUrl: firstSeedUrl,
+        candidates: [],
+        hiddenTabHint: detectHiddenChapterTab(indexDoc),
+        rssFeeds: extractRssFeedLinks(indexDoc, targetUrl)
+      });
+      if (extractionMode === 'manual') {
+        return [];
+      }
+    }
+
+    // Strict Manual mode: never run heuristic guessing without explicit selector / seed / next selector
+    if (extractionMode === 'manual' && !customNextSelector) {
+      options.onLog?.('[SMART] Modo Manual ativo sem seletor ou URL de referência — aguardando entrada do usuário.', 'info');
+      this._writeDiagnostics(options, {
+        extractionMode,
+        confidence: 'none',
+        reason: 'manual_mode_awaiting_input',
+        usedStrategy: 'manual',
+        candidates: [],
+        hiddenTabHint: detectHiddenChapterTab(indexDoc),
+        rssFeeds: extractRssFeedLinks(indexDoc, targetUrl)
+      });
+      return [];
+    }
+
+    const discovery = discoverListCandidates(indexDoc, targetUrl, options, {
+      pageIndex: 0,
+      knownPrefixes: new Set()
+    });
+    const best = discovery.bestCandidate;
+    const isToc = this.isTableOfContents(
+      indexDoc,
+      targetUrl,
+      {
+        container: best?.container || null,
+        links: best?.chapters || [],
+        score: best?.score || 0,
+        discovery
+      },
+      options
+    );
+
+    const serializedCandidates = (discovery.candidates || []).map(serializeCandidate).filter(Boolean);
+    const nonLinkRows = detectNonLinkChapterRows(indexDoc);
+    const nonLinkMeta = nonLinkRows.found
+      ? {
+          count: nonLinkRows.count,
+          minNum: nonLinkRows.minNum,
+          maxNum: nonLinkRows.maxNum,
+          selector: nonLinkRows.selector,
+          sampleTitles: nonLinkRows.sampleTitles
+        }
+      : null;
+
+    const nonLinkBeatsWeakLinks =
+      nonLinkRows.found &&
+      (!best || (!best.isExplicit && !best.hasChapterSignals && nonLinkRows.count > (best.chapters?.length || 0)));
+
+    if (!isToc || (best?.chapters?.length || 0) <= 1 || nonLinkBeatsWeakLinks) {
+      if (nonLinkRows.found && discovery.autoSeedUrl) {
+        const autoNonLink = inferChaptersFromNonLinkRowsAndSeed(indexDoc, discovery.autoSeedUrl);
+        if (autoNonLink.found && autoNonLink.chapters.length >= 2) {
+          options.onLog?.(
+            `[SMART] Combinados ${nonLinkRows.count} capítulos JS com link "Começar a ler" (${discovery.autoSeedUrl}) -> ${autoNonLink.chapters.length} capítulos.`,
+            'info'
+          );
+          this._writeDiagnostics(options, {
+            extractionMode,
+            confidence: 'high',
+            reason: 'nonlink_rows_auto_seed',
+            usedStrategy: 'nonlink-rows-auto-seed',
+            autoSeedUrl: discovery.autoSeedUrl,
+            suggestedSelector: autoNonLink.selector || '',
+            nonLinkRows: nonLinkMeta,
+            candidates: serializedCandidates,
+            hiddenTabHint: discovery.hiddenTabHint,
+            rssFeeds: discovery.rssFeeds
+          });
+          return autoNonLink.chapters;
+        }
+      }
+
+      if (
+        nonLinkRows.found ||
+        discovery.autoSeedUrl ||
+        (discovery.hiddenTabHint && (!best || best.chapters.length === 0))
+      ) {
+        options.onLog?.(
+          nonLinkRows.found
+            ? `[SMART] Detectados ${nonLinkRows.count} capítulos sem link direto (<a href>) — aguardando URL do 1º capítulo.`
+            : '[SMART] Página de índice sem links diretos de capítulos — aguardando URL do 1º capítulo.',
+          'info'
+        );
+        this._writeDiagnostics(options, {
+          extractionMode,
+          confidence: 'none',
+          reason: nonLinkRows.found ? 'js_chapter_rows_need_seed' : 'series_index_needs_seed',
+          usedStrategy: 'none',
+          nonLinkRows: nonLinkMeta,
+          candidates: serializedCandidates,
+          hiddenTabHint: discovery.hiddenTabHint,
+          rssFeeds: discovery.rssFeeds,
+          autoSeedUrl: discovery.autoSeedUrl || ''
+        });
+        return [];
+      }
+
+      const proseRoot = this.findChapterContentRoot(indexDoc);
+      const proseChars = proseRoot ? normalizeSpaces(proseRoot.textContent).length : 0;
+
+      if (proseChars >= 120) {
+        if (options.crawlNextLinks !== false) {
+          const baseOrigin = new URL(targetUrl).origin;
+          const nextCandidate = findNextChapterCandidate(indexDoc, targetUrl, baseOrigin, customNextSelector);
+
+          if (nextCandidate) {
+            if (options.smartConfirmNext === true && !options._confirmedNextCrawl) {
+              const verification = await verifyNextChapterCandidate(indexDoc, targetUrl, nextCandidate, options, signal);
+              const singleTitle =
+                this.extractChapterHeading(indexDoc, { url: targetUrl, displayTitle: 'Capítulo 1' }).chapterTitle ||
+                'Capítulo 1';
+              const { nextDoc: _unusedNextDoc, ...cleanVerif } = verification;
+              options.onLog?.(
+                `[SMART] Página única com candidato a "Próximo" (${cleanVerif.nextUrl}) — aguardando confirmação do usuário.`,
+                'info'
+              );
+              this._writeDiagnostics(options, {
+                extractionMode,
+                confidence: 'ambiguous',
+                reason: 'next_link_confirmation',
+                usedStrategy: 'next-link-pending',
+                nextCandidate: cleanVerif,
+                candidates: serializedCandidates,
+                hiddenTabHint: discovery.hiddenTabHint,
+                rssFeeds: discovery.rssFeeds
+              });
+              return [
+                {
+                  url: targetUrl,
+                  numText: '1',
+                  titleText: singleTitle,
+                  dateText: '',
+                  displayTitle: singleTitle,
+                  volume: extractVolumeLabel('', singleTitle, targetUrl),
+                  included: true
+                }
+              ];
             }
+            return this._crawlChaptersFromNextLinks(indexDoc, targetUrl, options, signal);
           }
-          if (!isToc || selected.links.length === 0) {
-            const singleTitle =
-              this.extractChapterHeading(indexDoc, { url: targetUrl, displayTitle: 'Capítulo 1' }).chapterTitle ||
-              'Capítulo 1';
-            return [
-              {
-                url: targetUrl,
-                numText: '1',
-                titleText: singleTitle,
-                dateText: '',
-                displayTitle: singleTitle,
-                volume: extractVolumeLabel('', singleTitle, targetUrl),
-                included: true
-              }
-            ];
-          }
+        }
+
+        if (!isToc || (best?.chapters?.length || 0) === 0) {
+          const singleTitle =
+            this.extractChapterHeading(indexDoc, { url: targetUrl, displayTitle: 'Capítulo 1' }).chapterTitle ||
+            'Capítulo 1';
+          this._writeDiagnostics(options, {
+            extractionMode,
+            confidence: 'none',
+            reason: 'single_page_no_next',
+            usedStrategy: 'single-page',
+            proseChars,
+            candidates: serializedCandidates,
+            hiddenTabHint: discovery.hiddenTabHint,
+            rssFeeds: discovery.rssFeeds
+          });
+          return [
+            {
+              url: targetUrl,
+              numText: '1',
+              titleText: singleTitle,
+              dateText: '',
+              displayTitle: singleTitle,
+              volume: extractVolumeLabel('', singleTitle, targetUrl),
+              included: true
+            }
+          ];
         }
       }
     }
 
     const superOpts = { ...options, _usedCustomListFallback: false };
     const collected = await super.collectAllChapters(indexDoc, targetUrl, superOpts, signal);
-    const usedCustom = Boolean(customListSelector) && !superOpts._usedCustomListFallback;
-    return usedCustom ? collected : ensureAscendingChapterOrder(collected, false);
+    const ordered = ensureAscendingChapterOrder(collected, false);
+
+    this._writeDiagnostics(options, {
+      extractionMode,
+      confidence: ordered.length === 0 ? 'none' : discovery.confidence,
+      reason: ordered.length === 0 ? discovery.reason || 'no_list_found' : discovery.reason,
+      usedStrategy: best?.source || 'none',
+      suggestedSelector: best?.selector || '',
+      candidates: serializedCandidates,
+      hiddenTabHint: discovery.hiddenTabHint,
+      rssFeeds: discovery.rssFeeds,
+      autoSeedUrl: discovery.autoSeedUrl || ''
+    });
+
+    options.onLog?.(
+      `[SMART] Estratégia="${best?.source || 'none'}", capítulos=${ordered.length}, confiança=${ordered.length === 0 ? 'none' : discovery.confidence} (${discovery.reason}).`,
+      'debug'
+    );
+
+    return ordered;
   }
 
   /**
-   * Readability-inspired prose container scorer with <br>/loose-text support,
-   * semantic class/id signals, and Innermost Node Wins refinement.
+   * Readability-inspired prose container scorer with validation against link-heavy wrappers,
+   * Innermost Node Wins refinement, and conservative sibling merging.
    */
   findChapterContentRoot(doc) {
-    const explicit = doc.querySelector(
-      '.epcontent, .chapter-content, #chapter-content, .reading-content, .entry-content'
-    );
-    if (explicit) return explicit;
-
-    const candidates = Array.from(doc.querySelectorAll('article, main, div, section'));
-    const scored = [];
-
-    for (const el of candidates) {
-      if (this._isNoiseRegion(el)) continue;
-      const blocks = Array.from(el.querySelectorAll('p, blockquote, li')).filter((b) => !this._isNoiseRegion(b));
-      const brCount = el.querySelectorAll('br').length;
-      let directTextLen = 0;
-      for (const child of el.childNodes) {
-        if (child.nodeType === Node.TEXT_NODE) {
-          directTextLen += normalizeSpaces(child.nodeValue).length;
-        }
-      }
-
-      if (blocks.length === 0 && brCount < 3 && directTextLen < 160) continue;
-
-      let pTextLen = 0;
-      let commaCount = 0;
-      if (blocks.length > 0) {
-        for (const blk of blocks) {
-          const txt = normalizeSpaces(blk.textContent);
-          pTextLen += txt.length;
-          commaCount += (txt.match(/[,.;!?—。，！？]/g) || []).length;
-        }
-      } else {
-        const txt = normalizeSpaces(el.textContent);
-        pTextLen = txt.length;
-        commaCount = (txt.match(/[,.;!?—。，！？]/g) || []).length;
-      }
-      if (pTextLen < 40) continue;
-
-      const totalLen = normalizeSpaces(el.textContent).length || 1;
-      const linkLen = Array.from(el.querySelectorAll('a')).reduce(
-        (sum, a) => sum + normalizeSpaces(a.textContent).length,
-        0
-      );
-      const linkDensity = linkLen / totalLen;
-      if (linkDensity > 0.35) continue;
-
-      const nonProseOverhead = Math.max(0, totalLen - pTextLen);
-      const brBonus = blocks.length === 0 ? Math.min(40, brCount * 4) : 0;
-      const proseScore =
-        pTextLen * 0.1 + commaCount * 2 + brBonus - linkDensity * 200 - nonProseOverhead * 0.05;
-      let score = proseScore;
-      const tag = el.tagName.toLowerCase();
-      if (tag === 'article') score += 40;
-      if (tag === 'main') score += 25;
-
-      const idAndClass = `${el.getAttribute('id') || ''} ${typeof el.className === 'string' ? el.className : el.getAttribute('class') || ''}`;
-      if (POSITIVE_PROSE_HINT_RX.test(idAndClass)) score += 35;
-      if (NEGATIVE_PROSE_HINT_RX.test(idAndClass)) score -= 50;
-
-      scored.push({ el, score, proseScore, pTextLen, linkDensity });
-    }
-
-    if (scored.length === 0) {
-      return doc.querySelector('article, main');
-    }
-
-    scored.sort((a, b) => b.score - a.score);
-    let best = scored[0];
-    // Innermost Node Wins: descend into inner prose nodes when they retain >= 85% of outer prose text
-    for (let i = 1; i < scored.length; i++) {
-      const challenger = scored[i];
-      if (!isDescendantOf(challenger.el, best.el)) continue;
-      if (
-        challenger.pTextLen >= best.pTextLen * 0.85 &&
-        challenger.linkDensity <= best.linkDensity + 0.05 &&
-        challenger.proseScore >= best.proseScore * 0.85
-      ) {
-        best = challenger;
-      }
-    }
-
-    return best.el;
+    return findSmartContentRoot(doc, { allowSiblingMerge: true });
   }
 
   /**
-   * Heuristic CSS selector scanner (inspired by WebToEpub's HeuristicScanner) to prefill
-   * Advanced Options without requiring site-specific code.
+   * Heuristic CSS selector scanner to prefill extraction selectors cleanly.
    */
   suggestSelectors({ indexDoc, chapterDoc = null, targetUrl = '' }) {
     const out = {
@@ -576,7 +604,7 @@ export class GenericHtmlParser extends BaseParser {
       const selected = this._selectListCandidate(indexDoc, targetUrl, {});
       if (selected.links.length > 0) {
         out.sampleChapterUrl = selected.links[0].url;
-        out.listSelector = buildReadableSelector(selected.container, indexDoc, 'a[href]');
+        out.listSelector = selected.selector || buildReadableSelector(selected.container, indexDoc, 'a[href]');
         try {
           out.listCount = indexDoc.querySelectorAll(out.listSelector).length;
         } catch {
@@ -590,7 +618,16 @@ export class GenericHtmlParser extends BaseParser {
       if (contentRoot) {
         out.contentSelector = buildReadableSelector(contentRoot, chapterDoc);
         out.contentChars = normalizeSpaces(contentRoot.textContent).length;
-        const noiseChecks = ['.nav-links', '.chapter-nav', '.post-navigation', '.sharedaddy', '.ads', '.advertisement', '.author-note', '.translator-note'];
+        const noiseChecks = [
+          '.nav-links',
+          '.chapter-nav',
+          '.post-navigation',
+          '.sharedaddy',
+          '.ads',
+          '.advertisement',
+          '.author-note',
+          '.translator-note'
+        ];
         const foundNoise = noiseChecks.filter((sel) => {
           try {
             return Boolean(contentRoot.querySelector(sel));

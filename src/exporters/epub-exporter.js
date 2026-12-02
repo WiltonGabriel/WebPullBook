@@ -5,7 +5,7 @@ export class EpubExporter extends BaseExporter {
   constructor() {
     super({
       id: 'epub',
-      name: 'EPUB (eBook)',
+      name: 'EPUB',
       extension: 'epub',
       mimeType: 'application/epub+zip'
     });

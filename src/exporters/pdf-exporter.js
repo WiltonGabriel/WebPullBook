@@ -7,7 +7,7 @@ export class PdfExporter extends HtmlExporter {
   constructor() {
     super();
     this.id = 'pdf';
-    this.name = 'PDF (Imprimir / Salvar PDF)';
+    this.name = 'PDF';
     this.extension = 'pdf';
     this.mimeType = 'text/html;charset=utf-8';
     this.deliveryMode = 'print';

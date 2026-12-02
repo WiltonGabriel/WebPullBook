@@ -13,7 +13,7 @@ export class MarkdownExporter extends BaseExporter {
   constructor() {
     super({
       id: 'md',
-      name: 'Markdown (.md)',
+      name: 'Markdown',
       extension: 'md',
       mimeType: 'text/markdown;charset=utf-8'
     });

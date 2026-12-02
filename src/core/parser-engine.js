@@ -47,3 +47,35 @@ export {
 } from './parser-helpers.js';
 export { buildReadableSelector, generateCssSelector } from './selector-utils.js';
 export { detectFrontMatterChapterKind } from './epub-templates.js';
+export {
+  computeUrlTemplate,
+  detectHiddenChapterTab,
+  detectNonLinkChapterRows,
+  discoverListCandidates,
+  extractJsonLdItemList,
+  extractRssFeedLinks,
+  extractSelectChapters,
+  findLowestCommonAncestor,
+  findNextChapterCandidate,
+  findPrevChapterUrl,
+  findSmartContentRoot,
+  generateNumericUrlRange,
+  inferChaptersFromNonLinkRowsAndSeed,
+  inferChaptersFromSeed,
+  isGenreOrTagCluster,
+  isMenuLikeLinkCluster,
+  isRelatedOrRecommendedContainer,
+  isRelatedSeriesCardCluster,
+  isTaxonomyUrl,
+  parseRssAtomFeed,
+  scoreUrlTemplateCoherence,
+  verifyNextChapterCandidate
+} from './smart-extractor.js';
+export {
+  AI_PROVIDERS,
+  analyzePageWithAi,
+  assertSafeAiEndpointUrl,
+  buildAiDomDigest,
+  testAiProviderConnection,
+  validateAiExtractionPlan
+} from './ai-analyzer.js';
