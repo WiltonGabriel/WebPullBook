@@ -7,6 +7,7 @@ import {
   computeUrlTemplate,
   detectHiddenChapterTab,
   detectNonLinkChapterRows,
+  detectRepeatedChapterBoilerplate,
   discoverListCandidates,
   findSmartContentRoot,
   generateNumericUrlRange,
@@ -650,4 +651,33 @@ test('Smart Extractor rejects Chakra/Emotion related-series cards and auto-build
   assert.equal(loadedNoCta.chapters.length, 0);
   assert.equal(loadedNoCta.smartDiagnostics.reason, 'js_chapter_rows_need_seed');
   assert.equal(loadedNoCta.smartDiagnostics.nonLinkRows?.count, 100);
+});
+
+test('detectRepeatedChapterBoilerplate detects repeated header/footer notices across chapters while ignoring headings and configured filters', () => {
+  const mkChap = (title, bodyExtra = '') => [
+    { textContent: title },
+    { textContent: 'Leia mais lançamentos exclusivos no portal oficial da tradução.' },
+    { textContent: `Parágrafo único deste capítulo com conteúdo narrativo real. ${bodyExtra}` },
+    { textContent: `Segundo parágrafo exclusivo desta cena específica para dar volume. ${bodyExtra}` },
+    { textContent: 'Traduzido por Equipe Exemplo • Apoie os tradutores no Discord.' }
+  ];
+
+  const hits = detectRepeatedChapterBoilerplate([
+    mkChap('Capítulo 1', 'Detalhe A'),
+    mkChap('Capítulo 2', 'Detalhe B')
+  ]);
+  assert.deepEqual(
+    hits.map((h) => ({ text: h.text, position: h.position })),
+    [
+      { text: 'Leia mais lançamentos exclusivos no portal oficial da tradução.', position: 'start' },
+      { text: 'Traduzido por Equipe Exemplo • Apoie os tradutores no Discord.', position: 'end' }
+    ]
+  );
+
+  const filteredHits = detectRepeatedChapterBoilerplate(
+    [mkChap('Capítulo 1', 'Detalhe A'), mkChap('Capítulo 2', 'Detalhe B')],
+    { existingPatterns: 'Leia mais lançamentos exclusivos no portal oficial da tradução.' }
+  );
+  assert.equal(filteredHits.length, 1);
+  assert.equal(filteredHits[0].position, 'end');
 });

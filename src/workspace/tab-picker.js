@@ -314,7 +314,7 @@ export async function handleMergeOpenTabs() {
   }
 }
 
-function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStrings = {}) {
+export function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStrings = {}) {
   if (typeof window.__wpbPickerCleanup === 'function') {
     window.__wpbPickerCleanup();
   }
@@ -477,6 +477,7 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
   });
 
   const hud = document.createElement('div');
+  hud.id = 'wpb-picker-hud';
   Object.assign(hud.style, {
     position: 'fixed',
     top: '12px',
@@ -519,22 +520,27 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
   hudLabel.style.overflowWrap = 'anywhere';
   hudLabel.textContent = hudHintText;
 
-  const confirmBtn = mkHudBtn(uiStrings.confirm || 'Confirm', '#16a34a');
+  const confirmBtn = mkHudBtn(uiStrings.done || 'Done', '#16a34a');
   const refineBtn = mkHudBtn(uiStrings.refine || 'Refine (2nd)', '#2563eb');
   const scopeUpBtn = mkHudBtn(uiStrings.scopeUp || '+ Scope', '#374151');
   const scopeDownBtn = mkHudBtn(uiStrings.scopeDown || '- Scope', '#374151');
-  const backBtn = mkHudBtn(uiStrings.backToApp || 'Back', '#2563eb');
+  const backBtn = mkHudBtn(uiStrings.backToApp || 'Paste 1st ch. in WebPullBook', '#2563eb');
+  const pauseBtn = mkHudBtn(uiStrings.pause || 'Pause picking', '#374151');
   const cancelBtn = mkHudBtn(cancelText, '#374151');
   for (const b of [confirmBtn, refineBtn, scopeUpBtn, scopeDownBtn, backBtn]) {
     b.style.display = 'none';
   }
-  hud.append(hudLabel, confirmBtn, refineBtn, scopeUpBtn, scopeDownBtn, backBtn, cancelBtn);
+  hud.append(hudLabel, confirmBtn, refineBtn, scopeUpBtn, scopeDownBtn, backBtn, pauseBtn, cancelBtn);
   document.documentElement.append(overlay, hud);
 
   let activeTarget = null;
   let listPreview = null; // { firstAnchor, secondAnchor, container, selector, matches }
+  let singlePreview = null; // { target, selector } for content / exclude / next
   let awaitingSecond = false;
+  let isPaused = false;
+  let noHrefPreview = false;
   let lastNoHrefCount = 0;
+  let savedHudLabel = hudHintText;
 
   const clearHighlights = () => {
     for (const m of document.querySelectorAll('[data-wpb-pick-match]')) {
@@ -542,8 +548,33 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
     }
   };
 
+  const applySinglePreview = (targetEl) => {
+    if (!targetEl || targetEl === document.body || targetEl === document.documentElement || hud.contains(targetEl)) return;
+    clearHighlights();
+    targetEl.setAttribute('data-wpb-pick-match', '1');
+    const selector = buildSelector(targetEl);
+    singlePreview = { target: targetEl, selector };
+    listPreview = null;
+    noHrefPreview = false;
+    overlay.style.display = 'none';
+    hudLabel.textContent = (uiStrings.singleSelected || 'Selected: {selector}').replace(
+      '{selector}',
+      selector || targetEl.tagName.toLowerCase()
+    );
+    savedHudLabel = hudLabel.textContent;
+    confirmBtn.textContent = uiStrings.done || 'Done';
+    confirmBtn.style.display = '';
+    refineBtn.style.display = 'none';
+    const allowScope = mode === 'content' || mode === 'exclude';
+    scopeUpBtn.style.display = allowScope ? '' : 'none';
+    scopeDownBtn.style.display = allowScope ? '' : 'none';
+    backBtn.style.display = 'none';
+  };
+
   const applyListPreview = (container, firstAnchor, secondAnchor = null) => {
     clearHighlights();
+    singlePreview = null;
+    noHrefPreview = false;
     const tpls = new Set([urlTpl(firstAnchor?.href || '')]);
     const sigs = new Set([relSig(firstAnchor, container)]);
     if (secondAnchor) {
@@ -575,7 +606,8 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
     overlay.style.display = 'none';
     const countStr = String(matches.length);
     hudLabel.textContent = (uiStrings.liveFound || '{count} chapters highlighted').replace('{count}', countStr);
-    confirmBtn.textContent = (uiStrings.confirm || 'Confirm ({count})').replace('{count}', countStr);
+    savedHudLabel = hudLabel.textContent;
+    confirmBtn.textContent = (uiStrings.confirm || 'Done ({count})').replace('{count}', countStr);
     confirmBtn.style.display = '';
     refineBtn.style.display = '';
     scopeUpBtn.style.display = '';
@@ -596,11 +628,10 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
   window.__wpbPickerCleanup = cleanup;
 
   const onMove = (e) => {
-    if (hud.contains(e.target)) {
+    if (isPaused || hud.contains(e.target) || (listPreview && !awaitingSecond) || noHrefPreview) {
       overlay.style.display = 'none';
       return;
     }
-    if (listPreview && !awaitingSecond) return;
     const target = pickTargetEl(e.target);
     if (!target || target === document.documentElement) return;
     activeTarget = target;
@@ -612,7 +643,7 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
       width: `${rect.width}px`,
       height: `${rect.height}px`
     });
-    if (!listPreview) {
+    if (!listPreview && !singlePreview) {
       const previewSel = buildSelector(target);
       hudLabel.textContent = previewSel ? `${hudHintText} -> ${previewSel}` : hudHintText;
     }
@@ -626,12 +657,41 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
     }
   };
 
+  const togglePause = () => {
+    isPaused = !isPaused;
+    if (isPaused) {
+      overlay.style.display = 'none';
+      if (!listPreview && !singlePreview && !noHrefPreview) {
+        savedHudLabel = hudHintText;
+      } else {
+        savedHudLabel = hudLabel.textContent;
+      }
+      pauseBtn.textContent = uiStrings.resume || 'Resume picking';
+      pauseBtn.style.background = '#2563eb';
+      hudLabel.textContent =
+        uiStrings.pausedHint || 'Picking paused — interact with the page (close popups/ads), then click Resume picking.';
+    } else {
+      pauseBtn.textContent = uiStrings.pause || 'Pause picking';
+      pauseBtn.style.background = '#374151';
+      hudLabel.textContent = savedHudLabel || hudHintText;
+    }
+  };
+
+  pauseBtn.addEventListener('click', togglePause);
+
   confirmBtn.addEventListener('click', () => {
-    if (!listPreview) return;
-    const selector = listPreview.selector;
-    const matchedCount = listPreview.matches.length;
-    cleanup();
-    safeSendMessage({ type: 'wpb-selector-picked', requestId, selector, matchedCount, autoReload: true });
+    if (listPreview) {
+      const selector = listPreview.selector;
+      const matchedCount = listPreview.matches.length;
+      cleanup();
+      safeSendMessage({ type: 'wpb-selector-picked', requestId, selector, matchedCount, autoReload: true });
+      return;
+    }
+    if (singlePreview) {
+      const selector = singlePreview.selector;
+      cleanup();
+      safeSendMessage({ type: 'wpb-selector-picked', requestId, selector });
+    }
   });
 
   refineBtn.addEventListener('click', () => {
@@ -641,11 +701,24 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
   });
 
   scopeUpBtn.addEventListener('click', () => {
+    if (singlePreview) {
+      const p = singlePreview.target?.parentElement;
+      if (p && p !== document.body && p !== document.documentElement && !hud.contains(p)) {
+        applySinglePreview(p);
+      }
+      return;
+    }
     if (!listPreview?.container?.parentElement || listPreview.container.parentElement === document.documentElement) return;
     applyListPreview(listPreview.container.parentElement, listPreview.firstAnchor, listPreview.secondAnchor);
   });
 
   scopeDownBtn.addEventListener('click', () => {
+    if (singlePreview) {
+      const children = Array.from(singlePreview.target?.children || []).filter((c) => !hud.contains(c));
+      const nextChild = children.find((c) => (c.textContent || '').trim().length > 0) || children[0];
+      if (nextChild) applySinglePreview(nextChild);
+      return;
+    }
     if (!listPreview?.container || !listPreview.firstAnchor) return;
     let cur = listPreview.firstAnchor.parentElement;
     while (cur && cur.parentElement && cur.parentElement !== listPreview.container) {
@@ -664,6 +737,7 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
 
   const onClick = (e) => {
     if (hud.contains(e.target)) return;
+    if (isPaused || e.altKey) return;
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
@@ -675,6 +749,7 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
         : target?.querySelector?.('a[href]') || target?.closest?.('a[href]');
       if (!clickedAnchor) {
         clearHighlights();
+        singlePreview = null;
         const dataLinkEl =
           target?.closest?.('[data-href], [data-url]') || target?.querySelector?.('[data-href], [data-url]');
         if (dataLinkEl && dataLinkEl.parentElement) {
@@ -685,9 +760,14 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
             for (const m of matches) m.setAttribute('data-wpb-pick-match', '1');
             const sel = `${simpleSel(dataParent)} [${attrName}]`;
             listPreview = { firstAnchor: dataLinkEl, secondAnchor: null, container: dataParent, selector: sel, matches };
+            noHrefPreview = false;
             overlay.style.display = 'none';
-            hudLabel.textContent = (uiStrings.liveFound || '{count} chapters highlighted').replace('{count}', String(matches.length));
-            confirmBtn.textContent = (uiStrings.confirm || 'Confirm ({count})').replace('{count}', String(matches.length));
+            hudLabel.textContent = (uiStrings.liveFound || '{count} chapters highlighted').replace(
+              '{count}',
+              String(matches.length)
+            );
+            savedHudLabel = hudLabel.textContent;
+            confirmBtn.textContent = (uiStrings.confirm || 'Done ({count})').replace('{count}', String(matches.length));
             confirmBtn.style.display = '';
             refineBtn.style.display = 'none';
             scopeUpBtn.style.display = 'none';
@@ -703,19 +783,30 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
               (c) => c.tagName === target.tagName && !hud.contains(c) && (c.textContent || '').trim().length > 0
             )
           : [];
-        const highlighted = siblings.length >= 2 ? siblings : target ? [target] : [];
-        for (const row of highlighted) row.setAttribute('data-wpb-pick-match', '1');
-        lastNoHrefCount = highlighted.length;
         listPreview = null;
         overlay.style.display = 'none';
-        hudLabel.textContent = (
-          uiStrings.noHrefHint || '{count} items without direct links. Paste 1st chapter URL in WebPullBook.'
-        ).replace('{count}', String(highlighted.length));
         confirmBtn.style.display = 'none';
         refineBtn.style.display = 'none';
         scopeUpBtn.style.display = 'none';
         scopeDownBtn.style.display = 'none';
-        backBtn.style.display = '';
+
+        if (siblings.length >= 2) {
+          for (const row of siblings) row.setAttribute('data-wpb-pick-match', '1');
+          lastNoHrefCount = siblings.length;
+          noHrefPreview = true;
+          hudLabel.textContent = (
+            uiStrings.noHrefHint || '{count} items without direct links. Paste 1st chapter URL in WebPullBook.'
+          ).replace('{count}', String(siblings.length));
+          savedHudLabel = hudLabel.textContent;
+          backBtn.style.display = '';
+        } else {
+          lastNoHrefCount = 0;
+          noHrefPreview = false;
+          hudLabel.textContent =
+            uiStrings.notChapterHint || 'Not a chapter link. Use Pause picking to close popups/ads or click a chapter.';
+          savedHudLabel = hudLabel.textContent;
+          backBtn.style.display = 'none';
+        }
         return;
       }
 
@@ -745,9 +836,7 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
       return;
     }
 
-    const selector = buildSelector(target);
-    cleanup();
-    safeSendMessage({ type: 'wpb-selector-picked', requestId, selector });
+    applySinglePreview(target);
   };
 
   const onKey = (e) => {
@@ -755,6 +844,14 @@ function injectWebPullBookPicker(requestId, hudHintText, cancelText, mode, uiStr
       e.preventDefault();
       cleanup();
       safeSendMessage({ type: 'wpb-selector-cancelled', requestId });
+      return;
+    }
+    if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const ae = document.activeElement;
+      const tag = ae?.tagName?.toUpperCase() || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae?.isContentEditable) return;
+      e.preventDefault();
+      togglePause();
     }
   };
 
@@ -814,12 +911,18 @@ export async function handleStartSelectorPicker(field, { refreshPreview = false 
   const uiStrings = {
     liveFound: t('pickerLiveFound'),
     confirm: t('pickerBtnConfirm'),
+    done: t('pickerBtnDone'),
     refine: t('pickerBtnRefine'),
     scopeUp: t('pickerBtnScopeUp'),
     scopeDown: t('pickerBtnScopeDown'),
     secondHint: t('pickerSecondClickHint'),
     noHrefHint: t('pickerNoHrefHint'),
-    backToApp: t('pickerBtnBackToApp')
+    backToApp: t('pickerBtnBackToApp'),
+    pause: t('pickerBtnPause'),
+    resume: t('pickerBtnResume'),
+    pausedHint: t('pickerPausedHint'),
+    notChapterHint: t('pickerNotChapterHint'),
+    singleSelected: t('pickerSingleSelected')
   };
 
   try {
@@ -890,11 +993,7 @@ export function registerPickerMessageListener() {
       showBanner(t('smartJsRowsDetectedDesc'), 'info');
       $('smart-first-url')?.focus?.();
     } else if (msg.type === 'wpb-selector-cancelled') {
-      chrome.tabs?.getCurrent?.((selfTab) => {
-        if (selfTab?.id) {
-          Promise.resolve(chrome.tabs.update(selfTab.id, { active: true })).catch(() => {});
-        }
-      });
+      appendLog(`Seleção visual cancelada (${req.field}).`);
     }
   });
 }

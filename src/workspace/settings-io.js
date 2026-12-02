@@ -68,6 +68,8 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     'opt-smart-include-sidebar',
     'opt-smart-autofill-selectors',
     'opt-crawl-next',
+    'opt-request-timeout-sec',
+    'opt-spa-timeout-sec',
     'opt-ai-enabled',
     'opt-ai-provider',
     'opt-ai-model',
@@ -178,23 +180,25 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
         'customContentSelector',
         'customExcludeSelector',
         'customStripPatterns',
-        'crawlNextLinks',
-        'aiEnabled',
-        'aiProvider',
-        'aiApiKey',
-        'aiBaseUrl',
-        'aiModel'
+        'crawlNextLinks'
       ],
       () => {
         state.activeParser = genericHtmlParser;
         state.appliedRuleDomain = '';
         state.autoFilledSelectors = null;
-        state.aiResult = null;
         if ($('smart-first-url')) $('smart-first-url').value = '';
         if ($('smart-second-url')) $('smart-second-url').value = '';
-        if ($('ai-test-result')) $('ai-test-result').classList.add('hidden');
       }
     )
+  );
+
+  $('btn-reset-ai')?.addEventListener('click', () =>
+    resetOptionSection('summaryAiSettings', ['aiEnabled', 'aiProvider', 'aiApiKey', 'aiBaseUrl', 'aiModel'], () => {
+      state.aiResult = null;
+      if ($('ai-test-result')) $('ai-test-result').classList.add('hidden');
+      if ($('opt-ai-api-key')) $('opt-ai-api-key').type = 'password';
+      if ($('btn-toggle-ai-key-visibility')) $('btn-toggle-ai-key-visibility').setAttribute('aria-pressed', 'false');
+    })
   );
 
   $('btn-reset-network').addEventListener('click', () =>
@@ -205,6 +209,8 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
       'safeRpm',
       'safeBatchSize',
       'renderWaitMs',
+      'requestTimeoutSec',
+      'spaTimeoutSec',
       'safeMode',
       'autoPauseOnRateLimit',
       'continueOnError',
@@ -299,12 +305,21 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     await saveOptions();
   });
 
-  for (const aiFieldId of ['opt-ai-model', 'opt-ai-base-url', 'opt-ai-api-key']) {
-    $(aiFieldId)?.addEventListener('change', async () => {
+  for (const fieldId of ['opt-ai-model', 'opt-ai-base-url', 'opt-ai-api-key', 'opt-request-timeout-sec', 'opt-spa-timeout-sec']) {
+    $(fieldId)?.addEventListener('change', async () => {
       readOptionsFromUi();
       await saveOptions();
     });
   }
+
+  $('btn-toggle-ai-key-visibility')?.addEventListener('click', () => {
+    const keyInput = $('opt-ai-api-key');
+    const toggleBtn = $('btn-toggle-ai-key-visibility');
+    if (!keyInput || !toggleBtn) return;
+    const nextType = keyInput.type === 'password' ? 'text' : 'password';
+    keyInput.type = nextType;
+    toggleBtn.setAttribute('aria-pressed', nextType === 'text' ? 'true' : 'false');
+  });
 
   $('btn-test-ai-connection')?.addEventListener('click', async () => {
     readOptionsFromUi();

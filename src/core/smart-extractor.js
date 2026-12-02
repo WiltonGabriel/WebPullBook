@@ -2086,3 +2086,64 @@ export function inferChaptersFromNonLinkRowsAndSeed(doc, firstChapterUrl) {
     sampleTitles: chapters.slice(0, 3).map((c) => c.displayTitle)
   };
 }
+
+const CHAPTER_HEADING_BOILERPLATE_RX =
+  /^(?:cap[íi]tulo|chapter|ch\.?|cap\.?|ep\.?|parte|part|prol[oó]go|prologue|ep[íi]logo|epilogue)\s*\d*[\s:.\-–—]*$/i;
+
+/**
+ * Compares leading and trailing text blocks across >=2 sampled chapters to detect
+ * identical repeated headers, footers, or translator notices suitable for text filtering.
+ */
+export function detectRepeatedChapterBoilerplate(chapterNodeArrays, { existingPatterns = '' } = {}) {
+  if (!Array.isArray(chapterNodeArrays) || chapterNodeArrays.length < 2) return [];
+  const existingSet = new Set(
+    String(existingPatterns || '')
+      .split(/\r?\n/)
+      .map((s) => normalizeSpaces(s).toLowerCase())
+      .filter(Boolean)
+  );
+
+  const edgeCounts = {
+    start: new Map(),
+    end: new Map()
+  };
+
+  for (const rawNodes of chapterNodeArrays) {
+    if (!Array.isArray(rawNodes) || rawNodes.length === 0) continue;
+    const blocks = rawNodes
+      .map((node) => normalizeSpaces(typeof node === 'string' ? node : node?.textContent || ''))
+      .filter((txt) => txt.length >= 16 && txt.length <= 240 && !/^[\d\s\W]+$/.test(txt));
+    if (blocks.length < 3) continue;
+
+    const extractEdge = (slice, targetMap) => {
+      const seenInChap = new Set();
+      for (const text of slice) {
+        if (CHAPTER_HEADING_BOILERPLATE_RX.test(text)) continue;
+        const key = text.toLowerCase();
+        if (existingSet.has(key) || seenInChap.has(key)) continue;
+        seenInChap.add(key);
+        const cur = targetMap.get(key);
+        if (cur) {
+          cur.count += 1;
+        } else {
+          targetMap.set(key, { text, count: 1 });
+        }
+      }
+    };
+
+    extractEdge(blocks.slice(0, 3), edgeCounts.start);
+    extractEdge(blocks.slice(-3), edgeCounts.end);
+  }
+
+  const hits = [];
+  const seenOutput = new Set();
+  for (const position of ['start', 'end']) {
+    for (const [key, entry] of edgeCounts[position].entries()) {
+      if (entry.count >= 2 && !seenOutput.has(key)) {
+        seenOutput.add(key);
+        hits.push({ text: entry.text, position, count: entry.count });
+      }
+    }
+  }
+  return hits.slice(0, 4);
+}

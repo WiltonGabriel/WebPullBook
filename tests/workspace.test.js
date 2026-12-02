@@ -41,12 +41,9 @@ import { buildGitHubParserIssueUrl, renderSmartAssistant, wireSmartAssistantEven
 import { wireVolumeAndUrlModalEvents } from '../src/workspace/volume-modals.js';
 import { genericHtmlParser } from '../src/parsers/generic-html.js';
 import { novelBinParser } from '../src/parsers/novelbin.js';
-import {
-  clearBatchQueue,
-  loadTabsIntoBatchQueue,
-  saveActiveBookToQueue,
-  selectBatchQueueItem
-} from '../src/workspace/batch-queue-ui.js';
+import { clearBatchQueue, loadTabsIntoBatchQueue, saveActiveBookToQueue, selectBatchQueueItem } from '../src/workspace/batch-queue-ui.js';
+import { wireSettingsIoEvents } from '../src/workspace/settings-io.js';
+import { injectWebPullBookPicker, registerPickerMessageListener } from '../src/workspace/tab-picker.js';
 import { SNAPSHOTS, mockFetchRoutes, readFixture } from './helpers/parser-snapshot.js';
 import { applyI18nToDom } from '../src/workspace/i18n.js';
 import { sanitizeDomainRules } from '../src/workspace/domain-rules-ui.js';
@@ -72,16 +69,23 @@ import {
 let restoreDom;
 let prevLocalStorage;
 let prevChrome;
+let prevWindow;
 
 beforeEach(() => {
   restoreDom = installDomGlobals();
   prevLocalStorage = globalThis.localStorage;
   prevChrome = globalThis.chrome;
+  prevWindow = globalThis.window;
 });
 
 afterEach(() => {
   globalThis.localStorage = prevLocalStorage;
   globalThis.chrome = prevChrome;
+  if (prevWindow === undefined) {
+    delete globalThis.window;
+  } else {
+    globalThis.window = prevWindow;
+  }
   restoreDom();
 });
 
@@ -1038,4 +1042,213 @@ test('buildGitHubParserIssueUrl appends AI issueSummary when present in state.ai
   const parsed = new URL(issueUrl);
   assert.match(parsed.searchParams.get('notes') || '', /AI analysis: Requires authenticated GraphQL cursor pagination/);
   state.aiResult = null;
+});
+
+function setupPickerTestEnv(bodyHtml) {
+  const doc = globalThis.document;
+  globalThis.window = doc.defaultView;
+  doc.body.innerHTML = bodyHtml;
+  const sentMessages = [];
+  globalThis.chrome = {
+    runtime: {
+      sendMessage: async (payload) => {
+        sentMessages.push(payload);
+      }
+    }
+  };
+  const uiStrings = {
+    liveFound: '{count} capítulo(s) destacado(s)',
+    confirm: 'Concluir ({count})',
+    done: 'Concluir',
+    refine: 'Refinar (2º cap.)',
+    scopeUp: '+ Escopo',
+    scopeDown: '− Escopo',
+    secondHint: 'Agora clique no 2º capítulo.',
+    noHrefHint: '{count} item(ns) sem link direto.',
+    backToApp: 'Colar 1º cap. no WebPullBook',
+    pause: 'Pausar seleção',
+    resume: 'Retomar seleção',
+    pausedHint: 'Seleção pausada — feche anúncios e clique em Retomar seleção.',
+    notChapterHint: 'Esse elemento não é um link de capítulo.',
+    singleSelected: 'Selecionado: {selector}'
+  };
+  return { doc, sentMessages, uiStrings };
+}
+
+test('Visual picker Pause lets popup close clicks pass through and isolated non-link hides Paste button', () => {
+  const { doc, sentMessages, uiStrings } = setupPickerTestEnv(`
+    <div class="popup-modal"><button id="ad-close" type="button">X</button></div>
+    <ul class="chapters">
+      <li><a href="https://example.com/book/ch-1">Cap 1</a></li>
+      <li><a href="https://example.com/book/ch-2">Cap 2</a></li>
+    </ul>
+  `);
+  let popupCloseClicked = false;
+  let popupDefaultPrevented = true;
+  const closeBtn = doc.getElementById('ad-close');
+  closeBtn.addEventListener('click', (e) => {
+    popupCloseClicked = true;
+    popupDefaultPrevented = e.defaultPrevented;
+    doc.querySelector('.popup-modal').remove();
+  });
+
+  injectWebPullBookPicker('req_1', 'Clique na lista de capítulos', 'Cancelar', 'list', uiStrings);
+  const hud = doc.getElementById('wpb-picker-hud');
+  const hudBtns = Array.from(hud.querySelectorAll('button'));
+  const findBtn = (label) => hudBtns.find((b) => b.textContent.includes(label));
+
+  // Clicking isolated [X] while active shows non-chapter guidance and keeps backBtn hidden
+  const MouseEv = doc.defaultView.MouseEvent;
+  closeBtn.dispatchEvent(new MouseEv('click', { bubbles: true, cancelable: true }));
+  assert.equal(popupCloseClicked, false);
+  assert.equal(findBtn('Colar 1º cap. no WebPullBook').style.display, 'none');
+  assert.match(hud.textContent, /não é um link de capítulo/);
+
+  // Pausar seleção lets clicks reach popup [X] normally
+  findBtn('Pausar seleção').click();
+  assert.equal(Boolean(findBtn('Retomar seleção')), true);
+  closeBtn.dispatchEvent(new MouseEv('click', { bubbles: true, cancelable: true }));
+  assert.equal(popupCloseClicked, true);
+  assert.equal(popupDefaultPrevented, false);
+  assert.equal(doc.querySelector('.popup-modal'), null);
+
+  // Resume, click a valid chapter link -> highlights & shows Concluir (2) -> click Concluir
+  findBtn('Retomar seleção').click();
+  doc.querySelector('.chapters a').dispatchEvent(new MouseEv('click', { bubbles: true, cancelable: true }));
+  const doneBtn = findBtn('Concluir (2)');
+  assert.equal(Boolean(doneBtn), true);
+  assert.equal(doneBtn.style.display, '');
+  doneBtn.click();
+
+  assert.equal(sentMessages.length, 1);
+  assert.equal(sentMessages[0].type, 'wpb-selector-picked');
+  assert.equal(sentMessages[0].matchedCount, 2);
+  assert.equal(sentMessages[0].autoReload, true);
+});
+
+test('Visual picker Cancel stays on site tab and content/exclude modes confirm via Done', () => {
+  const { doc, sentMessages, uiStrings } = setupPickerTestEnv(`
+    <article class="chapter-prose">
+      <div class="ad-banner">Banner</div>
+      <p>Corpo do texto do capítulo.</p>
+    </article>
+  `);
+  const MouseEv = doc.defaultView.MouseEvent;
+
+  // Content mode requires Done before sending picked selector
+  injectWebPullBookPicker('req_content', 'Clique no texto', 'Cancelar', 'content', uiStrings);
+  const hudContent = doc.getElementById('wpb-picker-hud');
+  doc.querySelector('.chapter-prose').dispatchEvent(new MouseEv('click', { bubbles: true, cancelable: true }));
+  assert.equal(sentMessages.length, 0);
+  const doneContentBtn = Array.from(hudContent.querySelectorAll('button')).find((b) => b.textContent === 'Concluir');
+  assert.equal(doneContentBtn.style.display, '');
+  doneContentBtn.click();
+  assert.equal(sentMessages.length, 1);
+  assert.equal(sentMessages[0].type, 'wpb-selector-picked');
+
+  // Cancel sends wpb-selector-cancelled and registerPickerMessageListener must NOT switch back to workspace tab
+  let messageListener = null;
+  let switchedTabCount = 0;
+  mountRealWorkspaceBody();
+  globalThis.chrome = {
+    runtime: {
+      sendMessage: async (payload) => {
+        sentMessages.push(payload);
+      },
+      onMessage: {
+        addListener: (fn) => {
+          messageListener = fn;
+        }
+      }
+    },
+    tabs: {
+      getCurrent: (cb) => cb({ id: 99 }),
+      update: async () => {
+        switchedTabCount++;
+      }
+    }
+  };
+  registerPickerMessageListener();
+  state.pickerRequest = { requestId: 'req_cancel', field: 'list', tabId: 42 };
+  injectWebPullBookPicker('req_cancel', 'Clique na lista', 'Cancelar', 'list', uiStrings);
+  const hudCancel = doc.getElementById('wpb-picker-hud');
+  const cancelBtn = Array.from(hudCancel.querySelectorAll('button')).find((b) => b.textContent === 'Cancelar');
+  cancelBtn.click();
+  const cancelMsg = sentMessages.find((m) => m.requestId === 'req_cancel');
+  assert.equal(cancelMsg?.type, 'wpb-selector-cancelled');
+  messageListener(cancelMsg, { tab: { id: 42 } });
+  assert.equal(switchedTabCount, 0);
+  assert.equal(state.pickerRequest, null);
+});
+
+test('Timeout options clamp cleanly and AI key visibility toggle switches input type and aria-pressed', () => {
+  const clampedLow = sanitizeImportedOptions({ requestTimeoutSec: 1, spaTimeoutSec: 0 });
+  assert.equal(clampedLow.requestTimeoutSec, 5);
+  assert.equal(clampedLow.spaTimeoutSec, 5);
+
+  const clampedHigh = sanitizeImportedOptions({ requestTimeoutSec: 999, spaTimeoutSec: 300 });
+  assert.equal(clampedHigh.requestTimeoutSec, 120);
+  assert.equal(clampedHigh.spaTimeoutSec, 60);
+
+  mountRealWorkspaceBody();
+  wireSettingsIoEvents({ applyLanguageChoice: () => {} });
+  const keyInput = globalThis.document.getElementById('opt-ai-api-key');
+  const toggleBtn = globalThis.document.getElementById('btn-toggle-ai-key-visibility');
+  assert.equal(keyInput.type, 'password');
+  assert.equal(toggleBtn.getAttribute('aria-pressed'), 'false');
+
+  toggleBtn.click();
+  assert.equal(keyInput.type, 'text');
+  assert.equal(toggleBtn.getAttribute('aria-pressed'), 'true');
+
+  toggleBtn.click();
+  assert.equal(keyInput.type, 'password');
+  assert.equal(toggleBtn.getAttribute('aria-pressed'), 'false');
+});
+
+test('Chapters toolbar buttons all render minimalist SVG icons preserved on dynamic updates and visual picker P shortcut toggles pause', () => {
+  mountRealWorkspaceBody();
+  applyStaticIcons(globalThis.document);
+
+  const toolbarButtons = Array.from(globalThis.document.querySelectorAll('.chapters-card .toolbar button'));
+  assert.equal(toolbarButtons.length, 9);
+  for (const btn of toolbarButtons) {
+    assert.ok(btn.querySelector('svg.wpb-icon'), `Expected SVG icon inside toolbar button #${btn.id}`);
+  }
+
+  state.chapters = [
+    { id: 'c1', index: 1, url: 'https://book.example/1', displayTitle: 'Cap 1', volume: 'Volume 01', included: true, status: 'pending', errorMsg: '' },
+    { id: 'c2', index: 2, url: 'https://book.example/2', displayTitle: 'Cap 2', volume: 'Volume 01', included: false, status: 'pending', errorMsg: '' }
+  ];
+  renderAllChapterViews();
+  const removeBtn = globalThis.document.getElementById('btn-remove-unchecked');
+  assert.ok(removeBtn.querySelector('svg.wpb-icon'), 'SVG icon must survive dynamic Remover desmarcados count label');
+  assert.match(removeBtn.textContent, /1/);
+
+  // Keyboard shortcut P toggles Pause/Resume in visual picker unless typing in an input
+  const { doc, uiStrings } = setupPickerTestEnv(`
+    <input id="site-search" type="text">
+    <a href="https://example.com/book/ch-1">Cap 1</a>
+  `);
+  const KeyEv = doc.defaultView.KeyboardEvent;
+  injectWebPullBookPicker('req_key', 'Clique', 'Cancelar', 'list', uiStrings);
+  const hud = doc.getElementById('wpb-picker-hud');
+  const findPause = () =>
+    Array.from(hud.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Pausar seleção' || b.textContent === 'Retomar seleção'
+    );
+
+  assert.equal(findPause().textContent, 'Pausar seleção');
+  // Typing P inside input should NOT toggle pause
+  const searchEl = doc.getElementById('site-search');
+  searchEl.focus();
+  doc.dispatchEvent(new KeyEv('keydown', { key: 'p', bubbles: true, cancelable: true }));
+  assert.equal(findPause().textContent, 'Pausar seleção');
+
+  // Pressing P outside input toggles pause -> Retomar seleção, then back -> Pausar seleção
+  searchEl.blur();
+  doc.dispatchEvent(new KeyEv('keydown', { key: 'p', bubbles: true, cancelable: true }));
+  assert.equal(findPause().textContent, 'Retomar seleção');
+  doc.dispatchEvent(new KeyEv('keydown', { key: 'P', bubbles: true, cancelable: true }));
+  assert.equal(findPause().textContent, 'Pausar seleção');
 });

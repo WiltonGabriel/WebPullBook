@@ -51,6 +51,7 @@ export {
   computeUrlTemplate,
   detectHiddenChapterTab,
   detectNonLinkChapterRows,
+  detectRepeatedChapterBoilerplate,
   discoverListCandidates,
   extractJsonLdItemList,
   extractRssFeedLinks,

@@ -351,3 +351,19 @@ test('PageDomCache keeps query parameters distinct, long prose does not trip ant
   await assert.rejects(() => fetchWithRetry('file:///etc/passwd', { maxRetries: 3 }), /Protocolo bloqueado/);
   assert.equal(fetchAttempts, 0);
 });
+
+test('fetchWithRetry honors custom timeoutMs and aborts hanging requests cleanly', async () => {
+  globalThis.fetch = (_url, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener(
+        'abort',
+        () => reject(init.signal.reason || new DOMException('Aborted', 'AbortError')),
+        { once: true }
+      );
+    });
+
+  await assert.rejects(
+    () => fetchWithRetry('https://slow.example.org/chapter-1', { retries: 0, timeoutMs: 25 }),
+    /Tempo limite HTTP \(25 ms\)/
+  );
+});

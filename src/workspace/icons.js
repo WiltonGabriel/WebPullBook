@@ -133,6 +133,26 @@ const ICON_SHAPES = {
   'arrow-right': [
     ['line', { x1: '5', y1: '12', x2: '19', y2: '12' }],
     ['polyline', { points: '12 5 19 12 12 19' }]
+  ],
+  'check-square': [
+    ['rect', { x: '3', y: '3', width: '18', height: '18', rx: '2' }],
+    ['polyline', { points: '9 12 11 14 15 10' }]
+  ],
+  square: [['rect', { x: '3', y: '3', width: '18', height: '18', rx: '2' }]],
+  'arrow-up-down': [
+    ['path', { d: 'm21 16-4 4-4-4' }],
+    ['path', { d: 'M17 20V4' }],
+    ['path', { d: 'm3 8 4-4 4 4' }],
+    ['path', { d: 'M7 4v16' }]
+  ],
+  merge: [
+    ['path', { d: 'm8 6 4-4 4 4' }],
+    ['path', { d: 'M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22' }],
+    ['path', { d: 'm20 22-5-5' }]
+  ],
+  copy: [
+    ['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }],
+    ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }]
   ]
 };
 

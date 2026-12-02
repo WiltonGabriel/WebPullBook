@@ -201,11 +201,11 @@ export function sleep(ms, signal) {
   });
 }
 
-export async function fetchWithRetry(url, { retries = 2, signal, onLog = null } = {}) {
+export async function fetchWithRetry(url, { retries = 2, timeoutMs = 30000, signal, onLog = null } = {}) {
   let attempt = 0;
   while (true) {
     try {
-      return await fetchHtmlDocument(url, signal, onLog);
+      return await fetchHtmlDocument(url, signal, onLog, { timeoutMs });
     } catch (err) {
       if (err.name === 'AbortError') throw err;
       // Do not hammer rate-limiting firewalls or retry deterministic validation errors
@@ -429,7 +429,7 @@ export class TabRenderPool {
     }
   }
 
-  async navigate(url, signal) {
+  async navigate(url, signal, timeoutMs = 12000) {
     const safeUrl = assertSafeHttpUrl(url);
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     if (typeof this._tabId === 'number' && chrome?.tabs?.update) {
@@ -445,7 +445,7 @@ export class TabRenderPool {
         }
         const updated = await chrome.tabs.update(this._tabId, { url: safeUrl, active: false });
         if (updated?.id !== undefined) {
-          await waitForTabComplete(this._tabId, null, signal, 12000, {
+          await waitForTabComplete(this._tabId, null, signal, timeoutMs, {
             expectedUrl: safeUrl,
             previousUrl: prevUrl
           });
@@ -477,7 +477,7 @@ export class TabRenderPool {
     const created = await chrome.tabs.create({ url: safeUrl, active: false });
     this._tabId = created.id;
     try {
-      await waitForTabComplete(this._tabId, created, signal, 12000, { expectedUrl: safeUrl });
+      await waitForTabComplete(this._tabId, created, signal, timeoutMs, { expectedUrl: safeUrl });
       let actualUrl = safeUrl;
       if (chrome.tabs.get) {
         try {
@@ -628,13 +628,22 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
  */
 export async function fetchRenderedTabDocument(
   url,
-  { waitMs = 950, tabId = null, preferOpenTab = true, tabPool = null, waitForSelector = '', onLog = null, signal } = {}
+  {
+    waitMs = 950,
+    timeoutMs = 12000,
+    tabId = null,
+    preferOpenTab = true,
+    tabPool = null,
+    waitForSelector = '',
+    onLog = null,
+    signal
+  } = {}
 ) {
   const safeUrl = assertSafeHttpUrl(url);
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
   if (!chrome?.tabs || !chrome?.scripting?.executeScript) {
-    return fetchWithRetry(safeUrl, { retries: 2, signal, onLog });
+    return fetchWithRetry(safeUrl, { retries: 2, timeoutMs: Math.max(timeoutMs, 30000), signal, onLog });
   }
 
   // Try reading an already-open tab (explicit tabId or matching open tab URL) before spawning a background tab
@@ -764,7 +773,7 @@ export async function fetchRenderedTabDocument(
   if (tabPool) {
     return tabPool.runExclusive(async () => {
       assertCircuitClosed();
-      const targetTabId = await tabPool.navigate(safeUrl, signal);
+      const targetTabId = await tabPool.navigate(safeUrl, signal, timeoutMs);
       return extractFromTab(targetTabId);
     });
   }
@@ -772,7 +781,7 @@ export async function fetchRenderedTabDocument(
   let createdTab = null;
   try {
     createdTab = await chrome.tabs.create({ url: safeUrl, active: false });
-    await waitForTabComplete(createdTab.id, createdTab, signal, 12000);
+    await waitForTabComplete(createdTab.id, createdTab, signal, timeoutMs);
     return await extractFromTab(createdTab.id);
   } finally {
     if (createdTab?.id !== undefined) {
@@ -847,6 +856,8 @@ export async function readOpenTabDocument(url, { tabId = null, preferOpenTab = t
 export async function fetchDocumentWithOptions(url, options = {}, signal) {
   const onLog = typeof options.onLog === 'function' ? options.onLog : null;
   const preferOpenTab = options.preferOpenTabDom !== false;
+  const requestTimeoutMs = Math.max(5000, Math.min(120000, (Number(options.requestTimeoutSec) || 30) * 1000));
+  const spaTimeoutMs = Math.max(5000, Math.min(60000, (Number(options.spaTimeoutSec) || 12) * 1000));
 
   // Reuse live DOM directly from the originating active tab (zero cold fetch / zero temp tab)
   if (
@@ -870,6 +881,7 @@ export async function fetchDocumentWithOptions(url, options = {}, signal) {
     onLog?.(`[SPA] Renderizando via aba ativa: ${url}`, 'debug');
     return fetchRenderedTabDocument(url, {
       waitMs: options.renderWaitMs ?? 950,
+      timeoutMs: spaTimeoutMs,
       tabId: options.tabId ?? null,
       preferOpenTab,
       waitForSelector: options.waitForSelector || '',
@@ -881,7 +893,7 @@ export async function fetchDocumentWithOptions(url, options = {}, signal) {
     ? Math.max(0, Math.min(5, Number(options.maxRetries)))
     : 2;
   try {
-    return await fetchWithRetry(url, { retries: maxRetries, signal, onLog });
+    return await fetchWithRetry(url, { retries: maxRetries, timeoutMs: requestTimeoutMs, signal, onLog });
   } catch (err) {
     if (
       options.autoFallbackTab !== false &&
@@ -892,6 +904,7 @@ export async function fetchDocumentWithOptions(url, options = {}, signal) {
       onLog?.(`[SPA] HTTP ${err.status} em ${url} -> alternando para captura via aba renderizada`, 'debug');
       return fetchRenderedTabDocument(url, {
         waitMs: options.renderWaitMs ?? 1100,
+        timeoutMs: spaTimeoutMs,
         tabId: options.tabId ?? null,
         preferOpenTab,
         waitForSelector: options.waitForSelector || '',

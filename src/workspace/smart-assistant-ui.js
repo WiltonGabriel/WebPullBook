@@ -21,6 +21,7 @@ import { appendLog, showBanner } from './logger.js';
 import { readOptionsFromUi, saveOptions, syncMetadataToUi } from './options-storage.js';
 import { handleSaveDomainRule } from './domain-rules-ui.js';
 import { getVolumeGroups, hydrateChaptersFromCache, populateRangeSelects, renderAllChapterViews } from './chapters-ui.js';
+import { handleTestSelectors } from './series-loader.js';
 
 const REPO_ISSUE_BASE = 'https://github.com/WiltonGabriel/WebPullBook/issues/new';
 let pendingAiDisclaimerCallback = null;
@@ -724,6 +725,7 @@ export function renderSmartAssistant() {
     Boolean(state.aiRunning) ||
     Boolean(state.aiResult) ||
     Boolean(diag?.nextCandidate) ||
+    Boolean(diag?.repeatedBoilerplate?.length) ||
     (diag?.confidence && diag.confidence !== 'high');
 
   if (toggleBtn) {
@@ -837,6 +839,45 @@ export function renderSmartAssistant() {
         titleText: t('smartJsRowsDetectedTitle', { count: diag.nonLinkRows.count }),
         descText: t('smartJsRowsDetectedDesc'),
         samples: diag.nonLinkRows.sampleTitles || []
+      })
+    );
+  }
+
+  if (diag?.repeatedBoilerplate?.length > 0) {
+    const repeated = diag.repeatedBoilerplate;
+    blocks.push(
+      buildPollActionCard({
+        titleText: t('smartBoilerplateTitle', { count: repeated.length }),
+        descText: t('smartBoilerplateDesc'),
+        samples: repeated.map((item) => item.text),
+        buttons: [
+          {
+            className: 'btn secondary sm',
+            label: t('btnSmartAddBoilerplateFilter'),
+            onClick: async () => {
+              const stripEl = $('opt-strip-regex');
+              const existing = (stripEl ? stripEl.value : state.options.customStripPatterns || '')
+                .split(/\r?\n/)
+                .map((s) => s.trim())
+                .filter(Boolean);
+              const existingLower = new Set(existing.map((s) => s.toLowerCase()));
+              for (const item of repeated) {
+                if (!existingLower.has(item.text.toLowerCase())) {
+                  existing.push(item.text);
+                  existingLower.add(item.text.toLowerCase());
+                }
+              }
+              if (stripEl) stripEl.value = existing.join('\n');
+              else state.options.customStripPatterns = existing.join('\n');
+              readOptionsFromUi();
+              await saveOptions();
+              state.chapterCache.clear();
+              state.smartDiagnostics = { ...diag, repeatedBoilerplate: [] };
+              showBanner(t('msgBoilerplateFilterAdded'), 'success');
+              renderSmartAssistant();
+            }
+          }
+        ]
       })
     );
   }
@@ -1016,6 +1057,13 @@ export function wireSmartAssistantEvents() {
   $('btn-smart-generate-range')?.addEventListener('click', handleSmartGenerateRange);
   $('btn-smart-visual-assist')?.addEventListener('click', () => state.onSmartPickRequested?.('list'));
   $('btn-smart-ai-analyze')?.addEventListener('click', handleSmartAnalyzeWithAi);
+  $('btn-smart-test-selectors')?.addEventListener('click', () =>
+    handleTestSelectors({
+      resultEl: $('smart-selector-test-result'),
+      btn: $('btn-smart-test-selectors'),
+      checkBoilerplate: true
+    })
+  );
   $('smart-ai-hint')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();

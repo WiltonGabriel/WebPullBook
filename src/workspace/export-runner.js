@@ -2,6 +2,7 @@ import {
   AdaptiveRateLimiter,
   TabRenderPool,
   clearSpaDomainCircuit,
+  detectRepeatedChapterBoilerplate,
   downloadAndParseChapter,
   extractVolumeNumber,
   sanitizeFilename
@@ -19,6 +20,7 @@ import { appendLog, hideBanner, renderExportReport, showBanner, showToast } from
 import { readMetadataFromUi, readOptionsFromUi, saveOptions } from './options-storage.js';
 import { getChapterFromCaches, persistSessionSnapshot, renderChaptersTable } from './chapters-ui.js';
 import { generateDefaultCoverDataUrl } from './cover-ui.js';
+import { renderSmartAssistant } from './smart-assistant-ui.js';
 import {
   downloadBlobToChrome,
   ensureCustomDirWritable,
@@ -242,6 +244,7 @@ export async function handlePackEpub(arg = {}) {
   const chapterErrors = [];
   const imageWarnings = [];
   const savedPaths = [];
+  const sampledNodeArrays = [];
   const extUpper = exporter.extension.toUpperCase();
   const seriesKey = getCurrentSeriesKey();
 
@@ -499,6 +502,13 @@ export async function handlePackEpub(arg = {}) {
         continue;
       }
 
+      for (const pc of parsedChapters) {
+        if (sampledNodeArrays.length >= 3) break;
+        if (Array.isArray(pc?.nodes) && pc.nodes.length > 0) {
+          sampledNodeArrays.push(pc.nodes);
+        }
+      }
+
       $('progress-label').textContent = `${extUpper}: ${job.bookTitle}...`;
       const isSeparateTabBook = Boolean(state.metadata.separateBooksMode);
       let jobMetadata = state.metadata;
@@ -566,6 +576,22 @@ export async function handlePackEpub(arg = {}) {
 
     if (allPackagedChapters.length > 0) {
       await state.onLibraryUpdateAfterExport?.(allPackagedChapters);
+    }
+    if (sampledNodeArrays.length >= 2) {
+      const repeatedBoilerplate = detectRepeatedChapterBoilerplate(sampledNodeArrays, {
+        existingPatterns: state.options.customStripPatterns
+      });
+      if (repeatedBoilerplate.length > 0) {
+        state.smartDiagnostics = {
+          ...(state.smartDiagnostics || {}),
+          repeatedBoilerplate
+        };
+        appendLog(
+          `[SMART] Detectadas ${repeatedBoilerplate.length} linha(s) repetida(s) entre capítulos — sugestão disponível no Assistente.`,
+          'info'
+        );
+        renderSmartAssistant();
+      }
     }
     await persistSessionSnapshot();
     await state.onCacheChanged?.();

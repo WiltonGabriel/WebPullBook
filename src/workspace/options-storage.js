@@ -79,6 +79,8 @@ export function sanitizeImportedOptions(raw) {
     compressedResolution: [200, 8192],
     imageQuality: [40, 98],
     renderWaitMs: [0, 5000],
+    requestTimeoutSec: [5, 120],
+    spaTimeoutSec: [5, 60],
     lineHeight: [1.1, 2.4]
   };
   const allowedEnums = {
@@ -662,6 +664,8 @@ export function syncOptionsToUi() {
   $('opt-safe-rpm').value = o.safeRpm ?? 22;
   $('opt-safe-batch').value = o.safeBatchSize ?? 25;
   $('opt-render-wait-ms').value = o.renderWaitMs ?? 950;
+  if ($('opt-request-timeout-sec')) $('opt-request-timeout-sec').value = o.requestTimeoutSec ?? 30;
+  if ($('opt-spa-timeout-sec')) $('opt-spa-timeout-sec').value = o.spaTimeoutSec ?? 12;
   $('opt-auto-pause-ratelimit').checked = o.autoPauseOnRateLimit !== false;
   $('opt-cache-ttl').value = String(o.cacheTtlDays ?? DEFAULT_CACHE_TTL_DAYS);
   $('opt-max-chapters').value = o.maxChaptersPerEpub;
@@ -707,6 +711,8 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
   const concurrencyParsed = parseInt($('opt-concurrency').value, 10);
   const retriesParsed = parseInt($('opt-retries').value, 10);
   const renderWaitParsed = parseInt($('opt-render-wait-ms').value, 10);
+  const requestTimeoutParsed = parseInt($('opt-request-timeout-sec')?.value, 10);
+  const spaTimeoutParsed = parseInt($('opt-spa-timeout-sec')?.value, 10);
   const qualityParsed = parseInt($('opt-image-quality').value, 10);
   const infoPageMode = $('opt-info-page-mode').value || 'always';
   const tocPageMode = $('opt-toc-page-mode').value || 'always';
@@ -797,6 +803,8 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
     continueOnError: $('opt-continue-on-error').checked,
     renderWithTab: $('opt-render-with-tab').checked,
     renderWaitMs: Number.isNaN(renderWaitParsed) ? 950 : Math.max(0, Math.min(5000, renderWaitParsed)),
+    requestTimeoutSec: Number.isNaN(requestTimeoutParsed) ? 30 : Math.max(5, Math.min(120, requestTimeoutParsed)),
+    spaTimeoutSec: Number.isNaN(spaTimeoutParsed) ? 12 : Math.max(5, Math.min(60, spaTimeoutParsed)),
     autoFallbackTab: $('opt-auto-fallback-tab').checked,
     preferOpenTabDom: $('opt-prefer-open-tab-dom').checked,
     restrictCoverJpeg: $('opt-cover-jpeg').checked,

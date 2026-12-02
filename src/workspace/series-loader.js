@@ -1,4 +1,5 @@
 import {
+  detectRepeatedChapterBoilerplate,
   downloadAndParseChapter,
   fetchDocumentWithOptions,
   normalizeSpaces,
@@ -354,10 +355,12 @@ export async function handleAutoDetectSelectors() {
   }
 }
 
-export async function handleTestSelectors() {
+export async function handleTestSelectors({
+  resultEl = $('selector-test-result'),
+  btn = $('btn-test-selectors'),
+  checkBoilerplate = false
+} = {}) {
   const url = $('starting-url').value.trim();
-  const resultEl = $('selector-test-result');
-  const btn = $('btn-test-selectors');
   const setTestResult = (msg) => {
     if (!resultEl) return;
     resultEl.textContent = msg;
@@ -401,8 +404,10 @@ export async function handleTestSelectors() {
     }
   }
 
-  btn.disabled = true;
-  setButtonLabel(btn, t('btnTestingSelectors'));
+  if (btn) {
+    btn.disabled = true;
+    setButtonLabel(btn, t('btnTestingSelectors'));
+  }
 
   try {
     const isSameActiveSeries = Boolean(
@@ -413,7 +418,7 @@ export async function handleTestSelectors() {
     const parser = parserRegistry.detect(indexDoc, url, state.options.parserId || 'auto');
 
     let listCount = 0;
-    let sampleChapter = null;
+    const sampleChapters = [];
 
     if (state.options.customListSelector) {
       const matched = Array.from(indexDoc.querySelectorAll(state.options.customListSelector));
@@ -423,8 +428,8 @@ export async function handleTestSelectors() {
         const absUrl = anchor ? resolveSafeHttpUrl(anchor.getAttribute('href'), url) : null;
         if (absUrl && !seenUrls.has(absUrl)) {
           seenUrls.add(absUrl);
-          if (!sampleChapter) {
-            sampleChapter = { url: absUrl, displayTitle: normalizeSpaces(anchor.textContent) || absUrl };
+          if (sampleChapters.length < 2) {
+            sampleChapters.push({ url: absUrl, displayTitle: normalizeSpaces(anchor.textContent) || absUrl });
           }
         }
       }
@@ -433,14 +438,14 @@ export async function handleTestSelectors() {
       const collected = parser.collectChapterNodes(indexDoc, url, state.options, {}) || [];
       if (collected.length > 0) {
         listCount = collected.length;
-        sampleChapter = collected[0];
+        sampleChapters.push(...collected.slice(0, 2));
       } else if (state.chapters?.length > 0 && isSameActiveSeries) {
         listCount = state.chapters.length;
-        sampleChapter = state.chapters[0];
+        sampleChapters.push(...state.chapters.slice(0, 2));
       }
     }
 
-    const sampleTarget = sampleChapter || { url, displayTitle: url };
+    const sampleTarget = sampleChapters[0] || { url, displayTitle: url };
     const sampleParser = resolveParserForChapterUrl(
       sampleTarget.url,
       parser || genericHtmlParser,
@@ -458,6 +463,33 @@ export async function handleTestSelectors() {
       .filter(Boolean).length;
     const images = parsed.images?.length || 0;
 
+    if (checkBoilerplate && sampleChapters.length >= 2) {
+      try {
+        const secondTarget = sampleChapters[1];
+        const secondParser = resolveParserForChapterUrl(
+          secondTarget.url,
+          parser || genericHtmlParser,
+          state.options.parserId || 'auto',
+          url
+        );
+        const parsed2 = await downloadAndParseChapter(secondTarget, secondParser, effectiveOptions);
+        const repeatedBoilerplate = detectRepeatedChapterBoilerplate([parsed.nodes, parsed2.nodes], {
+          existingPatterns: state.options.customStripPatterns
+        });
+        state.smartDiagnostics = {
+          ...(state.smartDiagnostics || {}),
+          repeatedBoilerplate
+        };
+        if (repeatedBoilerplate.length > 0) {
+          state.smartAssistantOpen = true;
+          appendLog(`[SMART] Detectadas ${repeatedBoilerplate.length} linha(s) repetida(s) entre capítulos amostrados.`, 'info');
+        }
+        renderSmartAssistant();
+      } catch {
+        // Skip optional boilerplate comparison if 2nd sample fails to fetch
+      }
+    }
+
     appendLog(
       `[TEST] Seletores: list=${listCount}, sampleWords=${words}, sampleImages=${images} (${sampleTarget.url})`,
       'info'
@@ -467,7 +499,9 @@ export async function handleTestSelectors() {
     appendLog(`ERRO ao testar seletores: ${err.message}`, 'error');
     setTestResult(t('msgTestSelectorsFailed', { error: err.message }));
   } finally {
-    btn.disabled = false;
-    setButtonLabel(btn, t('btnTestSelectors'));
+    if (btn) {
+      btn.disabled = false;
+      setButtonLabel(btn, t('btnTestSelectors'));
+    }
   }
 }

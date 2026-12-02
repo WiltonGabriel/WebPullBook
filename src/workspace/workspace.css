@@ -403,6 +403,7 @@ body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.15rem;
+  align-items: start;
 }
 
 .card {
@@ -552,6 +553,7 @@ progress {
 /* Inputs & Buttons */
 input[type="text"],
 input[type="url"],
+input[type="password"],
 input[type="number"],
 input[type="search"],
 select,
@@ -1010,6 +1012,11 @@ input:focus, select:focus, textarea:focus {
 
 .muted-field {
   opacity: 0.72;
+}
+
+.btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 @media (max-width: 640px) {
@@ -1765,6 +1772,7 @@ dialog::backdrop {
   select,
   input[type="text"],
   input[type="url"],
+  input[type="password"],
   input[type="search"],
   input[type="number"] {
     min-height: 40px;

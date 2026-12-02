@@ -513,7 +513,7 @@ export const PT_MESSAGES = {
   btnVolFilterShort: 'Filtrar',
   btnPreviewShort: 'Ver',
   btnPickSelectorTitle: 'Apontar e clicar diretamente na página aberta para capturar o seletor CSS',
-  pickerHudHint: 'WebPullBook: clique no elemento desejado ({target}) • ESC cancela',
+  pickerHudHint: 'WebPullBook: clique em {target} (P pausa • ESC cancela)',
   pickerHudCancel: 'Cancelar',
   pickerTargetList: 'lista de capítulos',
   pickerTargetContent: 'texto do capítulo',
@@ -584,7 +584,7 @@ export const PT_MESSAGES = {
   aboutOverviewDesc:
     'Extrai web novels, light novels, artigos e abas abertas diretamente no navegador e empacota em arquivos EPUB 2/3, PDF (Salvar como PDF), HTML Único Offline, Markdown e TXT organizados por volumes.',
   aboutPrivacyDesc:
-    'Execução 100% local: sem conta, sem servidores próprios e sem telemetria. Código aberto sob licença GNU AGPLv3.',
+    'Extração e empacotamento rodam no navegador, sem conta, sem servidor próprio e sem telemetria. Se você optar pelo Assistente de IA no Universal Smart Extractor, apenas um resumo estrutural vai para o endpoint configurado por você (ou para um servidor local como Ollama). Código aberto sob licença GNU AGPLv3.',
   aboutHowToHeading: 'Como Usar em 3 Passos',
   aboutStep1:
     'Abra a página da obra ou capítulo no navegador e clique no ícone do WebPullBook (ou use Juntar Abas para transformar abas abertas em um livro).',
@@ -762,19 +762,30 @@ export const PT_MESSAGES = {
   btnPreviewPickExclude: 'Excluir bloco',
   pickerTargetNext: 'botão Próximo',
   pickerLiveFound: '{count} capítulo(s) destacado(s)',
-  pickerBtnConfirm: 'Confirmar ({count})',
+  pickerBtnConfirm: 'Concluir ({count})',
+  pickerBtnDone: 'Concluir',
   pickerBtnRefine: 'Refinar (2º cap.)',
   pickerBtnScopeUp: '+ Escopo',
   pickerBtnScopeDown: '− Escopo',
   pickerSecondClickHint: 'Agora clique no 2º capítulo na página para refinar a seleção.',
   pickerNoHrefHint: '{count} item(ns) sem link direto (<a href>). Cole a URL do 1º capítulo no WebPullBook.',
-  pickerBtnBackToApp: 'Voltar ao WebPullBook',
+  pickerBtnBackToApp: 'Colar 1º cap. no WebPullBook',
+  pickerBtnPause: 'Pausar seleção',
+  pickerBtnResume: 'Retomar seleção',
+  pickerPausedHint: 'Seleção pausada — interaja com a página (feche anúncios/pop-ups) e clique em "Retomar seleção".',
+  pickerNotChapterHint:
+    'Esse elemento não é um link de capítulo. Use "Pausar seleção" para fechar anúncios/pop-ups ou clique em um capítulo.',
+  pickerSingleSelected: 'Selecionado: {selector} — clique em outro elemento para trocar ou em "Concluir".',
   msgPickerReloaded: 'Seletor aplicado ({count} capítulo(s) na página) — lista recarregada.',
   btnSmartAiAnalyze: 'Analisar com IA',
   btnSmartAiAnalyzing: 'Analisando...',
   placeholderSmartAiHint: 'Dica opcional para a IA (ex.: remova notas no final, capítulos começam após o aviso)',
   summarySmartAiDigest: 'Ver resumo estrutural enviado à IA',
   summaryAiSettings: 'Assistente de IA (Opcional)',
+  summaryAiConfigure: 'Configurar provedor, modelo e chave/token',
+  labelRequestTimeoutSec: 'Tempo limite por requisição HTTP (s)',
+  labelSpaTimeoutSec: 'Tempo limite de carga no Modo SPA (s)',
+  ariaToggleKeyVisibility: 'Mostrar ou ocultar chave/token da API',
   aiSettingsNote:
     'Recurso opcional configurado pelo usuário. O WebPullBook não usa servidor próprio e não possui vínculo com o provedor escolhido; apenas um resumo estrutural da página é enviado diretamente ao endpoint informado (ou permanece local via Ollama/LM Studio).',
   optAiEnabled: 'Habilitar análise assistida por IA (provedor/chave do usuário)',
@@ -802,5 +813,9 @@ export const PT_MESSAGES = {
   aiResultReadyTitle: 'Sugestão da IA pronta ({count} capítulo(s) • {strategy})',
   aiResultUnsupportedTitle: 'A IA identificou uma limitação para este site',
   btnSmartApplyAiSaveRule: 'Aplicar e Salvar Regra p/ Domínio',
-  btnSmartApplyAiOnce: 'Aplicar só nesta obra'
+  btnSmartApplyAiOnce: 'Aplicar só nesta obra',
+  smartBoilerplateTitle: 'Texto repetido detectado entre capítulos ({count} linha(s))',
+  smartBoilerplateDesc: 'As linhas abaixo se repetem no início ou no fim dos capítulos amostrados:',
+  btnSmartAddBoilerplateFilter: 'Adicionar ao filtro de texto',
+  msgBoilerplateFilterAdded: 'Linhas repetidas adicionadas ao Filtro de texto / Regex.'
 };

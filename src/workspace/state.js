@@ -82,6 +82,8 @@ export const DEFAULT_OPTIONS = {
   continueOnError: true,
   renderWithTab: false,
   renderWaitMs: 950,
+  requestTimeoutSec: 30,
+  spaTimeoutSec: 12,
   autoFallbackTab: true,
   preferOpenTabDom: true,
   skip404: false,

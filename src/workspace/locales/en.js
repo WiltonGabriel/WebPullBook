@@ -513,7 +513,7 @@ export const EN_MESSAGES = {
   btnVolFilterShort: 'Filter',
   btnPreviewShort: 'View',
   btnPickSelectorTitle: 'Point and click directly on the open web page to capture its CSS selector',
-  pickerHudHint: 'WebPullBook: click the target element ({target}) • ESC cancels',
+  pickerHudHint: 'WebPullBook: click {target} (P pauses • ESC cancels)',
   pickerHudCancel: 'Cancel',
   pickerTargetList: 'chapter list',
   pickerTargetContent: 'chapter content',
@@ -584,7 +584,7 @@ export const EN_MESSAGES = {
   aboutOverviewDesc:
     'Extracts web novels, light novels, articles, and open browser tabs directly in your browser and packages them into volume-organized EPUB 2/3, PDF (Save as PDF), Single-File HTML, Markdown, and TXT files.',
   aboutPrivacyDesc:
-    '100% local execution: no account, no external servers, and zero telemetry. Open source under GNU AGPLv3.',
+    'Extraction and packaging run in your browser with no account, no developer server, and zero telemetry. If you opt into the AI Assistant inside the Universal Smart Extractor, only a structural page summary is sent to your own configured API provider or local server (such as Ollama). Open source under GNU AGPLv3.',
   aboutHowToHeading: 'How to Use in 3 Steps',
   aboutStep1:
     'Open a series or chapter page in your browser and click the WebPullBook icon (or click Merge Tabs to bundle open tabs into an ebook).',
@@ -762,19 +762,30 @@ export const EN_MESSAGES = {
   btnPreviewPickExclude: 'Exclude block',
   pickerTargetNext: 'Next button',
   pickerLiveFound: '{count} chapter(s) highlighted',
-  pickerBtnConfirm: 'Confirm ({count})',
+  pickerBtnConfirm: 'Done ({count})',
+  pickerBtnDone: 'Done',
   pickerBtnRefine: 'Refine (2nd ch.)',
   pickerBtnScopeUp: '+ Scope',
   pickerBtnScopeDown: '− Scope',
   pickerSecondClickHint: 'Now click the 2nd chapter on the page to refine the match.',
   pickerNoHrefHint: '{count} item(s) without direct (<a href>) links. Paste the 1st chapter URL in WebPullBook.',
-  pickerBtnBackToApp: 'Back to WebPullBook',
+  pickerBtnBackToApp: 'Paste 1st ch. in WebPullBook',
+  pickerBtnPause: 'Pause picking',
+  pickerBtnResume: 'Resume picking',
+  pickerPausedHint: 'Picking paused — interact with the page (close popups/ads) and click "Resume picking".',
+  pickerNotChapterHint:
+    'This element is not a chapter link. Use "Pause picking" to dismiss popups/ads or click a chapter.',
+  pickerSingleSelected: 'Selected: {selector} — click another element to change or click "Done".',
   msgPickerReloaded: 'Selector applied ({count} chapter(s) on page) — list reloaded.',
   btnSmartAiAnalyze: 'Analyze with AI',
   btnSmartAiAnalyzing: 'Analyzing...',
   placeholderSmartAiHint: 'Optional hint for AI (e.g., remove footer notes, chapters start after the notice)',
   summarySmartAiDigest: 'Inspect structural digest sent to AI',
   summaryAiSettings: 'AI Assistant (Optional)',
+  summaryAiConfigure: 'Configure provider, model, and API key/token',
+  labelRequestTimeoutSec: 'HTTP request timeout (s)',
+  labelSpaTimeoutSec: 'SPA tab load timeout (s)',
+  ariaToggleKeyVisibility: 'Show or hide API key/token',
   aiSettingsNote:
     'Optional user-configured feature. WebPullBook uses no developer server and has no affiliation with the chosen provider; only a structural summary of the page is sent directly to the configured endpoint (or kept local via Ollama/LM Studio).',
   optAiEnabled: 'Enable AI-assisted analysis (user provider/key)',
@@ -802,5 +813,9 @@ export const EN_MESSAGES = {
   aiResultReadyTitle: 'AI suggestion ready ({count} chapter(s) • {strategy})',
   aiResultUnsupportedTitle: 'AI detected an extraction limitation on this site',
   btnSmartApplyAiSaveRule: 'Apply & Save Domain Rule',
-  btnSmartApplyAiOnce: 'Apply to this book only'
+  btnSmartApplyAiOnce: 'Apply to this book only',
+  smartBoilerplateTitle: 'Repeated boilerplate detected across chapters ({count} line(s))',
+  smartBoilerplateDesc: 'These lines repeat near the start or end of sampled chapters:',
+  btnSmartAddBoilerplateFilter: 'Add to text strip filter',
+  msgBoilerplateFilterAdded: 'Repeated lines added to the Text / Regex strip filter.'
 };

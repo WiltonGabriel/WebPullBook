@@ -6,7 +6,7 @@ import {
 } from '../core/parser-engine.js';
 import { cacheStore, hydrateCachedChapter } from '../core/cache-store.js';
 import { loadSeriesWithParser } from '../parsers/index.js';
-import { createIcon, createIconButtonContent } from './icons.js';
+import { createIcon, createIconButtonContent, setButtonLabel } from './icons.js';
 import { $, getCacheKey, getCurrentSeriesKey, state, t } from './state.js';
 import { appendLog, createExternalLink, jumpToLog, openConfirmModal, showBanner } from './logger.js';
 import { readOptionsFromUi } from './options-storage.js';
@@ -370,8 +370,10 @@ export function renderChaptersTable() {
   if (removeUncheckedBtn) {
     const uncheckedCount = state.chapters.length - totalSelected;
     removeUncheckedBtn.disabled = uncheckedCount <= 0 || state.running || state.batchRunning;
-    removeUncheckedBtn.textContent =
-      uncheckedCount > 0 ? t('btnRemoveUncheckedCount', { count: uncheckedCount }) : t('btnRemoveUnchecked');
+    setButtonLabel(
+      removeUncheckedBtn,
+      uncheckedCount > 0 ? t('btnRemoveUncheckedCount', { count: uncheckedCount }) : t('btnRemoveUnchecked')
+    );
   }
   updateUndoBar();
   updateFailedButtonsState();

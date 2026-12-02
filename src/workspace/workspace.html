@@ -328,11 +328,15 @@
               <button type="button" id="btn-smart-ai-analyze" class="btn secondary sm" data-wpb-icon="wand">
                 <span class="wpb-btn-label" data-i18n="btnSmartAiAnalyze">Analisar com IA</span>
               </button>
+              <button type="button" id="btn-smart-test-selectors" class="btn ghost sm" data-wpb-icon="search-check">
+                <span class="wpb-btn-label" data-i18n="btnTestSelectors">Testar seletores</span>
+              </button>
               <button type="button" id="btn-smart-save-rule" class="btn ghost sm" data-i18n="btnSmartSaveRule">Salvar padrão para este site</button>
               <button type="button" id="btn-smart-report-issue" class="btn ghost sm smart-report-btn" data-wpb-icon="flag">
                 <span class="wpb-btn-label" data-i18n="btnSmartReportIssue">Reportar site no GitHub</span>
               </button>
             </div>
+            <p id="smart-selector-test-result" class="muted sm mt-sm hidden" role="status" aria-live="polite"></p>
 
             <div class="smart-ai-row mt-sm">
               <input id="smart-ai-hint" type="text" class="grow" placeholder="Dica opcional para a IA (ex.: remova notas no final, capítulos começam após o aviso)" data-i18n-placeholder="placeholderSmartAiHint" data-i18n-aria="placeholderSmartAiHint" aria-label="Dica opcional para análise com IA">
@@ -371,19 +375,33 @@
           </div>
 
           <div class="toolbar">
-            <button type="button" id="btn-select-all" class="btn ghost sm" data-i18n="btnSelectAll">Selecionar Todos</button>
-            <button type="button" id="btn-unselect-all" class="btn ghost sm" data-i18n="btnUnselectAll">Desmarcar Todos</button>
-            <button type="button" id="btn-reverse-order" class="btn ghost sm" data-i18n="btnReverseOrder">Inverter Ordem</button>
-            <button type="button" id="btn-remove-unchecked" class="btn ghost sm" disabled data-i18n="btnRemoveUnchecked">Remover desmarcados</button>
+            <button type="button" id="btn-select-all" class="btn ghost sm" data-wpb-icon="check-square">
+              <span class="wpb-btn-label" data-i18n="btnSelectAll">Selecionar Todos</span>
+            </button>
+            <button type="button" id="btn-unselect-all" class="btn ghost sm" data-wpb-icon="square">
+              <span class="wpb-btn-label" data-i18n="btnUnselectAll">Desmarcar Todos</span>
+            </button>
+            <button type="button" id="btn-reverse-order" class="btn ghost sm" data-wpb-icon="arrow-up-down">
+              <span class="wpb-btn-label" data-i18n="btnReverseOrder">Inverter Ordem</span>
+            </button>
+            <button type="button" id="btn-remove-unchecked" class="btn ghost sm" disabled data-wpb-icon="trash">
+              <span class="wpb-btn-label" data-i18n="btnRemoveUnchecked">Remover desmarcados</span>
+            </button>
             <button type="button" id="btn-preview-chapter" class="btn ghost sm" data-wpb-icon="eye">
               <span class="wpb-btn-label" data-i18n="btnPreviewChapter">Pré-visualizar</span>
             </button>
-            <button type="button" id="btn-merge-chapters" class="btn ghost sm" data-i18n="btnMergeChapters">Mesclar Marcados</button>
+            <button type="button" id="btn-merge-chapters" class="btn ghost sm" data-wpb-icon="merge">
+              <span class="wpb-btn-label" data-i18n="btnMergeChapters">Mesclar Marcados</span>
+            </button>
             <button type="button" id="btn-edit-urls" class="btn ghost sm" data-wpb-icon="pencil">
               <span class="wpb-btn-label" data-i18n="btnEditUrls">Editar URLs</span>
             </button>
-            <button type="button" id="btn-copy-urls" class="btn ghost sm" data-i18n="btnCopyUrls">Copiar URLs</button>
-            <button type="button" id="btn-select-failed" class="btn ghost sm hidden" data-i18n="btnSelectFailed">Selecionar Falhos</button>
+            <button type="button" id="btn-copy-urls" class="btn ghost sm" data-wpb-icon="copy">
+              <span class="wpb-btn-label" data-i18n="btnCopyUrls">Copiar URLs</span>
+            </button>
+            <button type="button" id="btn-select-failed" class="btn ghost sm hidden" data-wpb-icon="alert-triangle">
+              <span class="wpb-btn-label" data-i18n="btnSelectFailed">Selecionar Falhos</span>
+            </button>
             <label class="checkbox-inline">
               <input type="checkbox" id="toggle-show-urls">
               <span data-i18n="toggleShowUrls">Mostrar URLs</span>
@@ -888,44 +906,6 @@
               <span data-i18n="optCrawlNext">Permitir coleta sequencial via link "Próximo Capítulo" quando não houver sumário</span>
             </label>
           </div>
-
-          <details id="ai-settings-details" class="more-meta mt-sm">
-            <summary data-i18n="summaryAiSettings">Assistente de IA (Opcional)</summary>
-            <p class="muted sm mt-xs" data-i18n="aiSettingsNote">
-              Recurso opcional configurado pelo usuário. O WebPullBook não usa servidor próprio e não possui vínculo com o provedor escolhido; apenas um resumo estrutural da página é enviado diretamente ao endpoint informado (ou permanece local via Ollama/LM Studio).
-            </p>
-            <label class="checkbox-row mt-sm">
-              <input type="checkbox" id="opt-ai-enabled">
-              <span data-i18n="optAiEnabled">Habilitar análise assistida por IA (provedor/chave do usuário)</span>
-            </label>
-            <div class="form-grid mt-sm">
-              <div class="field">
-                <label for="opt-ai-provider" data-i18n="labelAiProvider">Provedor de IA</label>
-                <select id="opt-ai-provider">
-                  <option value="gemini" data-i18n="aiProviderGemini">Google Gemini</option>
-                  <option value="openai" data-i18n="aiProviderOpenAi">OpenAI / ChatGPT</option>
-                  <option value="ollama" data-i18n="aiProviderOllama">Ollama (Local)</option>
-                  <option value="local-openai" data-i18n="aiProviderLocalOpenAi">LM Studio / API Local</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="opt-ai-model" data-i18n="labelAiModel">Modelo</label>
-                <input id="opt-ai-model" type="text" placeholder="gemini-3.6-flash">
-              </div>
-              <div class="field">
-                <label for="opt-ai-base-url" data-i18n="labelAiBaseUrl">URL da API (opcional)</label>
-                <input id="opt-ai-base-url" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta">
-              </div>
-              <div class="field" id="ai-key-field-wrap">
-                <label for="opt-ai-api-key" data-i18n="labelAiApiKey">Chave / Token da API</label>
-                <input id="opt-ai-api-key" type="password" autocomplete="off" placeholder="AIza... / sk-...">
-              </div>
-            </div>
-            <div class="row-gap mt-sm">
-              <button type="button" id="btn-test-ai-connection" class="btn secondary sm" data-i18n="btnTestAiConnection">Testar conexão</button>
-              <span id="ai-test-result" class="muted sm hidden" role="status" aria-live="polite"></span>
-            </div>
-          </details>
         </section>
 
         <section class="card">
@@ -959,6 +939,14 @@
               <label for="opt-concurrency" data-i18n="labelConcurrency">Downloads simultâneos (ignorado no Modo Seguro)</label>
               <input id="opt-concurrency" type="number" min="1" max="6" step="1" value="1">
             </div>
+            <div class="field">
+              <label for="opt-request-timeout-sec" data-i18n="labelRequestTimeoutSec">Tempo limite por requisição HTTP (s)</label>
+              <input id="opt-request-timeout-sec" type="number" min="5" max="120" step="5" value="30">
+            </div>
+            <div class="field">
+              <label for="opt-spa-timeout-sec" data-i18n="labelSpaTimeoutSec">Tempo limite de carga no Modo SPA (s)</label>
+              <input id="opt-spa-timeout-sec" type="number" min="5" max="60" step="1" value="12">
+            </div>
           </div>
 
           <div class="checks-col">
@@ -991,6 +979,53 @@
               <span data-i18n="optPreferOpenTabDom">Ao juntar abas, ler primeiro o conteúdo já carregado na aba aberta</span>
             </label>
           </div>
+        </section>
+
+        <section class="card span-2" id="ai-settings-card">
+          <div class="card-header">
+            <h2 data-i18n="summaryAiSettings">Assistente de IA (Opcional)</h2>
+            <button type="button" id="btn-reset-ai" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+          </div>
+          <p class="muted sm mt-xs" data-i18n="aiSettingsNote">
+            Recurso opcional configurado pelo usuário. O WebPullBook não usa servidor próprio e não possui vínculo com o provedor escolhido; apenas um resumo estrutural da página é enviado diretamente ao endpoint informado (ou permanece local via Ollama/LM Studio).
+          </p>
+          <details id="ai-settings-details" class="more-meta mt-sm">
+            <summary data-i18n="summaryAiConfigure">Configurar provedor, modelo e chave/token</summary>
+            <label class="checkbox-row mt-sm">
+              <input type="checkbox" id="opt-ai-enabled">
+              <span data-i18n="optAiEnabled">Habilitar análise assistida por IA (provedor/chave do usuário)</span>
+            </label>
+            <div class="form-grid mt-sm">
+              <div class="field">
+                <label for="opt-ai-provider" data-i18n="labelAiProvider">Provedor de IA</label>
+                <select id="opt-ai-provider">
+                  <option value="gemini" data-i18n="aiProviderGemini">Google Gemini</option>
+                  <option value="openai" data-i18n="aiProviderOpenAi">OpenAI / ChatGPT</option>
+                  <option value="ollama" data-i18n="aiProviderOllama">Ollama (Local)</option>
+                  <option value="local-openai" data-i18n="aiProviderLocalOpenAi">LM Studio / API Local</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="opt-ai-model" data-i18n="labelAiModel">Modelo</label>
+                <input id="opt-ai-model" type="text" placeholder="gemini-3.6-flash">
+              </div>
+              <div class="field">
+                <label for="opt-ai-base-url" data-i18n="labelAiBaseUrl">URL da API (opcional)</label>
+                <input id="opt-ai-base-url" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta">
+              </div>
+              <div class="field" id="ai-key-field-wrap">
+                <label for="opt-ai-api-key" data-i18n="labelAiApiKey">Chave / Token da API</label>
+                <div class="input-with-picker">
+                  <input id="opt-ai-api-key" type="password" autocomplete="off" placeholder="AIza... / sk-...">
+                  <button type="button" id="btn-toggle-ai-key-visibility" class="btn ghost sm" data-wpb-icon="eye" data-wpb-icon-only="true" data-i18n-aria="ariaToggleKeyVisibility" data-i18n-title="ariaToggleKeyVisibility" aria-label="Mostrar/ocultar chave" title="Mostrar/ocultar chave" aria-pressed="false"></button>
+                </div>
+              </div>
+            </div>
+            <div class="row-gap mt-sm">
+              <button type="button" id="btn-test-ai-connection" class="btn secondary sm" data-i18n="btnTestAiConnection">Testar conexão</button>
+              <span id="ai-test-result" class="muted sm hidden" role="status" aria-live="polite"></span>
+            </div>
+          </details>
         </section>
 
         <section class="card span-2">
@@ -1141,7 +1176,7 @@
             Extrai web novels, light novels, artigos e abas abertas diretamente no navegador e empacota em arquivos EPUB 2/3, PDF (Salvar como PDF), HTML Único Offline, Markdown e TXT organizados por volumes.
           </p>
           <p class="muted sm" data-i18n="aboutPrivacyDesc">
-            Execução 100% local: sem conta, sem servidores próprios e sem telemetria. Código aberto sob licença GNU AGPLv3.
+            Extração e empacotamento rodam no navegador, sem conta, sem servidor próprio e sem telemetria. Se você optar pelo Assistente de IA no Universal Smart Extractor, apenas um resumo estrutural vai para o endpoint configurado por você (ou para um servidor local como Ollama). Código aberto sob licença GNU AGPLv3.
           </p>
         </section>
 
