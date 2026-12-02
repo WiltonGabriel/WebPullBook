@@ -2,7 +2,13 @@ import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { installDomGlobals } from './helpers/dom-env.js';
-import { DEFAULT_OPTIONS, getCacheKey, normalizeReaderPresetId, state } from '../src/workspace/state.js';
+import {
+  DEFAULT_OPTIONS,
+  getCacheKey,
+  normalizeReaderPresetId,
+  resolveExtractionMode,
+  state
+} from '../src/workspace/state.js';
 import {
   clampCoverZoom,
   computeAspectCropRect,
@@ -13,14 +19,28 @@ import {
   resizeCropFromCorner
 } from '../src/workspace/cover-editor.js';
 import {
+  applyExtractionMode,
   applyThemeChoice,
   populateRegistries,
   readOptionsFromUi,
   sanitizeCoverPreviewUrl,
   sanitizeImportedOptions,
+  stripSensitiveOptions,
+  stripSiteScopedOptions,
   syncOptionsToUi,
   updateEndPagePreview
 } from '../src/workspace/options-storage.js';
+import {
+  assignChapterVolume,
+  deleteChapterAtIndex,
+  handleRemoveUncheckedChapters,
+  handleUndoRemoveChapters,
+  renderAllChapterViews
+} from '../src/workspace/chapters-ui.js';
+import { buildGitHubParserIssueUrl, renderSmartAssistant, wireSmartAssistantEvents } from '../src/workspace/smart-assistant-ui.js';
+import { wireVolumeAndUrlModalEvents } from '../src/workspace/volume-modals.js';
+import { genericHtmlParser } from '../src/parsers/generic-html.js';
+import { novelBinParser } from '../src/parsers/novelbin.js';
 import {
   clearBatchQueue,
   loadTabsIntoBatchQueue,
@@ -36,7 +56,7 @@ import {
   saveBookOutput,
   writeBlobToDirectoryHandle
 } from '../src/workspace/download-storage.js';
-import { hideToast, showToast } from '../src/workspace/logger.js';
+import { hideToast, initConfirmModal, showToast } from '../src/workspace/logger.js';
 import {
   isDirectAnchorDownloadOnly,
   updatePathPreview,
@@ -282,15 +302,19 @@ test('populateRegistries tags parser auto option and output formats with data-i1
   assert.equal(fmtOptsPt.html.getAttribute('data-i18n'), 'formatHtml');
   assert.equal(fmtOptsPt.md.getAttribute('data-i18n'), 'formatMd');
   assert.equal(fmtOptsPt.txt.getAttribute('data-i18n'), 'formatTxt');
-  assert.equal(fmtOptsPt.pdf.textContent, 'PDF (Imprimir / Salvar PDF)');
-  assert.equal(fmtOptsPt.html.textContent, 'HTML Único (Offline)');
-  assert.equal(fmtOptsPt.txt.textContent, 'Texto Puro (.txt)');
+  assert.equal(fmtOptsPt.epub.textContent, 'EPUB');
+  assert.equal(fmtOptsPt.pdf.textContent, 'PDF');
+  assert.equal(fmtOptsPt.html.textContent, 'HTML Único');
+  assert.equal(fmtOptsPt.md.textContent, 'Markdown');
+  assert.equal(fmtOptsPt.txt.textContent, 'Texto Puro');
 
   applyI18nToDom('en');
   assert.equal(autoOpt.textContent, 'Automatic (DOM Scoring)');
-  assert.equal(fmtOptsPt.pdf.textContent, 'PDF (Print / Save as PDF)');
-  assert.equal(fmtOptsPt.html.textContent, 'Single-File HTML (Offline)');
-  assert.equal(fmtOptsPt.txt.textContent, 'Plain Text (.txt)');
+  assert.equal(fmtOptsPt.epub.textContent, 'EPUB');
+  assert.equal(fmtOptsPt.pdf.textContent, 'PDF');
+  assert.equal(fmtOptsPt.html.textContent, 'Single-File HTML');
+  assert.equal(fmtOptsPt.md.textContent, 'Markdown');
+  assert.equal(fmtOptsPt.txt.textContent, 'Plain Text');
 });
 
 test('workspace.html tab buttons declare minimalist SVG icons supported by icons.js', () => {
@@ -771,4 +795,247 @@ test('loadTabsIntoBatchQueue (Lote) loads independent parser books, preserves ed
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test('Extraction Mode presets sync cleanly, flip to custom on toggle, and strip site-scoped URLs', () => {
+  mountRealWorkspaceBody();
+  state.options = { ...DEFAULT_OPTIONS };
+  syncOptionsToUi();
+
+  applyExtractionMode('manual');
+  assert.equal(state.options.extractionMode, 'manual');
+  assert.equal(state.options.smartAskAmbiguous, false);
+  assert.equal(state.options.crawlNextLinks, false);
+  assert.equal(globalThis.document.getElementById('adv-extraction-mode').value, 'manual');
+  assert.equal(globalThis.document.getElementById('opt-extraction-mode').value, 'manual');
+  assert.equal(globalThis.document.getElementById('opt-crawl-next').disabled, true);
+
+  // Minimalist extraction mode dropdown labels have no parentheses
+  applyI18nToDom('pt');
+  assert.deepEqual(
+    Array.from(globalThis.document.querySelectorAll('#adv-extraction-mode option'), (o) => o.textContent),
+    ['Automático', 'Assistido', 'Manual', 'Personalizado']
+  );
+  applyI18nToDom('en');
+  assert.deepEqual(
+    Array.from(globalThis.document.querySelectorAll('#adv-extraction-mode option'), (o) => o.textContent),
+    ['Automatic', 'Assisted', 'Manual', 'Custom']
+  );
+
+  applyExtractionMode('assisted');
+  assert.equal(state.options.extractionMode, 'assisted');
+  assert.equal(state.options.smartAskAmbiguous, true);
+  assert.equal(globalThis.document.getElementById('opt-crawl-next').disabled, false);
+
+  globalThis.document.getElementById('opt-smart-include-sidebar').checked = false;
+  readOptionsFromUi({ markExtractionCustom: true });
+  assert.equal(resolveExtractionMode(state.options), 'custom');
+  assert.equal(state.options.extractionMode, 'custom');
+
+  const stripped = stripSiteScopedOptions({
+    ...state.options,
+    smartFirstChapterUrl: 'https://book.example/c1',
+    smartSecondChapterUrl: 'https://book.example/c2',
+    customNextSelector: 'a.next-ep'
+  });
+  assert.equal(stripped.smartFirstChapterUrl, '');
+  assert.equal(stripped.smartSecondChapterUrl, '');
+  assert.equal(stripped.customNextSelector, '');
+});
+
+test('Chapters table uses Volume <select>, supports per-row delete, confirmed Remover desmarcados, and Undo restore', async () => {
+  mountRealWorkspaceBody();
+  initConfirmModal();
+  state.options = { ...DEFAULT_OPTIONS, uiLang: 'pt' };
+  state.chapters = [
+    { id: 'c1', index: 1, url: 'https://book.example/c1', displayTitle: 'Cap 1', volume: 'Volume 01', included: true },
+    { id: 'c2', index: 2, url: 'https://book.example/c2', displayTitle: 'Cap 2', volume: 'Volume 02', included: false },
+    { id: 'c3', index: 3, url: 'https://book.example/c3', displayTitle: 'Cap 3', volume: 'Volume 01', included: true }
+  ];
+  renderAllChapterViews();
+
+  const firstVolSelect = globalThis.document.querySelector('#chapters-tbody select.vol-inline-select');
+  assert.ok(firstVolSelect, 'Volume control must render as <select>');
+  assert.deepEqual(
+    Array.from(firstVolSelect.options, (o) => o.value),
+    ['Volume 01', 'Volume 02', '__new__']
+  );
+
+  assignChapterVolume(0, 'Volume 02');
+  assert.equal(state.chapters[0].volume, 'Volume 02');
+
+  // Delete single row + restore via Undo
+  deleteChapterAtIndex(1);
+  assert.equal(state.chapters.length, 2);
+  assert.equal(globalThis.document.getElementById('chapters-undo-bar').classList.contains('hidden'), false);
+  handleUndoRemoveChapters();
+  assert.equal(state.chapters.length, 3);
+  assert.equal(globalThis.document.getElementById('chapters-undo-bar').classList.contains('hidden'), true);
+
+  // Confirmed Remove Unchecked -> opens confirmation dialog -> confirm removes & keeps Undo ready
+  handleRemoveUncheckedChapters();
+  const confirmModal = globalThis.document.getElementById('confirm-reset-modal');
+  assert.equal(confirmModal.hasAttribute('open') || confirmModal.open, true);
+  await globalThis.document.getElementById('btn-confirm-reset-all').click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(state.chapters.length, 2);
+  assert.equal(state.chapters.every((c) => c.included), true);
+  assert.equal(globalThis.document.getElementById('chapters-undo-bar').classList.contains('hidden'), false);
+
+  handleUndoRemoveChapters();
+  assert.equal(state.chapters.length, 3);
+});
+
+test('buildGitHubParserIssueUrl populates 04_parser_support.yml parameters respecting privacy toggle', () => {
+  mountRealWorkspaceBody();
+  state.metadata.startingUrl = 'https://custom-site.example/series/alpha';
+  globalThis.document.getElementById('starting-url').value = 'https://custom-site.example/series/alpha';
+  state.chapters = [{ url: 'https://custom-site.example/series/alpha/c1' }];
+
+  const withUrl = new URL(buildGitHubParserIssueUrl({ includeUrl: true }));
+  assert.equal(withUrl.searchParams.get('template'), '04_parser_support.yml');
+  assert.equal(withUrl.searchParams.get('site_name'), 'custom-site.example');
+  assert.equal(withUrl.searchParams.get('index_url'), 'https://custom-site.example/series/alpha');
+  assert.equal(withUrl.searchParams.get('chapter_url'), 'https://custom-site.example/series/alpha/c1');
+
+  const withoutUrl = new URL(buildGitHubParserIssueUrl({ includeUrl: false }));
+  assert.equal(withoutUrl.searchParams.get('template'), '04_parser_support.yml');
+  assert.equal(withoutUrl.searchParams.get('site_name'), null);
+  assert.equal(withoutUrl.searchParams.get('index_url'), null);
+});
+
+test('Mandatory 1st-chapter URL section shows below More Metadata for Universal Smart Extractor and clears notice on input', () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  wireSmartAssistantEvents();
+
+  const seedSection = globalThis.document.getElementById('smart-seed-section');
+  const notice = globalThis.document.getElementById('smart-seed-required-notice');
+  const firstInput = globalThis.document.getElementById('smart-first-url');
+
+  // Visible with required notice when generic-html is active and input is empty
+  state.activeParser = genericHtmlParser;
+  state.metadata = { ...state.metadata, isMergedTabs: false };
+  state.options.smartFirstChapterUrl = '';
+  renderSmartAssistant();
+  assert.equal(seedSection.classList.contains('hidden'), false);
+  assert.equal(notice.classList.contains('hidden'), false);
+  assert.equal(notice.textContent.trim(), 'Por favor, coloque também a URL do primeiro capítulo.');
+
+  // Notice disappears immediately once a URL is entered
+  const EventCtor = globalThis.document.defaultView.Event;
+  firstInput.value = 'https://scans.example/series/obra/capitulo-1';
+  firstInput.dispatchEvent(new EventCtor('input'));
+  assert.equal(notice.classList.contains('hidden'), true);
+
+  // Notice reappears if cleared
+  firstInput.value = '';
+  firstInput.dispatchEvent(new EventCtor('input'));
+  assert.equal(notice.classList.contains('hidden'), false);
+
+  // Hidden for dedicated parsers and Merge Tabs
+  state.activeParser = novelBinParser;
+  renderSmartAssistant();
+  assert.equal(seedSection.classList.contains('hidden'), true);
+
+  state.activeParser = genericHtmlParser;
+  state.metadata.isMergedTabs = true;
+  renderSmartAssistant();
+  assert.equal(seedSection.classList.contains('hidden'), true);
+});
+
+test('Edit URLs quick-add, manual line edits, and 1-step Undo work cleanly together', async () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  initConfirmModal();
+
+  const editDialog = globalThis.document.getElementById('edit-urls-modal');
+  const EventCtor = globalThis.document.defaultView.Event;
+  editDialog.showModal = () => editDialog.setAttribute('open', '');
+  editDialog.close = (val) => {
+    editDialog.returnValue = val || '';
+    editDialog.removeAttribute('open');
+    editDialog.dispatchEvent(new EventCtor('close'));
+  };
+
+  wireVolumeAndUrlModalEvents();
+
+  state.metadata.startingUrl = 'https://book.example/series/alpha';
+  state.chapters = [
+    { id: 'c1', index: 1, url: 'https://book.example/c1', displayTitle: 'Cap 1', volume: 'Volume 01', included: true, status: 'pending', errorMsg: '' },
+    { id: 'c2', index: 2, url: 'https://book.example/c2', displayTitle: 'Cap 2', volume: 'Volume 01', included: true, status: 'pending', errorMsg: '' }
+  ];
+  renderAllChapterViews();
+
+  globalThis.document.getElementById('btn-edit-urls').click();
+  assert.equal(editDialog.hasAttribute('open'), true);
+
+  // Quick-add a 3rd chapter inside Edit URLs
+  globalThis.document.getElementById('edit-urls-add-url').value = 'https://book.example/c3';
+  globalThis.document.getElementById('edit-urls-add-title').value = 'Cap 3 (Extra)';
+  globalThis.document.getElementById('btn-edit-urls-add-row').click();
+  assert.match(globalThis.document.getElementById('edit-urls-textarea').value, /https:\/\/book\.example\/c3 \| Cap 3 \(Extra\) \| Volume 01/);
+
+  // Apply -> now 3 chapters
+  editDialog.close('save');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(state.chapters.length, 3);
+  assert.equal(state.chapters[2].displayTitle, 'Cap 3 (Extra)');
+
+  // Delete 2 lines in textarea -> 1 chapter + Undo bar active -> Undo restores 3
+  globalThis.document.getElementById('btn-edit-urls').click();
+  globalThis.document.getElementById('edit-urls-textarea').value = 'https://book.example/c1 | Cap 1 | Volume 01';
+  editDialog.close('save');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(state.chapters.length, 1);
+  assert.equal(globalThis.document.getElementById('chapters-undo-bar').classList.contains('hidden'), false);
+
+  handleUndoRemoveChapters();
+  assert.equal(state.chapters.length, 3);
+});
+
+test('stripSensitiveOptions removes aiApiKey and sanitizeImportedOptions validates aiProvider enum', () => {
+  const stripped = stripSensitiveOptions({
+    uiLang: 'pt',
+    aiEnabled: true,
+    aiProvider: 'gemini',
+    aiApiKey: 'AIza-secret-should-not-export'
+  });
+  assert.equal(stripped.aiApiKey, '');
+  assert.equal(stripped.uiLang, 'pt');
+  assert.equal(stripped.aiProvider, 'gemini');
+
+  const sanitized = sanitizeImportedOptions({
+    aiProvider: 'ollama',
+    aiModel: 'qwen2.5:7b',
+    aiEnabled: true,
+    aiApiKey: 'ignored-key'
+  });
+  assert.equal(sanitized.aiProvider, 'ollama');
+  assert.equal(sanitized.aiModel, 'qwen2.5:7b');
+  assert.equal(sanitized.aiEnabled, true);
+  assert.equal(sanitized.aiApiKey, '');
+
+  const invalidProvider = sanitizeImportedOptions({
+    aiProvider: 'unknown-cloud-vendor'
+  });
+  assert.equal(invalidProvider.aiProvider, DEFAULT_OPTIONS.aiProvider);
+});
+
+test('buildGitHubParserIssueUrl appends AI issueSummary when present in state.aiResult', () => {
+  mountRealWorkspaceBody();
+  state.metadata.startingUrl = 'https://unsupported.example/series/1';
+  state.activeParser = { id: 'generic-html', name: 'Universal Smart Extractor' };
+  state.aiResult = {
+    ok: false,
+    recommendReport: true,
+    plan: {
+      needsDedicatedParser: true,
+      issueSummary: 'Requires authenticated GraphQL cursor pagination'
+    }
+  };
+  const issueUrl = buildGitHubParserIssueUrl({ includeUrl: true });
+  const parsed = new URL(issueUrl);
+  assert.match(parsed.searchParams.get('notes') || '', /AI analysis: Requires authenticated GraphQL cursor pagination/);
+  state.aiResult = null;
 });

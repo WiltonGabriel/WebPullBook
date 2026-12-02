@@ -563,6 +563,67 @@ async function runE2E() {
       'Series without a detected cover should automatically receive the default WebPullBook cover'
     );
 
+    // 6a. Test Volume <select>, confirmed Remove Unchecked + Undo, Extraction Mode sync, and Smart Assistant seed inference
+    assert.equal(await page.locator('#chapters-tbody select.vol-inline-select').count(), 2);
+    await page.uncheck('#chapters-tbody tr[data-chap-idx="1"] .col-check input[type="checkbox"]');
+    await page.click('#btn-remove-unchecked');
+    await page.waitForSelector('#confirm-reset-modal[open]', { timeout: 5000 });
+    await page.click('#btn-confirm-reset-all');
+    await page.waitForSelector('#confirm-reset-modal[open]', { state: 'detached' });
+    assert.equal(await page.locator('#chapters-tbody tr').count(), 1);
+    await page.waitForSelector('#chapters-undo-bar:not(.hidden)', { timeout: 5000 });
+    await page.click('#btn-undo-remove-chapters');
+    assert.equal(await page.locator('#chapters-tbody tr').count(), 2);
+
+    await page.click('#btn-unselect-all');
+    assert.match(await page.textContent('#chapter-count-badge'), /^0 \/ 2/);
+    await page.click('#btn-select-all');
+    assert.match(await page.textContent('#chapter-count-badge'), /^2 \/ 2/);
+    const firstRowBefore = (await page.textContent('#chapters-tbody tr[data-chap-idx="0"] td:nth-child(4) > span')).trim();
+    await page.click('#btn-reverse-order');
+    const firstRowAfter = (await page.textContent('#chapters-tbody tr[data-chap-idx="0"] td:nth-child(4) > span')).trim();
+    assert.notEqual(firstRowAfter, firstRowBefore);
+    await page.click('#btn-reverse-order');
+    assert.equal((await page.textContent('#chapters-tbody tr[data-chap-idx="0"] td:nth-child(4) > span')).trim(), firstRowBefore);
+
+    await page.click('#btn-edit-urls');
+    await page.waitForSelector('#edit-urls-modal[open]', { timeout: 5000 });
+    await page.fill('#edit-urls-add-url', `http://127.0.0.1:${port}/generic-novel/ch-3`);
+    await page.fill('#edit-urls-add-title', 'Ch 3 Added');
+    await page.click('#btn-edit-urls-add-row');
+    await page.click('#btn-save-edited-urls');
+    await page.waitForFunction(() => document.querySelectorAll('#chapters-tbody tr').length === 3, null, { timeout: 5000 });
+    await page.click('#chapters-tbody tr[data-chap-idx="2"] .chap-delete-btn');
+    assert.equal(await page.locator('#chapters-tbody tr').count(), 2);
+    await page.click('#btn-edit-urls');
+    await page.waitForSelector('#edit-urls-modal[open]', { timeout: 5000 });
+    await page.click('#edit-urls-modal button[value="cancel"]');
+    await page.waitForSelector('#edit-urls-modal[open]', { state: 'detached' });
+
+    await page.waitForSelector('#smart-seed-section:not(.hidden)', { timeout: 5000 });
+    await page.waitForSelector('#smart-seed-required-notice:not(.hidden)', { timeout: 5000 });
+    await page.click('#btn-toggle-smart-assistant');
+    await page.waitForSelector('#smart-assistant-card:not(.hidden)', { timeout: 5000 });
+    await page.fill('#smart-first-url', `http://127.0.0.1:${port}/generic-novel/ch-1`);
+    await page.waitForSelector('#smart-seed-required-notice', { state: 'hidden', timeout: 5000 });
+    await page.click('#btn-smart-infer');
+    await page.waitForFunction(
+      () => document.querySelectorAll('#chapters-tbody tr').length === 2,
+      null,
+      { timeout: 10000 }
+    );
+    await page.fill('#smart-first-url', '');
+    await page.waitForSelector('#smart-seed-required-notice:not(.hidden)', { timeout: 5000 });
+
+    await page.click('[data-tab="advanced"]');
+    assert.equal(await page.inputValue('#opt-first-chapter-url'), '');
+    await page.selectOption('#adv-extraction-mode', 'manual');
+    assert.equal(await page.inputValue('#opt-extraction-mode'), 'manual');
+    assert.equal(await page.isDisabled('#opt-crawl-next'), true);
+    await page.selectOption('#adv-extraction-mode', 'auto');
+    assert.equal(await page.inputValue('#opt-extraction-mode'), 'auto');
+    await page.click('[data-tab="main"]');
+
     // 6b. Test inline "Test selectors" diagnostic (valid selectors + invalid CSS syntax error handling)
     await page.click('[data-tab="advanced"]');
     await page.click('#btn-test-selectors');

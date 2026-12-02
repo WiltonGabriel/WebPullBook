@@ -159,6 +159,7 @@
               <li><strong>Requisições Diretas aos Sites Escolhidos:</strong> Quando você carrega uma obra, verifica atualizações na Biblioteca ou exporta capítulos, seu navegador envia requisições HTTP/HTTPS diretas ao site escolhido e aos seus CDNs de imagem (que seguem suas próprias políticas de privacidade).</li>
               <li><strong>Sessão do Navegador &amp; Fallback de Imagens:</strong> A API <code>fetch()</code> usa <code>credentials: 'include'</code> para que páginas já abertas na sua sessão funcionem; falhas hotlink em CDNs usam retentativa anônima (<code>credentials: 'omit'</code>, <code>referrerPolicy: 'no-referrer'</code>) e regras temporárias removidas ao fechar o workspace.</li>
               <li><strong>Normalização de Capa:</strong> Proxies de corte do WordPress Jetpack (<code>i0.wp.com</code>) são desfeitos localmente para requisitar a imagem original direta.</li>
+              <li><strong>Assistente de IA Opcional:</strong> Desativado por padrão e protegido por um aviso de confirmação explícito. Quando acionado pelo usuário, apenas um resumo estrutural compacto da página (sem cookies ou histórico de navegação) é enviado diretamente do navegador ao provedor configurado pelo usuário (como Google Gemini ou APIs compatíveis com OpenAI) ou processado localmente em Ollama / LM Studio. O WebPullBook não utiliza servidor próprio e não possui vínculo ou responsabilidade pelo provedor escolhido.</li>
             </ul>
           </article>
         </div>
@@ -186,7 +187,7 @@
               <tr>
                 <td><code>chrome.storage.local</code></td>
                 <td><code>wpbOptions</code></td>
-                <td>Salva preferências globais (idioma, tema, Perfil de Exportação, tipografia, modelo de pastas, configurações do Modo Seguro). Seletores CSS específicos de sites são excluídos das opções globais automaticamente.</td>
+                <td>Salva preferências globais (idioma, tema, Perfil de Exportação, tipografia, modelo de pastas, Modo Seguro e preferências opcionais do Assistente de IA). Seletores CSS específicos de sites são excluídos das opções globais automaticamente, e chaves de API configuradas são omitidas ao exportar configurações em JSON.</td>
                 <td>Mantido até você clicar em <strong>Restaurar Tudo</strong> em Configurações ou desinstalar a extensão. Pode ser exportado/importado em arquivo JSON local.</td>
               </tr>
               <tr>

@@ -207,18 +207,18 @@
           <article class="card">
             <h3>Auto &amp; 4-Way Manual Volumes</h3>
             <ul>
-              <li><strong>Automatic Grouping:</strong> Detects multi-volume TOCs and supports one-click re-detection via <strong>Try Finding Volumes</strong>.</li>
-              <li><strong>Quick Selection:</strong> Toggle whole volumes, filter chapters, or select exact ranges using <code>Ctrl+Click</code> and <code>Shift+Click</code>.</li>
-              <li><strong>Set Volumes Manually:</strong> Split every <em>N</em> chapters, assign ranges by table row number (<code>#</code>), tag current checked chapters, or apply batch multi-line rules (<code>1-50: Arc 1</code>).</li>
+              <li><strong>Automatic &amp; Inline Grouping:</strong> Detects multi-volume TOCs, supports one-click <strong>Try Finding Volumes</strong>, and gives every chapter row an inline <strong>Volume selector</strong> (plus <code>+ New volume...</code>).</li>
+              <li><strong>Quick Selection &amp; Safe Removal:</strong> Toggle whole volumes, filter chapters, select ranges with <code>Ctrl+Click</code> / <code>Shift+Click</code>, delete single rows, or confirm <strong>Remove unchecked</strong> with 1-step <strong>Undo</strong>.</li>
+              <li><strong>Set Volumes Manually:</strong> Split every <em>N</em> chapters, assign ranges by table row number (<code>#</code>), tag checked chapters, or apply batch multi-line rules (<code>1-50: Arc 1</code>).</li>
             </ul>
           </article>
 
           <article class="card">
             <h3>Preview, Quick Edit, Merge &amp; URL Editor</h3>
             <ul>
-              <li><strong>Chapter Preview &amp; Word Count:</strong> Inspect sanitized prose, footnotes, word counts, and image counts before packaging.</li>
+              <li><strong>Chapter Preview &amp; Inline Pick:</strong> Inspect sanitized prose, footnotes, word counts, and image counts—or jump directly into <strong>Pick text</strong> / <strong>Exclude block</strong> from the preview modal.</li>
               <li><strong>Inline Quick Edit:</strong> Fix chapter titles or paragraphs inside the modal—saved edits stay protected from accidental cache overwrite.</li>
-              <li><strong>Batch Adjustments:</strong> Merge side stories or interludes into a chapter, reverse chapter order, filter lists, or open <strong>Edit URLs</strong> to fix broken chapter links.</li>
+              <li><strong>Batch Adjustments &amp; URL Editor:</strong> Merge side stories or interludes into a chapter, reverse chapter order, copy all URLs, or open <strong>Edit URLs</strong> to add, remove, reorder, rename, or fix chapter links and volumes line by line.</li>
             </ul>
           </article>
 
@@ -253,8 +253,8 @@
           </article>
 
           <article class="card">
-            <h3>Extraction, Parser &amp; Domain Rules</h3>
-            <p>Let automatic DOM scoring pick an adapter or override manually, capture CSS selectors live on any page with <strong>Pick</strong> (list, chapter body, exclusions), verify matches inline with <strong>Test selectors</strong>, strip repeating lines via plain text or <code>/regex/flags</code> filters, save isolated <strong>Domain Rules</strong>, and toggle sequential <em>"Next Chapter"</em> crawling.</p>
+            <h3>Extraction Modes, Assistant &amp; Domain Rules</h3>
+            <p>Switch cleanly between <strong>Automatic</strong>, <strong>Assisted</strong>, <strong>Manual</strong>, and <strong>Custom</strong> extraction modes. When the <strong>Universal Smart Extractor</strong> is active, enter the <strong>1st-chapter URL</strong> directly below <em>More metadata</em>, review disambiguation polls or 1-hop Next-chapter confirmations in the <strong>Assistant</strong>, highlight chapters live on any page with <strong>Select on page</strong> / <strong>Pick</strong>, optionally run <strong>Analyze with AI</strong> using your own API key (Google Gemini, OpenAI-compatible) or local endpoint (Ollama / LM Studio) with digest inspection and automatic DOM validation, save isolated <strong>Domain Rules</strong>, or open pre-filled <strong>Report site on GitHub</strong> issues.</p>
           </article>
 
           <article class="card">
@@ -340,7 +340,7 @@
 
           <article class="card">
             <h3>DOM Scoring &amp; Universal Extractor</h3>
-            <p>Adapters inheriting from <code>BaseParser</code> compete via structural <code>matchScore</code>. When no layout adapter matches, the <strong>Universal Smart Extractor</strong> (<code>generic-html</code>) scores link clusters and prose density (<em>Innermost Node Wins</em>), crawls sequential <em>"Next Chapter"</em> links, or loads JavaScript shells via a single reusable background tab (<code>TabRenderPool</code>).</p>
+            <p>Adapters inheriting from <code>BaseParser</code> compete via structural <code>matchScore</code>. When no layout matches, the <strong>Universal Smart Extractor</strong> checks URL templates, <code>&lt;select&gt;</code>, JSON-LD, and docs sidebars, verifies sequential <em>"Next"</em> buttons with a 1-hop preview, and offers First-Chapter URL seeding, quick polls, Extraction Modes, or 1–2 click live visual selection on the open page.</p>
           </article>
 
           <article class="card">

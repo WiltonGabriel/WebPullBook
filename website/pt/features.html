@@ -207,8 +207,8 @@
           <article class="card">
             <h3>Volumes Automáticos &amp; 4 Modos Manuais</h3>
             <ul>
-              <li><strong>Detecção Automática:</strong> Agrupa sumários divididos por volume e oferece o botão <strong>Tentar achar volumes</strong> para refazer a detecção.</li>
-              <li><strong>Seleção Rápida:</strong> Marque volumes inteiros de uma vez ou selecione faixas de capítulos com <code>Ctrl+Clique</code> e <code>Shift+Clique</code>.</li>
+              <li><strong>Detecção &amp; Seletor na Tabela:</strong> Agrupa sumários por volume com <strong>Tentar Encontrar Volumes</strong> e oferece um seletor direto de <strong>Volume</strong> em cada linha (incluindo <code>+ Novo volume...</code>).</li>
+              <li><strong>Seleção &amp; Remoção Segura:</strong> Marque volumes inteiros, selecione faixas com <code>Ctrl+Clique</code> / <code>Shift+Clique</code>, remova linhas avulsas ou use <strong>Remover desmarcados</strong> com confirmação e botão <strong>Desfazer</strong>.</li>
               <li><strong>Definir Volumes Manualmente:</strong> Divida a cada <em>N</em> capítulos, defina por intervalo de números (<code>#</code>), aplique aos marcados ou cole regras em lote (<code>1-50: Arco 1</code>).</li>
             </ul>
           </article>
@@ -216,9 +216,9 @@
           <article class="card">
             <h3>Prévia, Edição Rápida, Mesclagem &amp; URLs</h3>
             <ul>
-              <li><strong>Pré-visualização &amp; Contagem:</strong> Leia o texto já limpo no modal com contagem real de palavras, quantidade de imagens e parser utilizado.</li>
+              <li><strong>Pré-visualização &amp; Apontar:</strong> Leia o texto limpo no modal com contagem real de palavras e imagens — ou acione <strong>Apontar texto</strong> / <strong>Excluir bloco</strong> direto da prévia.</li>
               <li><strong>Edição Inline Segura:</strong> Corrija títulos ou parágrafos antes de empacotar — edições feitas por você ficam protegidas contra sobrescrita do cache.</li>
-              <li><strong>Ajustes em Lote:</strong> Mescle capítulos extras ou interlúdios ao anterior, inverta a ordem, filtre pelo nome ou use <strong>Editar URLs</strong> para corrigir links quebrados.</li>
+              <li><strong>Ajustes em Lote &amp; Editar URLs:</strong> Mescle capítulos extras ao anterior, inverta a ordem, copie links ou use <strong>Editar URLs</strong> para adicionar, remover, reordenar ou corrigir URLs, títulos e volumes linha a linha.</li>
             </ul>
           </article>
 
@@ -253,8 +253,8 @@
           </article>
 
           <article class="card">
-            <h3>Extração, Parser &amp; Regras por Domínio</h3>
-            <p>Use a pontuação automática de DOM ou fixe um parser específico, capture seletores visuais clicando na página com <strong>Apontar</strong> (lista, conteúdo e elementos a excluir), confira os resultados com <strong>Testar seletores</strong>, remova frases repetidas por texto literal ou <code>/regex/flags</code>, salve <strong>Regras por Domínio</strong> isoladas e ative o rastreamento de <em>"Próximo Capítulo"</em>.</p>
+            <h3>Modos de Extração, Assistente &amp; Regras por Domínio</h3>
+            <p>Alterne entre <strong>Automático</strong>, <strong>Assistido</strong>, <strong>Manual</strong> ou <strong>Personalizado</strong>. Quando o <strong>Universal Smart Extractor</strong> estiver ativo, informe a <strong>URL do 1º capítulo</strong> logo abaixo de <em>Mais metadados</em>, confirme listas ou botão Próximo no <strong>Assistente</strong>, destaque capítulos ao vivo com <strong>Selecionar na página</strong> / <strong>Apontar</strong>, execute opcionalmente <strong>Analisar com IA</strong> com sua própria chave de API (Google Gemini, compatível com OpenAI) ou modelo local (Ollama / LM Studio) com inspeção do resumo estrutural e validação local em DOM, salve <strong>Regras por Domínio</strong> isoladas ou envie relatos em <strong>Reportar site no GitHub</strong>.</p>
           </article>
 
           <article class="card">
@@ -340,7 +340,7 @@
 
           <article class="card">
             <h3>Pontuação DOM &amp; Extrator Universal</h3>
-            <p>Adaptadores baseados em <code>BaseParser</code> competem por pontuação estrutural (<code>matchScore</code>). Quando nenhum layout específico corresponde, o <strong>Universal Smart Extractor</strong> (<code>generic-html</code>) aplica a heurística <em>Innermost Node Wins</em>, segue <em>"Próximo Capítulo"</em> ou hidrata SPAs via aba única reutilizável (<code>TabRenderPool</code>).</p>
+            <p>Adaptadores baseados em <code>BaseParser</code> competem por pontuação estrutural (<code>matchScore</code>). Sem adaptador específico, o <strong>Universal Smart Extractor</strong> analisa moldes de URL, <code>&lt;select&gt;</code>, JSON-LD e sumários de documentação, verifica botões <em>"Próximo"</em> antes de avançar e oferece pista pela URL do 1º capítulo, enquetes rápidas, Modos de Extração e seleção visual ao vivo em 1–2 cliques.</p>
           </article>
 
           <article class="card">

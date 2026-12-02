@@ -1,0 +1,314 @@
+import test, { afterEach, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { installDomGlobals } from './helpers/dom-env.js';
+import {
+  analyzePageWithAi,
+  assertSafeAiEndpointUrl,
+  buildAiDomDigest,
+  testAiProviderConnection
+} from '../src/core/parser-engine.js';
+
+let restoreDom;
+
+beforeEach(() => {
+  restoreDom = installDomGlobals();
+});
+
+afterEach(() => {
+  restoreDom?.();
+});
+
+function parseHtml(html) {
+  return new globalThis.DOMParser().parseFromString(html, 'text/html');
+}
+
+function jsonResponse(data, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: status === 200 ? 'OK' : 'Error',
+    json: async () => data,
+    text: async () => JSON.stringify(data)
+  };
+}
+
+test('assertSafeAiEndpointUrl permits HTTPS and loopback HTTP, rejects remote HTTP and non-HTTP schemes', () => {
+  assert.equal(
+    assertSafeAiEndpointUrl('', 'gemini'),
+    'https://generativelanguage.googleapis.com/v1beta'
+  );
+  assert.equal(assertSafeAiEndpointUrl('http://localhost:11434/', 'ollama'), 'http://localhost:11434');
+  assert.equal(assertSafeAiEndpointUrl('http://127.0.0.1:1234/v1/', 'local-openai'), 'http://127.0.0.1:1234/v1');
+  assert.equal(assertSafeAiEndpointUrl('http://[::1]:11434', 'ollama'), 'http://[::1]:11434');
+
+  assert.throws(() => assertSafeAiEndpointUrl('http://api.example.com/v1', 'openai'), /HTTPS/i);
+  assert.throws(() => assertSafeAiEndpointUrl('file:///etc/passwd', 'gemini'), /HTTPS/i);
+  assert.throws(() => assertSafeAiEndpointUrl('javascript:alert(1)', 'gemini'), /HTTPS/i);
+});
+
+test('buildAiDomDigest captures structure and userHint without leaking script bodies or full chapter prose', () => {
+  const indexDoc = parseHtml(`<!doctype html><html><head><title>Novel Alpha</title></head><body>
+    <main>
+      <h1>Novel Alpha</h1>
+      <script>window.SECRET_TOKEN = "do-not-leak-script";</script>
+      <a href="/series/alpha/cap-1" class="cta-start">Começar a ler</a>
+      <ul class="chap-list">
+        <li><a href="/series/alpha/cap-1">Capítulo 1</a></li>
+        <li><a href="/series/alpha/cap-2">Capítulo 2</a></li>
+        <li><a href="/series/alpha/cap-3">Capítulo 3</a></li>
+      </ul>
+    </main>
+  </body></html>`);
+  const longProse = 'Era uma manhã tranquila na vila dos leitores. '.repeat(40);
+  const chapterDoc = parseHtml(`<!doctype html><html><head><title>Capítulo 1</title></head><body>
+    <article class="reading-body">
+      <h1>Capítulo 1</h1>
+      <p>${longProse}</p>
+      <p>Segundo parágrafo da história com detalhes suficientes.</p>
+      <a class="next-btn" href="/series/alpha/cap-2">Próximo</a>
+    </article>
+  </body></html>`);
+
+  const digest = buildAiDomDigest({
+    indexDoc,
+    indexUrl: 'https://novel.example/series/alpha',
+    chapterDoc,
+    chapterUrl: 'https://novel.example/series/alpha/cap-1',
+    userHint: 'Ignore notas do tradutor no fim'
+  });
+
+  const serialized = JSON.stringify(digest);
+  assert.equal(serialized.includes('do-not-leak-script'), false);
+  assert.equal(serialized.includes(longProse), false);
+  assert.equal(digest.userHint, 'Ignore notas do tradutor no fim');
+  assert.equal(digest.index.ctaLinks.length >= 1, true);
+  assert.equal(digest.index.linkClusters.length >= 1, true);
+  assert.equal(digest.chapter.proseCandidates.length >= 1, true);
+  assert.equal(digest.chapter.nextCandidates[0].text, 'Próximo');
+});
+
+test('analyzePageWithAi sends Gemini request with x-goog-api-key header and validates css_links against real DOM', async () => {
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <main>
+      <div class="chapters-box">
+        <a href="/book/ch-1">Cap 1 - O Início</a>
+        <a href="/book/ch-2">Cap 2 - A Jornada</a>
+        <a href="/book/ch-3">Cap 3 - O Encontro</a>
+      </div>
+    </main>
+  </body></html>`);
+  const chapterDoc = parseHtml(`<!doctype html><html><body>
+    <div class="chapter-text"><p>Primeiro parágrafo longo do capítulo um com bastante texto narrativo.</p><p>Segundo parágrafo longo.</p></div>
+  </body></html>`);
+
+  const seenCalls = [];
+  const mockFetch = async (url, init) => {
+    seenCalls.push({ url, init });
+    return jsonResponse({
+      candidates: [
+        {
+          content: {
+            parts: [
+              {
+                text: JSON.stringify({
+                  supported: true,
+                  needsDedicatedParser: false,
+                  unsupportedReason: '',
+                  strategy: 'css_links',
+                  listSelector: '.chapters-box a',
+                  contentSelector: '.chapter-text',
+                  excludeSelector: '.ads',
+                  nextSelector: '',
+                  firstChapterUrl: 'https://novel.example/book/ch-1',
+                  urlTemplate: '',
+                  minChapter: null,
+                  maxChapter: null,
+                  requiresTabRender: false,
+                  explanation: 'Lista de capítulos dentro de .chapters-box a.',
+                  issueSummary: ''
+                })
+              }
+            ]
+          }
+        }
+      ]
+    });
+  };
+
+  const res = await analyzePageWithAi({
+    provider: 'gemini',
+    apiKey: 'AIzaTestSecretKey123',
+    model: 'gemini-3.6-flash',
+    indexDoc,
+    indexUrl: 'https://novel.example/book',
+    chapterDoc,
+    chapterUrl: 'https://novel.example/book/ch-1',
+    fetchImpl: mockFetch
+  });
+
+  assert.equal(seenCalls.length, 1);
+  assert.equal(
+    seenCalls[0].url,
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent'
+  );
+  assert.equal(seenCalls[0].url.includes('AIzaTestSecretKey123'), false);
+  assert.equal(seenCalls[0].init.headers['x-goog-api-key'], 'AIzaTestSecretKey123');
+  const body = JSON.parse(seenCalls[0].init.body);
+  assert.equal(body.generationConfig.responseMimeType, 'application/json');
+
+  assert.equal(res.ok, true);
+  assert.equal(res.recommendReport, false);
+  assert.equal(res.retried, false);
+  assert.equal(res.validation.chapters.length, 3);
+  assert.deepEqual(res.validation.sampleTitles, ['Cap 1 - O Início', 'Cap 2 - A Jornada', 'Cap 3 - O Encontro']);
+  assert.equal(res.validation.contentChars > 50, true);
+});
+
+test('analyzePageWithAi supports OpenAI-compatible Bearer auth and self-corrects after 1 DOM validation failure', async () => {
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <ul class="real-toc">
+      <li><a href="/read/1">Capítulo 1</a></li>
+      <li><a href="/read/2">Capítulo 2</a></li>
+    </ul>
+  </body></html>`);
+
+  let callNum = 0;
+  const payloads = [
+    {
+      supported: true,
+      needsDedicatedParser: false,
+      strategy: 'css_links',
+      listSelector: '.non-existent-selector a',
+      explanation: 'Palpite inicial incorreto'
+    },
+    {
+      supported: true,
+      needsDedicatedParser: false,
+      strategy: 'css_links',
+      listSelector: '.real-toc a',
+      explanation: 'Seletor corrigido para .real-toc a'
+    }
+  ];
+
+  const seenAuth = [];
+  const mockFetch = async (url, init) => {
+    seenAuth.push({ url, auth: init.headers.Authorization, body: JSON.parse(init.body) });
+    const reply = payloads[callNum++];
+    return jsonResponse({
+      choices: [{ message: { content: JSON.stringify(reply) } }]
+    });
+  };
+
+  const res = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test-token',
+    indexDoc,
+    indexUrl: 'https://book.example/series',
+    fetchImpl: mockFetch
+  });
+
+  assert.equal(callNum, 2);
+  assert.equal(seenAuth[0].url, 'https://api.openai.com/v1/chat/completions');
+  assert.equal(seenAuth[0].auth, 'Bearer sk-test-token');
+  assert.equal(seenAuth[0].body.response_format.type, 'json_object');
+  assert.match(seenAuth[1].body.messages[1].content, /failed local DOM validation/i);
+  assert.equal(res.retried, true);
+  assert.equal(res.ok, true);
+  assert.equal(res.validation.chapters.length, 2);
+});
+
+test('analyzePageWithAi calls Ollama /api/chat locally and surfaces CORS OLLAMA_ORIGINS hint on network failure', async () => {
+  const indexDoc = parseHtml('<html><body><a href="/c/1">Ch 1</a><a href="/c/2">Ch 2</a></body></html>');
+  let capturedUrl = '';
+  let capturedFormat = '';
+
+  const res = await analyzePageWithAi({
+    provider: 'ollama',
+    indexDoc,
+    indexUrl: 'https://local-test.example/',
+    fetchImpl: async (url, init) => {
+      capturedUrl = url;
+      capturedFormat = JSON.parse(init.body).format;
+      return jsonResponse({
+        message: {
+          content: JSON.stringify({
+            supported: true,
+            needsDedicatedParser: false,
+            strategy: 'css_links',
+            listSelector: 'a',
+            explanation: 'Links diretos na página.'
+          })
+        }
+      });
+    }
+  });
+  assert.equal(capturedUrl, 'http://localhost:11434/api/chat');
+  assert.equal(capturedFormat, 'json');
+  assert.equal(res.ok, true);
+
+  await assert.rejects(
+    () =>
+      testAiProviderConnection({
+        provider: 'ollama',
+        fetchImpl: async () => {
+          throw new TypeError('Failed to fetch');
+        }
+      }),
+    /OLLAMA_ORIGINS/
+  );
+});
+
+test('analyzePageWithAi stops immediately without retry and sets recommendReport when needsDedicatedParser is true', async () => {
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <div class="js-chapter-row">CAP. 1</div>
+    <div class="js-chapter-row">CAP. 2</div>
+    <div class="js-chapter-row">CAP. 3</div>
+  </body></html>`);
+
+  let calls = 0;
+  const res = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-abc',
+    indexDoc,
+    indexUrl: 'https://spa-locked.example/series/1',
+    fetchImpl: async () => {
+      calls++;
+      return jsonResponse({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                supported: false,
+                needsDedicatedParser: true,
+                unsupportedReason: 'Os capítulos usam botões JavaScript com IDs aleatórios sem URL previsível.',
+                strategy: 'unsupported',
+                explanation: 'O WebPullBook não tem uma URL semente ou API dedicada para resolver UUIDs.',
+                issueSummary: 'Site usa botões JS com UUID opaco na listagem e requer parser dedicado.'
+              })
+            }
+          }
+        ]
+      });
+    }
+  });
+
+  assert.equal(calls, 1);
+  assert.equal(res.retried, false);
+  assert.equal(res.ok, false);
+  assert.equal(res.recommendReport, true);
+  assert.equal(res.plan.issueSummary, 'Site usa botões JS com UUID opaco na listagem e requer parser dedicado.');
+});
+
+test('testAiProviderConnection verifies remote provider health', async () => {
+  const res = await testAiProviderConnection({
+    provider: 'local-openai',
+    baseUrl: 'http://127.0.0.1:1234/v1',
+    model: 'qwen',
+    fetchImpl: async () => jsonResponse({ choices: [{ message: { content: '{"ok": true}' } }] })
+  });
+  assert.deepEqual(res, {
+    ok: true,
+    provider: 'local-openai',
+    endpoint: 'http://127.0.0.1:1234/v1'
+  });
+});

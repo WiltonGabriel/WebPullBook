@@ -201,7 +201,7 @@
           <details>
             <summary>When should I export Print-to-PDF, Single-File HTML, Markdown, or Plain Text instead of EPUB?</summary>
             <div class="details-body">
-              <p>Choose <strong>PDF (Print / Save as PDF)</strong> when you want a printable PDF book via your browser's native print dialog. Choose <strong>Single-File HTML</strong> when you want one offline web page (with embedded cover and images) that opens in any browser with no e-reader app needed. Choose <strong>Markdown (<code>.md</code>)</strong> for note-taking tools like Obsidian or Logseq, or <strong>Plain Text (<code>.txt</code>)</strong> for minimal lightweight archives.</p>
+              <p>Choose <strong>PDF</strong> when you want a printable PDF book via your browser's native Print / Save-as-PDF dialog. Choose <strong>Single-File HTML</strong> when you want one offline web page (with embedded cover and images) that opens in any browser with no e-reader app needed. Choose <strong>Markdown</strong> (<code>.md</code>) for note-taking tools like Obsidian or Logseq, or <strong>Plain Text</strong> (<code>.txt</code>) for minimal lightweight archives.</p>
             </div>
           </details>
 
@@ -231,14 +231,14 @@
           <details>
             <summary>What if the website I read isn't listed on the Compatibility page?</summary>
             <div class="details-body">
-              <p>Try pasting its URL or clicking the WebPullBook toolbar icon anyway. The <strong>Universal Smart Extractor</strong> (<code>generic-html</code>) discovers chapter lists automatically, follows sequential <em>"Next Chapter"</em> links, renders JavaScript sites via background tab when static HTML is empty, and offers the point-and-click <strong>Pick</strong> tool for any custom layout.</p>
+              <p>Try pasting its URL or clicking the WebPullBook toolbar icon anyway. The <strong>Universal Smart Extractor</strong> (<code>generic-html</code>) discovers chapter lists automatically, verifies <em>"Next Chapter"</em> links, offers an inline <strong>Extraction Assistant</strong> (1st-chapter URL hint, quick polls, and 1–2 click live visual selection on the page), and renders JavaScript sites via a background tab when static HTML is empty.</p>
             </div>
           </details>
 
           <details>
             <summary>What should I do if a website loads 0 chapters or misses chapter content?</summary>
             <div class="details-body">
-              <p>Open <strong>Settings &rarr; Extraction, Parser &amp; Rules</strong>, click <strong>Pick</strong> next to <em>Chapter list CSS selector</em> or <em>Chapter content CSS selector</em> to click directly on the open page (or click <strong>Auto-detect selectors</strong>), test with <strong>Test selectors</strong>, and click <strong>Save for Domain</strong> before clicking <strong>Load Series</strong> again. Domain rules stay isolated so they never interfere with other websites.</p>
+              <p>Paste the <strong>1st chapter URL</strong> (or choose it via <strong>Use open tab</strong>) in the field below <em>More metadata</em> and click <strong>Find chapters</strong>, or use <strong>Select on page</strong> inside the <strong>Assistant</strong> to highlight chapters directly in the open tab. For full manual overrides, go to <strong>Settings &rarr; Extraction, Parser &amp; Rules</strong> (or switch <strong>Extraction Mode</strong> to <strong>Assisted</strong> / <strong>Manual</strong>), use <strong>Pick</strong>, check with <strong>Test selectors</strong>, and click <strong>Save for Domain</strong>—or click <strong>Report site on GitHub</strong> if the site needs deeper investigation.</p>
             </div>
           </details>
 
@@ -349,7 +349,7 @@
           <details>
             <summary>Does WebPullBook upload or track my reading data?</summary>
             <div class="details-body">
-              <p>No. Within the <strong>WebPullBook browser extension</strong>, all HTML parsing, XHTML sanitization, image conversion, and ZIP/EPUB packaging run locally inside your browser with no backend server, no telemetry, and no analytics—your browser only makes direct HTTP/HTTPS requests to the websites and image CDNs you choose to download from. Separately, <strong>this public documentation website</strong> uses <a href="https://www.goatcounter.com/">GoatCounter</a> for cookieless, aggregated page-view counting without personal tracking or cookies. See the <a href="privacy.html">Privacy &amp; Permissions Policy</a>.</p>
+              <p>No. Within the <strong>WebPullBook browser extension</strong>, all HTML parsing, XHTML sanitization, image conversion, and ZIP/EPUB packaging run locally inside your browser with no backend server, no telemetry, and no analytics—your browser only makes direct HTTP/HTTPS requests to the websites and image CDNs you choose to download from. The optional off-by-default <strong>AI Assistant</strong> only runs when explicitly triggered by you, sending a compact structural DOM summary directly to your own configured API key or local endpoint (Ollama / LM Studio), with API keys omitted from exported backups. Separately, <strong>this public documentation website</strong> uses <a href="https://www.goatcounter.com/">GoatCounter</a> for cookieless, aggregated page-view counting without personal tracking or cookies. See the <a href="privacy.html">Privacy &amp; Permissions Policy</a>.</p>
             </div>
           </details>
 

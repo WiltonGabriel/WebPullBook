@@ -4,7 +4,7 @@
     "description": "Nome da extensão exibido nos menus do navegador e nas lojas."
   },
   "extensionDescription": {
-    "message": "Extraia web novels, ficções seriadas e páginas com múltiplos capítulos em ebooks EPUB organizados por volume direto no navegador.",
+    "message": "Salve artigos, páginas em capítulos e abas abertas do navegador como e-books limpos para ler offline.",
     "description": "Resumo curto da extensão (<= 132 caracteres)."
   },
   "actionTitle": {

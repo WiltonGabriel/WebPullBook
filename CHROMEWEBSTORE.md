@@ -8,48 +8,34 @@
 **Extension Name** [REQUIRED]
 WebPullBook
 
-**Short Description** [REQUIRED] (129 characters — matches `manifest.json` limit ≤ 132 chars)
-Extract serialized web fiction and multi-chapter pages into clean, volume-organized EPUB ebooks directly in your browser.
+**Short Description** [REQUIRED] (99 characters — matches `manifest.json` limit ≤ 132 chars)
+Save web articles, multi-chapter pages, and open browser tabs as clean e-books for offline reading.
 
 **Detailed Description** [REQUIRED]
-WebPullBook converts web novels, author-published serialized fiction, documentation, articles, blogs, and open browser tabs into volume-organized EPUB 2, EPUB 3, print-ready PDF, single-file HTML, Markdown, and plain text (TXT) files for offline reading.
+WebPullBook turns web pages and open browser tabs into clean e-books for offline reading directly in your browser.
 
-FEATURES
-• Chapter & Volume Extraction — Open a table of contents or chapter page and load detected chapters grouped by volume.
-• Multi-Format Export Profiles — Choose Standard, Compact, Text Only, Compatibility (EPUB 2), or Custom across EPUB, PDF, HTML, Markdown, and TXT without resetting your selected format.
-• Complete Book Structure & Navigation — Generates covers (including a responsive Cover Editor with zoom, crop, rotate/flip, and edge fill, or an automatic default cover), customizable Information Page, clickable Table of Contents, configurable book start page, EPUB 3 pop-up footnotes, and End-of-Book page with live preview.
-• Chapter Preview, Quick Edit & Merge — Preview extracted chapters before exporting, edit titles or paragraphs inline, or merge multiple chapters into one.
-• Merge Open Tabs (Merge & Batch) — Combine articles or chapters across open tabs into one book or separate files (Merge), or load each tab as a standalone multi-chapter book with its own parser and cover (Batch).
-• Visual Selector Picker & Domain Rules — Point and click directly on a page to select the chapter list, chapter body, or unwanted elements, and save rules per domain.
-• Adaptive Safe Mode & Resumable Local Cache — Automatically paces requests when servers slow down and lets you resume interrupted downloads from local cache without re-fetching saved chapters.
-• Saved Library & Batch Updates — Save ongoing works locally and check for newly published chapters across saved entries.
+What you can do:
+- Build organized e-books from multi-page articles, guides, or serialized stories with automatic chapter and volume grouping.
+- Save standard EPUB files for e-readers, generate printable PDF books, or export clean HTML and Markdown copies.
+- Combine multiple open tabs into one book, or queue each tab as its own separate book.
+- Preview and edit chapters before saving, and adjust your book cover with the built-in crop and zoom editor.
+- Use Extraction Modes, First-Chapter URL hints, the interactive visual selector, or an optional user-configured AI assistant (own API key or local Ollama / LM Studio) to analyze unfamiliar layouts and save reusable domain rules.
+- Keep a local library of saved books to check for new chapters and resume interrupted downloads.
 
-HOW TO USE
-1. Navigate to a story's table of contents, an article series, or open the tabs you want to save.
-2. Click the WebPullBook toolbar icon to open the workspace tab.
-3. Choose a Reader Profile and output format (EPUB, PDF, HTML, Markdown, or TXT).
-4. Select all volumes or choose specific chapters using Ctrl+Click and Shift+Click.
-5. Click Pack EPUB to save the file to your Downloads folder.
+How it works:
+1. Open the page or browser tabs you want to turn into a book.
+2. Click the WebPullBook toolbar icon to open the workspace.
+3. Review the detected chapters and save your e-book.
 
-PRIVACY & RESPONSIBLE USE
-WebPullBook processes extracted content 100% locally inside your browser. It uses no external backend servers, no analytics, and no telemetry. Preferences and saved Library entries stay on your device, and network requests are sent directly from your browser only to the origin websites you choose to extract. WebPullBook works only with standard accessible web pages and never bypasses DRM, paywalls, or anti-bot verification gates.
-
-PERMISSIONS SUMMARY
-• Active & open tabs — Reads the starting page URL when you open WebPullBook, lists open pages for Merge Tabs, and uses a single background tab when needed for dynamic pages.
-• Page content capture — Captures the rendered content of pages you choose to extract and runs the visual selector picker when you trigger it.
-• Websites you choose — Fetches chapter pages and illustrations directly from the websites you select at runtime.
-• Temporary request headers — Keeps cover and chapter image loading working smoothly during active extraction without affecting unrelated browsing.
-• Downloads — Saves generated EPUB, HTML, Markdown, TXT, and log files to your Downloads folder.
-• Local storage — Saves your Reader Profiles, preferences, saved Library, and domain rules on your device.
-
-SUPPORT
-Found a bug or want to suggest an improvement? Open an issue at https://github.com/WiltonGabriel/WebPullBook/issues or visit https://wiltongabriel.github.io/WebPullBook/
+Support and source code:
+https://github.com/WiltonGabriel/WebPullBook/issues
+https://wiltongabriel.github.io/WebPullBook/
 
 **Category** [REQUIRED]
 Productivity
 
 **Single Purpose** [REQUIRED]
-Extracts multi-chapter web pages and open browser tabs into offline EPUB, HTML, Markdown, and TXT files.
+Converts multi-page web content and open browser tabs into clean e-books for offline reading.
 
 **Primary Language** [REQUIRED]
 Portuguese (Brazil) & English (Bilingual UI)
@@ -106,6 +92,8 @@ Portuguese (Brazil) & English (Bilingual UI)
 
 **Does the extension collect user data?** No
 
+> **Optional User-Configured AI Assistant Note:** WebPullBook remains entirely developer-server-free with zero data collection. As an optional off-by-default feature inside **Settings -> AI Assistant**, a user may configure their own API key (Google Gemini / OpenAI-compatible) or local model endpoint (Ollama / LM Studio). Only when explicitly invoked by the user—after a disclosure dialog—does the extension send a compact structural DOM digest directly from the browser to that user-chosen endpoint. Stored API keys never leave the user's browser profile via extension telemetry and are stripped from exported JSON backups.
+
 | Data Type | Collected? | Transmitted Off-Device? | Purpose | Shared with Third Parties? |
 |-----------|-----------|------------------------|---------|---------------------------|
 | Personally identifiable info | No | No | N/A | No |
@@ -148,7 +136,7 @@ Portuguese (Brazil) & English (Bilingual UI)
 > Copy and paste the note below into the **Reviewer Notes** field in the Chrome Web Store Developer Dashboard:
 >
 > WebPullBook is a 100% client-side, zero-dependency Manifest V3 extension with no build step, no minification, no obfuscation, and no remote code execution (all JavaScript in `src/` runs unmodified under `script-src 'self'`).
-> - **Zero Data Collection:** The extension has no developer backend, no analytics, no telemetry, and does not use `chrome.storage.sync`. All webpage extraction, HTML sanitization, image validation, and EPUB/HTML/Markdown/TXT packaging happen strictly inside the user's browser. Network requests go solely from the user's browser to the target websites explicitly chosen by the user.
+> - **Zero Data Collection:** The extension has no developer backend, no analytics, no telemetry, and does not use `chrome.storage.sync`. All webpage extraction, HTML sanitization, image validation, and EPUB/HTML/Markdown/TXT packaging happen strictly inside the user's browser. Network requests go solely from the user's browser to the target websites explicitly chosen by the user (and, only if the user explicitly enables and triggers the optional off-by-default AI Assistant, structural DOM digests go directly to the user's own configured API provider or local Ollama/LM Studio server). Any stored API key is omitted when exporting settings backups.
 > - **Why `activeTab` is Insufficient:** Clicking the action icon opens a full workspace tab (`src/workspace/workspace.html`). From there, the user extracts multi-page series, fetches cross-origin cover/chapter images, runs Library update checks, and combines open tabs via "Merge Tabs". There are zero automatic `content_scripts`; `chrome.scripting` executes only on explicit user actions.
 > - **Compliance:** WebPullBook does not circumvent DRM, paywalls, authentication gates, or CAPTCHA/anti-bot challenges; protected or gated sites stop with a notice for the user.
 > - **How to Test Quickly (Safe Public Pages):**

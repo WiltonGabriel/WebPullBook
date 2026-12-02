@@ -159,6 +159,7 @@
               <li><strong>Direct Requests to Target Sites:</strong> When you load a story, run a Library update check, or pack chapters, your browser sends standard HTTP/HTTPS requests directly to the chosen website and its image CDNs (which remain governed by their own respective privacy policies).</li>
               <li><strong>Browser Session &amp; Safe Image Retry:</strong> Requests use <code>credentials: 'include'</code> so already signed-in tabs load normally; CDN hotlink errors trigger anonymous fallback retries (<code>credentials: 'omit'</code>, <code>referrerPolicy: 'no-referrer'</code>) and temporary session rules cleaned up when workspace tabs close.</li>
               <li><strong>Cover Normalization:</strong> WordPress Jetpack resizing proxies (<code>i0.wp.com</code>) are unwrapped cleanly to request the origin cover image directly.</li>
+              <li><strong>Optional AI Extraction Assistant:</strong> Disabled by default and gated by an explicit notice dialog. When explicitly invoked by the user, only a compact structural DOM summary (never cookies or full personal browsing data) is sent directly from the browser to the user-configured API provider (such as Google Gemini or OpenAI-compatible endpoints) or kept local via Ollama / LM Studio. WebPullBook uses no developer server and holds no affiliation with or responsibility for third-party providers.</li>
             </ul>
           </article>
         </div>
@@ -186,7 +187,7 @@
               <tr>
                 <td><code>chrome.storage.local</code></td>
                 <td><code>wpbOptions</code></td>
-                <td>Saves global UI preferences (language, theme, Export Profile, typography, output folder template, Safe Mode settings). Per-site CSS selectors are excluded from global options automatically.</td>
+                <td>Saves global UI preferences (language, theme, Export Profile, typography, output folder template, Safe Mode, and optional AI provider settings). Per-site CSS selectors are excluded from global options automatically, and any configured AI API key is omitted from exported JSON configuration files.</td>
                 <td>Kept until you click <strong>Reset Everything</strong> in Settings or uninstall the extension. Can also be exported/imported as a local JSON file.</td>
               </tr>
               <tr>

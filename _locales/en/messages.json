@@ -4,7 +4,7 @@
     "description": "Extension name shown in browser menus and web stores."
   },
   "extensionDescription": {
-    "message": "Extract serialized web fiction and multi-chapter pages into clean, volume-organized EPUB ebooks directly in your browser.",
+    "message": "Save web articles, multi-chapter pages, and open browser tabs as clean e-books for offline reading.",
     "description": "Short summary of the extension (<= 132 characters)."
   },
   "actionTitle": {

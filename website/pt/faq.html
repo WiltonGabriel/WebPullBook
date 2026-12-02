@@ -201,7 +201,7 @@
           <details>
             <summary>Quando vale exportar em PDF, HTML Único, Markdown ou Texto Puro em vez de EPUB?</summary>
             <div class="details-body">
-              <p>Escolha <strong>PDF (Imprimir / Salvar PDF)</strong> quando quiser gerar um PDF formatado como livro pelo diálogo nativo do navegador. Escolha <strong>HTML Único (Offline)</strong> quando quiser abrir o livro completo em qualquer navegador do PC ou celular sem precisar de aplicativo leitor. Escolha <strong>Markdown (<code>.md</code>)</strong> para guardar em cofres de notas como Obsidian ou Logseq, ou <strong>Texto Puro (<code>.txt</code>)</strong> para arquivos leves.</p>
+              <p>Escolha <strong>PDF</strong> quando quiser gerar um PDF formatado como livro pelo diálogo nativo Imprimir / Salvar como PDF do navegador. Escolha <strong>HTML Único</strong> quando quiser abrir o livro completo offline em qualquer navegador do PC ou celular sem precisar de aplicativo leitor. Escolha <strong>Markdown</strong> (<code>.md</code>) para guardar em cofres de notas como Obsidian ou Logseq, ou <strong>Texto Puro</strong> (<code>.txt</code>) para arquivos leves.</p>
             </div>
           </details>
 
@@ -231,14 +231,14 @@
           <details>
             <summary>E se o site que eu acompanho não estiver na página de Compatibilidade?</summary>
             <div class="details-body">
-              <p>Vale testar carregando a URL mesmo assim. O <strong>Universal Smart Extractor</strong> (<code>generic-html</code>) identifica listas de capítulos automaticamente, segue links de <em>"Próximo Capítulo"</em>, renderiza páginas em JavaScript via aba auxiliar quando o HTML estático vem vazio e traz o seletor visual <strong>Apontar</strong>.</p>
+              <p>Vale testar carregando a URL mesmo assim. O <strong>Universal Smart Extractor</strong> (<code>generic-html</code>) identifica listas de capítulos automaticamente, verifica links de <em>"Próximo Capítulo"</em>, oferece um <strong>Assistente de Extração</strong> integrado (URL do 1º capítulo, enquetes rápidas e seleção visual ao vivo em 1–2 cliques na página) e renderiza páginas em JavaScript via aba auxiliar.</p>
             </div>
           </details>
 
           <details>
             <summary>O que fazer quando um site carrega 0 capítulos ou não encontra o texto?</summary>
             <div class="details-body">
-              <p>Abra <strong>Configurações &rarr; Extração, Parser &amp; Regras</strong>, clique em <strong>Apontar</strong> ao lado do seletor da lista ou do conteúdo para clicar direto na página aberta (ou use <strong>Auto-detectar seletores</strong>), confira em <strong>Testar seletores</strong> e clique em <strong>Salvar p/ Domínio</strong> antes de clicar em <strong>Carregar Obra</strong>. Regras por domínio ficam isoladas e nunca interferem em outros sites.</p>
+              <p>Cole a <strong>URL do 1º capítulo</strong> (ou escolha via <strong>Usar aba aberta</strong>) no campo logo abaixo de <em>Mais metadados</em> e clique em <strong>Localizar capítulos</strong>, ou use <strong>Selecionar na página</strong> no <strong>Assistente</strong> para destacar os capítulos direto na aba do site. Para controle manual completo, acesse <strong>Configurações &rarr; Extração, Parser &amp; Regras</strong> (ou mude o <strong>Modo de Extração</strong> para <strong>Assistido</strong> / <strong>Manual</strong>), use <strong>Apontar</strong>, confira com <strong>Testar seletores</strong> e clique em <strong>Salvar p/ Domínio</strong> — ou use <strong>Reportar site no GitHub</strong>.</p>
             </div>
           </details>
 
@@ -349,7 +349,7 @@
           <details>
             <summary>Algum dado meu ou histórico de leitura sai do navegador?</summary>
             <div class="details-body">
-              <p>Na <strong>extensão de navegador WebPullBook</strong>, toda a análise de HTML, sanitização XHTML, conversão de imagens e criação do arquivo ZIP/EPUB ocorre localmente no seu navegador, sem servidor próprio, sem telemetria e sem analytics — seu navegador realiza apenas requisições HTTP/HTTPS diretas aos sites e CDNs das obras que você escolheu baixar. Separadamente, <strong>este site público de documentação</strong> utiliza o <a href="https://www.goatcounter.com/">GoatCounter</a> para contagem agregada de visualizações sem cookies e sem rastreamento pessoal. Veja a <a href="privacy.html">Política de Privacidade e Permissões</a>.</p>
+              <p>Na <strong>extensão de navegador WebPullBook</strong>, toda a análise de HTML, sanitização XHTML, conversão de imagens e criação do arquivo ZIP/EPUB ocorre localmente no seu navegador, sem servidor próprio, sem telemetria e sem analytics — seu navegador realiza apenas requisições HTTP/HTTPS diretas aos sites e CDNs das obras que você escolheu baixar. O recurso opcional <strong>Assistente de IA</strong> (desativado por padrão) só é executado quando acionado por você, enviando apenas um resumo estrutural da página diretamente ao seu próprio provedor configurado ou modelo local (Ollama / LM Studio), sem incluir chaves de API em arquivos exportados. Separadamente, <strong>este site público de documentação</strong> utiliza o <a href="https://www.goatcounter.com/">GoatCounter</a> para contagem agregada de visualizações sem cookies e sem rastreamento pessoal. Veja a <a href="privacy.html">Política de Privacidade e Permissões</a>.</p>
             </div>
           </details>
 
