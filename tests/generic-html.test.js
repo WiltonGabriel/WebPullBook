@@ -1,0 +1,279 @@
+import test, { beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { installDomGlobals } from './helpers/dom-env.js';
+import {
+  SNAPSHOTS,
+  assertParserSnapshot,
+  mockFetchRoutes,
+  readFixture
+} from './helpers/parser-snapshot.js';
+import { loadSeriesWithParser, parserRegistry } from '../src/parsers/index.js';
+import { genericHtmlParser } from '../src/parsers/generic-html.js';
+
+let restoreDom;
+let origFetch;
+let origChrome;
+
+beforeEach(() => {
+  restoreDom = installDomGlobals();
+  origFetch = globalThis.fetch;
+  origChrome = globalThis.chrome;
+});
+
+afterEach(() => {
+  globalThis.fetch = origFetch;
+  globalThis.chrome = origChrome;
+  restoreDom();
+});
+
+test('Regression snapshot: generic-html multi-page pagination + Readability prose extraction', async () => {
+  const expected = SNAPSHOTS['generic-html'];
+  mockFetchRoutes({
+    [expected.startingUrl]: readFixture('generic-index-p1.html'),
+    'https://blog.example.org/observatory/page-2': readFixture('generic-index-p2.html'),
+    [expected.chapters[0].url]: readFixture('generic-chapter.html')
+  });
+
+  const { parser, series } = await loadSeriesWithParser(expected.startingUrl);
+  assertParserSnapshot(expected, { parser, series });
+
+  const parsedCh = await parser.downloadChapter(series.chapters[0]);
+  const chXhtml = parsedCh.serialize('../styles/stylesheet.css', true);
+  assert.match(chXhtml, /barometer dropped three millibars/);
+  assert.doesNotMatch(chXhtml, /Next Chapter/);
+});
+
+test('GenericHtmlParser + BaseParser handle modern SSR index & chapter semantics without site-specific adapters', async () => {
+  const indexHtml = readFixture('novelmania-index.html');
+  const chapterHtml = readFixture('novelmania-chapter.html');
+  const mirrorIndexUrl = 'https://mirror-example.invalid/novels/cronicas-da-nevoa';
+  const mirrorChapterUrl = 'https://mirror-example.invalid/novels/cronicas-da-nevoa/capitulos/volume-1-prologo';
+
+  mockFetchRoutes({
+    [mirrorIndexUrl]: indexHtml,
+    [mirrorChapterUrl]: chapterHtml
+  });
+
+  const { parser, series } = await loadSeriesWithParser(mirrorIndexUrl, { parserId: 'generic-html' });
+  assert.equal(parser.id, 'generic-html');
+  assert.equal(series.title, 'Crônicas da Névoa');
+  assert.equal(series.author, 'L. Vasconcelos');
+  assert.equal(series.status, 'Ativo');
+  assert.deepEqual(series.genres, ['Ação', 'Fantasia', 'Sci-fi']);
+  assert.match(series.synopsis, /Na fronteira coberta por névoa/);
+  assert.equal(series.coverUrl, 'https://assets.novelmania.com.br/uploads/novel/cover/99/hero_nevoa.jpg');
+  assert.equal(series.chapters.length, 3);
+  assert.deepEqual(
+    series.chapters.map((c) => ({ title: c.displayTitle, dateText: c.dateText })),
+    [
+      { title: 'Prólogo: Sinais na Névoa', dateText: '2026-01-10' },
+      { title: 'Capítulo 1: Primeira Guarda', dateText: '2026-01-12' },
+      { title: 'Capítulo 1: Além da Muralha', dateText: '2026-01-20' }
+    ]
+  );
+
+  const chapterData = await genericHtmlParser.downloadChapter(series.chapters[0]);
+  assert.equal(chapterData.chapterTitle, 'Prólogo: Sinais na Névoa');
+  const chXml = chapterData.serialize('../styles/stylesheet.css', true);
+  assert.match(chXml, /Sinal detectado/);
+  assert.match(chXml, /O rádio estalou enquanto a neblina avançava/);
+});
+
+test('GenericHtmlParser infers ancestor volume headings, applies Innermost Node Wins, and suggests usable CSS selectors', async () => {
+  const indexHtml = readFixture('novelmania-index.html');
+  const chapterHtml = `
+    <html><body>
+      <main id="page-shell">
+        <div class="outer-wrapper">
+          <div class="meta-bar">Author note sidebar banner text with links <a href="/a">A</a><a href="/b">B</a></div>
+          <div class="story-prose">
+            <p>First long narrative paragraph with commas, pauses, and dialogue inside the inner prose block.</p>
+            <p>Second detailed paragraph expanding the world, atmosphere, and tension across the quiet night.</p>
+            <p>Third paragraph concluding the scene gracefully cleanly.</p>
+            <div class="author-note">Translator chatter to exclude</div>
+          </div>
+        </div>
+      </main>
+    </body></html>`;
+
+  const indexDoc = new DOMParser().parseFromString(indexHtml, 'text/html');
+  const chapterDoc = new DOMParser().parseFromString(chapterHtml, 'text/html');
+  const indexUrl = 'https://mirror-example.invalid/novels/cronicas-da-nevoa';
+
+  // Innermost Node Wins chooses .story-prose rather than .outer-wrapper
+  const root = genericHtmlParser.findChapterContentRoot(chapterDoc);
+  assert.match(root.className, /\bstory-prose\b/);
+
+  // Heuristic selector scanner generates working selectors for both list and content
+  const suggestion = genericHtmlParser.suggestSelectors({ indexDoc, chapterDoc, targetUrl: indexUrl });
+  assert.ok(suggestion.listSelector);
+  assert.equal(suggestion.listCount, 3);
+  assert.equal(suggestion.contentSelector, 'div.story-prose');
+  assert.match(suggestion.excludeSelector, /\.author-note/);
+
+  // Feed suggested selectors directly into loadSeriesWithParser + downloadChapter
+  mockFetchRoutes({
+    [indexUrl]: indexHtml,
+    'https://mirror-example.invalid/novels/cronicas-da-nevoa/capitulos/volume-1-prologo': chapterHtml
+  });
+
+  const autoNodes = genericHtmlParser.collectChapterNodes(indexDoc, indexUrl);
+  assert.deepEqual(
+    autoNodes.map((c) => c.volume),
+    ['Volume 01', 'Volume 01', 'Volume 02']
+  );
+
+  const { series } = await loadSeriesWithParser(indexUrl, {
+    parserId: 'generic-html',
+    customListSelector: suggestion.listSelector
+  });
+  assert.equal(series.chapters.length, 3);
+
+  const parsed = await genericHtmlParser.downloadChapter(series.chapters[0], {
+    customContentSelector: suggestion.contentSelector,
+    customExcludeSelector: suggestion.excludeSelector
+  });
+  const xml = parsed.serialize('../styles/stylesheet.css', true);
+  assert.match(xml, /First long narrative paragraph/);
+  assert.doesNotMatch(xml, /Translator chatter to exclude/);
+});
+
+test('Universal Smart Extractor crawls sequential Next Chapter links and beats weak accidental ties', async () => {
+  // Weak accidental .spe span without .eplister or .epcontent must not hijack generic extractor
+  const genericPageDoc = new DOMParser().parseFromString(
+    '<html><body><div class="spe"><span>Status: Ongoing</span></div><main><h1>Serial</h1><ul><li><a href="https://blog.example.org/p1">Cap 1</a></li><li><a href="https://blog.example.org/p2">Cap 2</a></li></ul></main></body></html>',
+    'text/html'
+  );
+  const picked = parserRegistry.detect(genericPageDoc, 'https://blog.example.org/serial');
+  assert.equal(picked.id, 'generic-html');
+  assert.equal(picked.name, 'Universal Smart Extractor');
+
+  const ch1 = `<html><head><title>Chapter 1</title></head><body><main><h1>Chapter 1: Dawn</h1><article><p>${'A quiet morning breeze drifted over the valley as the caravan prepared to depart before noon. '.repeat(4)}</p></article><div class="chapter-nav"><a href="/ch/2">Próximo Capítulo</a></div></main></body></html>`;
+  const ch2 = `<html><head><title>Chapter 2</title></head><body><main><h1>Chapter 2: Road</h1><article><p>${'The stone highway climbed steadily toward the northern ridge while lanterns swayed in the dusk. '.repeat(4)}</p></article><div class="chapter-nav"><a href="/ch/3" rel="next">Next Chapter</a></div></main></body></html>`;
+  const ch3 = `<html><head><title>Chapter 3</title></head><body><main><h1>Chapter 3: Gate</h1><article><p>${'Beyond the iron gate lay the sunken library, silent for centuries beneath the roots. '.repeat(4)}</p></article><div class="chapter-nav"><a href="/ch/2">Anterior</a></div></main></body></html>`;
+
+  mockFetchRoutes({
+    'https://serial.example.org/ch/1': ch1,
+    'https://serial.example.org/ch/2': ch2,
+    'https://serial.example.org/ch/3': ch3
+  });
+
+  const { parser, series } = await loadSeriesWithParser('https://serial.example.org/ch/1');
+  assert.equal(parser.id, 'generic-html');
+  assert.equal(series.chapters.length, 3);
+  assert.deepEqual(
+    series.chapters.map((c) => [c.url, c.displayTitle]),
+    [
+      ['https://serial.example.org/ch/1', 'Chapter 1: Dawn'],
+      ['https://serial.example.org/ch/2', 'Chapter 2: Road'],
+      ['https://serial.example.org/ch/3', 'Chapter 3: Gate']
+    ]
+  );
+
+  // customStripPatterns removes literal banners and /regex/ watermarks without harming prose
+  const noisyChapterHtml =
+    '<html><body><article><h1>Chapter 1</h1><p>Traduzido por Equipe Exemplo</p><p>Texto real do capítulo. [Nota do Tradutor: teste]</p></article></body></html>';
+  mockFetchRoutes({ 'https://serial.example.org/noisy-1': noisyChapterHtml });
+  const parsedNoisy = await genericHtmlParser.downloadChapter(
+    { url: 'https://serial.example.org/noisy-1', displayTitle: 'Chapter 1' },
+    { customStripPatterns: 'Traduzido por Equipe Exemplo\n/\\[Nota do Tradutor:.*?\\]/gi' }
+  );
+  const textOut = parsedNoisy.nodes.map((n) => n.textContent).join(' ').trim();
+  assert.equal(parsedNoisy.chapterTitle, 'Chapter 1');
+  assert.equal(textOut, 'Texto real do capítulo.');
+});
+
+test('WP ascending chapter lists stay ascending and standalone articles become 1-chapter books', async () => {
+  const ascWpHtml = `<html><body><div class="infox"><h1 class="entry-title">Ascending WP</h1></div>
+    <div class="ts-chl-collapsible">Volume 01</div>
+    <div class="ts-chl-collapsible-content"><div class="eplister"><ul>
+      <li><a href="https://wp.example.org/c1"><div class="epl-num">Cap. 1</div><div class="epl-title">One</div></a></li>
+      <li><a href="https://wp.example.org/c2"><div class="epl-num">Cap. 2</div><div class="epl-title">Two</div></a></li>
+    </ul></div></div>
+    <div class="ts-chl-collapsible">Volume 02</div>
+    <div class="ts-chl-collapsible-content"><div class="eplister"><ul>
+      <li><a href="https://wp.example.org/c3"><div class="epl-num">Cap. 3</div><div class="epl-title">Three</div></a></li>
+    </ul></div></div></body></html>`;
+  mockFetchRoutes({ 'https://wp.example.org/series': ascWpHtml });
+  const { series: wpSeries } = await loadSeriesWithParser('https://wp.example.org/series');
+  assert.deepEqual(
+    wpSeries.chapters.map((c) => c.titleText),
+    ['One', 'Two', 'Three']
+  );
+
+  const singleArticleHtml = `<html><head><title>Ensaio Único</title></head><body><main><h1>Ensaio Único</h1><article>
+    <p>${'Um texto autônomo longo o bastante para ser convertido diretamente em um livro de capítulo único. '.repeat(3)}</p>
+  </article></main></body></html>`;
+  mockFetchRoutes({ 'https://essay.example.org/post': singleArticleHtml });
+  const { series: essaySeries } = await loadSeriesWithParser('https://essay.example.org/post');
+  assert.equal(essaySeries.chapters.length, 1);
+  assert.equal(essaySeries.chapters[0].displayTitle, 'Ensaio Único');
+});
+
+test('GenericHtmlParser fixes all 6 weaknesses: <br> prose, TOC vs chapter detection, TOC link resolution, innermost list, and ascending sort', async () => {
+  // 1. <br>-based chapter without <p> tags
+  const brDoc = new DOMParser().parseFromString(
+    `<html><body>
+      <div class="wrapper">
+        <div id="chapter-body" class="chapter-text">
+          Primeira linha da história com bastante texto narrativo.<br><br>
+          Segunda linha com diálogos, pausas e desenvolvimento de cena.<br><br>
+          Terceira linha continuando o enredo sem nenhuma tag de parágrafo.<br><br>
+          Quarta linha encerrando a cena dramática com sucesso!
+        </div>
+      </div>
+    </body></html>`,
+    'text/html'
+  );
+  const foundRoot = genericHtmlParser.findChapterContentRoot(brDoc);
+  assert.equal(foundRoot?.id, 'chapter-body', 'Must detect <br>-separated prose container without <p> tags');
+
+  // 2. Chapter page with long prose + recent chapters list resolves explicit TOC link instead of mistaking sidebar for TOC
+  const chUrl = 'https://indie.example.org/story/ch-1';
+  const tocUrl = 'https://indie.example.org/story/index';
+  const longProse = '<p>Este é um parágrafo longo de narrativa contínua no capítulo atual, cheio de detalhes e diálogos para caracterizar claramente uma página de leitura.</p>'.repeat(12);
+  const chapterHtml = `<html><body>
+    <main>
+      <h1>Capítulo 1</h1>
+      <article class="story-prose">${longProse}</article>
+      <div class="controls"><a href="${tocUrl}">Índice</a> | <a href="/story/ch-2">Próximo Capítulo</a></div>
+      <div class="recent-box">
+        <a href="/story/ch-98">Capítulo 98</a>
+        <a href="/story/ch-99">Capítulo 99</a>
+        <a href="/story/ch-100">Capítulo 100</a>
+      </div>
+    </main>
+  </body></html>`;
+  // 3. TOC page with outer wrapper + tighter inner <ul> in descending order (Cap 3 -> Cap 1)
+  const tocHtml = `<html><body>
+    <main>
+      <h1>Minha Obra</h1>
+      <section class="book-box">
+        <p>Sinopse breve.</p>
+        <ul class="cap-list">
+          <li><a href="/story/ch-3">Capítulo 3</a></li>
+          <li><a href="/story/ch-2">Capítulo 2</a></li>
+          <li><a href="/story/ch-1">Capítulo 1</a></li>
+        </ul>
+      </section>
+    </main>
+  </body></html>`;
+
+  mockFetchRoutes({
+    [chUrl]: chapterHtml,
+    [tocUrl]: tocHtml
+  });
+
+  const { series } = await loadSeriesWithParser(chUrl, { parserId: 'generic-html' });
+  assert.equal(series.startingUrl, tocUrl, 'Must resolve explicit TOC link from chapter page');
+  assert.deepEqual(
+    series.chapters.map((c) => c.displayTitle),
+    ['Capítulo 1', 'Capítulo 2', 'Capítulo 3'],
+    'Must sort descending generic chapter list into ascending order'
+  );
+
+  // Innermost list wins for selector suggestion
+  const tocDoc = new DOMParser().parseFromString(tocHtml, 'text/html');
+  const sug = genericHtmlParser.suggestSelectors({ indexDoc: tocDoc, targetUrl: tocUrl });
+  assert.match(sug.listSelector, /ul\.cap-list/);
+});

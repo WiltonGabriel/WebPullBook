@@ -1,0 +1,286 @@
+/**
+ * Prose container scoring (Readability-inspired with Innermost Node Wins + conservative
+ * sibling merging) and repeated chapter boilerplate detection.
+ */
+import { isDescendantOf } from './parser-helpers.js';
+import { normalizeSpaces } from './text-utils.js';
+import { isNoiseRegion } from './smart-url-heuristics.js';
+
+const POSITIVE_PROSE_HINT_RX =
+  /(?:^|[\s_-])(?:content|chapter|prose|reading|story|novel|texto|capitulo|article|entry|post-body|text-body|chapter-text|markdown-body|doc-content|正文|章节|本文)(?:$|[\s_-])/i;
+
+const NEGATIVE_PROSE_HINT_RX =
+  /(?:^|[\s_-])(?:comment|sidebar|footer|widget|recommend|related|share|social|meta|author-bio|author-note|translator-note|nav|menu|banner|promo|donate|patreon|ko-fi|ads|advert|modal|popup|cookie|newsletter|subscribe)(?:$|[\s_-])/i;
+
+const CHAPTER_HEADING_BOILERPLATE_RX =
+  /^(?:cap[íi]tulo|chapter|ch\.?|cap\.?|ep\.?|parte|part|prol[oó]go|prologue|ep[íi]logo|epilogue)\s*\d*[\s:.\-–—]*$/i;
+
+function scoreProseElement(el) {
+  if (!el || isNoiseRegion(el)) return null;
+  const blocks = Array.from(el.querySelectorAll('p, blockquote, li')).filter((b) => !isNoiseRegion(b));
+  const brCount = el.querySelectorAll('br').length;
+  let directTextLen = 0;
+  for (const child of el.childNodes) {
+    if (child.nodeType === 3) {
+      directTextLen += normalizeSpaces(child.nodeValue).length;
+    }
+  }
+
+  if (blocks.length === 0 && brCount < 3 && directTextLen < 70) return null;
+
+  let pTextLen = 0;
+  let commaCount = 0;
+  if (blocks.length > 0) {
+    for (const blk of blocks) {
+      const txt = normalizeSpaces(blk.textContent);
+      pTextLen += txt.length;
+      commaCount += (txt.match(/[,.;!?—。，！？]/g) || []).length;
+    }
+  } else {
+    const txt = normalizeSpaces(el.textContent);
+    pTextLen = txt.length;
+    commaCount = (txt.match(/[,.;!?—。，！？]/g) || []).length;
+    if (brCount < 3 && commaCount < 2) return null;
+  }
+  if (pTextLen < 40) return null;
+
+  const totalLen = normalizeSpaces(el.textContent).length || 1;
+  const linkLen = Array.from(el.querySelectorAll('a')).reduce(
+    (sum, a) => sum + normalizeSpaces(a.textContent).length,
+    0
+  );
+  const linkDensity = linkLen / totalLen;
+  if (linkDensity > 0.35) return null;
+
+  const nonProseOverhead = Math.max(0, totalLen - pTextLen);
+  const brBonus = blocks.length === 0 ? Math.min(40, brCount * 4) : 0;
+  const proseScore =
+    pTextLen * 0.1 + commaCount * 2 + brBonus - linkDensity * 200 - nonProseOverhead * 0.05;
+  let score = proseScore;
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'article') score += 40;
+  if (tag === 'main') score += 25;
+
+  const idAndClass = `${el.getAttribute('id') || ''} ${typeof el.className === 'string' ? el.className : el.getAttribute('class') || ''}`;
+  if (POSITIVE_PROSE_HINT_RX.test(idAndClass)) score += 35;
+  if (NEGATIVE_PROSE_HINT_RX.test(idAndClass)) score -= 50;
+
+  return { el, score, proseScore, pTextLen, linkDensity };
+}
+
+function isCleanProseSibling(sib, refTag) {
+  if (!sib || sib.nodeType !== 1) return false;
+  if (sib.tagName.toLowerCase() !== refTag) return false;
+  if (isNoiseRegion(sib)) return false;
+  const idAndClass = `${sib.getAttribute('id') || ''} ${typeof sib.className === 'string' ? sib.className : sib.getAttribute('class') || ''}`;
+  if (NEGATIVE_PROSE_HINT_RX.test(idAndClass)) return false;
+  if (sib.querySelector('form, input, button, nav, aside, iframe')) return false;
+
+  const txt = normalizeSpaces(sib.textContent);
+  if (txt.length < 80) return false;
+  const linkLen = Array.from(sib.querySelectorAll('a')).reduce(
+    (sum, a) => sum + normalizeSpaces(a.textContent).length,
+    0
+  );
+  if (linkLen / txt.length > 0.15) return false;
+  const punct = (txt.match(/[,.;!?—。，！？]/g) || []).length;
+  return punct >= 2;
+}
+
+/**
+ * Safer prose container scorer: validates explicit containers against deceptive link-heavy
+ * wrappers, runs Readability-inspired scoring with Innermost Node Wins, and conservatively
+ * merges clean adjacent prose siblings when a chapter body is split across sibling divs.
+ */
+export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
+  if (!doc?.querySelector) return null;
+
+  const explicitCandidates = Array.from(
+    doc.querySelectorAll('.epcontent, .chapter-content, #chapter-content, .reading-content, .entry-content')
+  );
+  let bestExplicit = null;
+  let bestShortExplicit = null;
+  for (const el of explicitCandidates) {
+    if (isNoiseRegion(el)) continue;
+    const totalLen = normalizeSpaces(el.textContent).length;
+    const hasImg = Boolean(el.querySelector('img'));
+    const linkLen = Array.from(el.querySelectorAll('a')).reduce(
+      (sum, a) => sum + normalizeSpaces(a.textContent).length,
+      0
+    );
+    const linkDensity = totalLen > 0 ? linkLen / totalLen : 0;
+    // Reject deceptive .entry-content containers that are actually link lists/TOCs
+    if (linkDensity > 0.45 && !hasImg) continue;
+    if (totalLen < 40 && !hasImg) {
+      if (totalLen > 0 && (!bestShortExplicit || totalLen > bestShortExplicit.totalLen)) {
+        bestShortExplicit = { el, totalLen, linkDensity };
+      }
+      continue;
+    }
+    if (!bestExplicit || totalLen > bestExplicit.totalLen) {
+      bestExplicit = { el, totalLen, linkDensity };
+    }
+  }
+
+  const candidates = Array.from(doc.querySelectorAll('article, main, div, section'));
+  const scored = [];
+  for (const el of candidates) {
+    const res = scoreProseElement(el);
+    if (res) scored.push(res);
+  }
+
+  if (bestExplicit) {
+    const topScored = scored.length > 0 ? scored.reduce((a, b) => (b.pTextLen > a.pTextLen ? b : a)) : null;
+    if (!topScored || bestExplicit.totalLen >= 180 || bestExplicit.totalLen >= topScored.pTextLen * 0.4) {
+      return bestExplicit.el;
+    }
+  }
+
+  if (scored.length === 0) {
+    if (bestShortExplicit) {
+      return bestShortExplicit.el;
+    }
+    const fallbackLandmark = doc.querySelector('article, main');
+    if (
+      fallbackLandmark &&
+      (normalizeSpaces(fallbackLandmark.textContent).length > 0 || Boolean(fallbackLandmark.querySelector('img')))
+    ) {
+      return fallbackLandmark;
+    }
+
+    const shortScored = [];
+    for (const el of candidates) {
+      if (!el || isNoiseRegion(el)) continue;
+      const idAndClass = `${el.getAttribute('id') || ''} ${typeof el.className === 'string' ? el.className : el.getAttribute('class') || ''}`;
+      if (NEGATIVE_PROSE_HINT_RX.test(idAndClass)) continue;
+      const blocks = Array.from(el.querySelectorAll('p, blockquote')).filter((b) => !isNoiseRegion(b));
+      if (blocks.length === 0) continue;
+      let pTextLen = 0;
+      for (const blk of blocks) {
+        pTextLen += normalizeSpaces(blk.textContent).length;
+      }
+      if (pTextLen < 1) continue;
+      const totalLen = normalizeSpaces(el.textContent).length || 1;
+      const linkLen = Array.from(el.querySelectorAll('a')).reduce(
+        (sum, a) => sum + normalizeSpaces(a.textContent).length,
+        0
+      );
+      if (linkLen / totalLen > 0.35) continue;
+      shortScored.push({
+        el,
+        pTextLen,
+        hasHint: POSITIVE_PROSE_HINT_RX.test(idAndClass) ? 1 : 0
+      });
+    }
+    if (shortScored.length > 0) {
+      shortScored.sort((a, b) => b.hasHint - a.hasHint || b.pTextLen - a.pTextLen);
+      let shortBest = shortScored[0];
+      for (let i = 1; i < shortScored.length; i++) {
+        const challenger = shortScored[i];
+        if (!isDescendantOf(challenger.el, shortBest.el)) continue;
+        if (challenger.pTextLen >= shortBest.pTextLen * 0.85) {
+          shortBest = challenger;
+        }
+      }
+      return shortBest.el;
+    }
+
+    return fallbackLandmark;
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  let best = scored[0];
+  for (let i = 1; i < scored.length; i++) {
+    const challenger = scored[i];
+    if (!isDescendantOf(challenger.el, best.el)) continue;
+    if (
+      challenger.pTextLen >= best.pTextLen * 0.85 &&
+      challenger.linkDensity <= best.linkDensity + 0.05 &&
+      challenger.proseScore >= best.proseScore * 0.85
+    ) {
+      best = challenger;
+    }
+  }
+
+  if (allowSiblingMerge && best.el.tagName.toLowerCase() === 'div' && best.el.parentElement) {
+    const siblingsToMerge = [best.el];
+    let prev = best.el.previousElementSibling;
+    while (prev && isCleanProseSibling(prev, 'div')) {
+      siblingsToMerge.unshift(prev);
+      prev = prev.previousElementSibling;
+    }
+    let next = best.el.nextElementSibling;
+    while (next && isCleanProseSibling(next, 'div')) {
+      siblingsToMerge.push(next);
+      next = next.nextElementSibling;
+    }
+    if (siblingsToMerge.length > 1) {
+      const wrapper = doc.createElement('div');
+      wrapper.className = 'wpb-merged-prose';
+      for (const node of siblingsToMerge) {
+        wrapper.appendChild(node.cloneNode(true));
+      }
+      return wrapper;
+    }
+  }
+
+  return best.el;
+}
+
+/**
+ * Compares leading and trailing text blocks across >=2 sampled chapters to detect
+ * identical repeated headers, footers, or translator notices suitable for text filtering.
+ */
+export function detectRepeatedChapterBoilerplate(chapterNodeArrays, { existingPatterns = '' } = {}) {
+  if (!Array.isArray(chapterNodeArrays) || chapterNodeArrays.length < 2) return [];
+  const existingSet = new Set(
+    String(existingPatterns || '')
+      .split(/\r?\n/)
+      .map((s) => normalizeSpaces(s).toLowerCase())
+      .filter(Boolean)
+  );
+
+  const edgeCounts = {
+    start: new Map(),
+    end: new Map()
+  };
+
+  for (const rawNodes of chapterNodeArrays) {
+    if (!Array.isArray(rawNodes) || rawNodes.length === 0) continue;
+    const blocks = rawNodes
+      .map((node) => normalizeSpaces(typeof node === 'string' ? node : node?.textContent || ''))
+      .filter((txt) => txt.length >= 16 && txt.length <= 240 && !/^[\d\s\W]+$/.test(txt));
+    if (blocks.length < 3) continue;
+
+    const extractEdge = (slice, targetMap) => {
+      const seenInChap = new Set();
+      for (const text of slice) {
+        if (CHAPTER_HEADING_BOILERPLATE_RX.test(text)) continue;
+        const key = text.toLowerCase();
+        if (existingSet.has(key) || seenInChap.has(key)) continue;
+        seenInChap.add(key);
+        const cur = targetMap.get(key);
+        if (cur) {
+          cur.count += 1;
+        } else {
+          targetMap.set(key, { text, count: 1 });
+        }
+      }
+    };
+
+    extractEdge(blocks.slice(0, 3), edgeCounts.start);
+    extractEdge(blocks.slice(-3), edgeCounts.end);
+  }
+
+  const hits = [];
+  const seenOutput = new Set();
+  for (const position of ['start', 'end']) {
+    for (const [key, entry] of edgeCounts[position].entries()) {
+      if (entry.count >= 2 && !seenOutput.has(key)) {
+        seenOutput.add(key);
+        hits.push({ text: entry.text, position, count: entry.count });
+      }
+    }
+  }
+  return hits.slice(0, 4);
+}

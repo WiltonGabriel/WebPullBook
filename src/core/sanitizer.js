@@ -4,8 +4,24 @@
  */
 
 import { EPUB_NS, XHTML_NS, escapeXml, serializeChapterXhtml, stripInvalidXmlChars } from './xhtml-serializer.js';
+import { BLOCK_TAGS, normalizeBrParagraphNodeList } from './sanitizer-br-normalizer.js';
+import {
+  DIRECT_IMAGE_URL_RX,
+  decodeCloudflareEmail,
+  extractHiddenClassesFromStyles,
+  parseSrcsetBestUrl,
+  resolveImageUrl
+} from './sanitizer-media.js';
 
-export { EPUB_NS, XHTML_NS, escapeXml, serializeChapterXhtml, stripInvalidXmlChars };
+export {
+  EPUB_NS,
+  XHTML_NS,
+  decodeCloudflareEmail,
+  escapeXml,
+  extractHiddenClassesFromStyles,
+  serializeChapterXhtml,
+  stripInvalidXmlChars
+};
 
 const ALLOWED_TAGS = new Set([
   'p', 'div', 'span', 'br', 'hr',
@@ -23,221 +39,6 @@ const INLINE_TAGS = new Set([
   'span', 'b', 'strong', 'i', 'em', 'u', 's', 'del', 'sup', 'sub', 'small', 'code', 'a'
 ]);
 
-const BLOCK_TAGS = new Set([
-  'p', 'div', 'blockquote', 'pre', 'ul', 'ol', 'dl', 'table',
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'figure'
-]);
-
-function isWhitespaceTextNode(node) {
-  return node?.nodeType === Node.TEXT_NODE && !(node.nodeValue || '').trim();
-}
-
-function isBrElement(node) {
-  return node?.nodeType === Node.ELEMENT_NODE && node.tagName?.toLowerCase() === 'br';
-}
-
-function isBlockElement(node) {
-  return node?.nodeType === Node.ELEMENT_NODE && BLOCK_TAGS.has(node.tagName?.toLowerCase());
-}
-
-function trimEdgeWhitespaceNodes(nodes) {
-  const list = [...nodes];
-  while (list.length > 0 && (isWhitespaceTextNode(list[0]) || isBrElement(list[0]))) {
-    list.shift();
-  }
-  while (list.length > 0 && (isWhitespaceTextNode(list[list.length - 1]) || isBrElement(list[list.length - 1]))) {
-    list.pop();
-  }
-  return list;
-}
-
-function segmentHasMeaningfulContent(nodes) {
-  return nodes.some((n) => {
-    if (!n) return false;
-    if (n.nodeType === Node.TEXT_NODE) return Boolean((n.nodeValue || '').trim());
-    if (n.nodeType === Node.ELEMENT_NODE) return !isBrElement(n);
-    return false;
-  });
-}
-
-function analyzeBrRuns(nodes) {
-  let brCount = 0;
-  let hasDoubleBr = false;
-  let textLen = 0;
-  let consecutiveBr = 0;
-
-  for (const n of nodes) {
-    if (!n) continue;
-    if (isBrElement(n)) {
-      brCount++;
-      consecutiveBr++;
-      if (consecutiveBr >= 2) hasDoubleBr = true;
-      continue;
-    }
-    if (isWhitespaceTextNode(n)) {
-      continue;
-    }
-    consecutiveBr = 0;
-    if (n.nodeType === Node.TEXT_NODE) {
-      textLen += (n.nodeValue || '').trim().length;
-    } else if (n.nodeType === Node.ELEMENT_NODE && !isBlockElement(n)) {
-      textLen += (n.textContent || '').trim().length;
-    }
-  }
-  return { brCount, hasDoubleBr, textLen };
-}
-
-function splitInlineRunIntoParagraphs(xmlDoc, inlineNodes, { splitOnSingleBr = false, className = '', firstId = '' } = {}) {
-  const segments = [];
-  let current = [];
-  let i = 0;
-
-  while (i < inlineNodes.length) {
-    const node = inlineNodes[i];
-    if (isBrElement(node)) {
-      if (splitOnSingleBr) {
-        if (segmentHasMeaningfulContent(current)) {
-          segments.push(current);
-        }
-        current = [];
-        i++;
-        continue;
-      }
-      // Look ahead across whitespace-only text nodes to detect double <br />
-      let j = i + 1;
-      while (j < inlineNodes.length && isWhitespaceTextNode(inlineNodes[j])) {
-        j++;
-      }
-      if (j < inlineNodes.length && isBrElement(inlineNodes[j])) {
-        if (segmentHasMeaningfulContent(current)) {
-          segments.push(current);
-        }
-        current = [];
-        // Consume all consecutive <br /> and whitespace in this break
-        i = j + 1;
-        while (i < inlineNodes.length && (isWhitespaceTextNode(inlineNodes[i]) || isBrElement(inlineNodes[i]))) {
-          i++;
-        }
-        continue;
-      }
-    }
-    current.push(node);
-    i++;
-  }
-  if (segmentHasMeaningfulContent(current)) {
-    segments.push(current);
-  }
-
-  const out = [];
-  segments.forEach((seg, idx) => {
-    const cleanSeg = trimEdgeWhitespaceNodes(seg);
-    if (!segmentHasMeaningfulContent(cleanSeg)) return;
-    const p = xmlDoc.createElementNS(XHTML_NS, 'p');
-    if (className) p.setAttribute('class', className);
-    if (idx === 0 && firstId) p.setAttribute('id', firstId);
-    for (const child of cleanSeg) {
-      p.appendChild(child);
-    }
-    out.push(p);
-  });
-  return out;
-}
-
-function normalizeBrParagraphNodeList(xmlDoc, nodes) {
-  const expanded = [];
-  for (const node of nodes) {
-    if (!node) continue;
-    if (node.nodeType === Node.ELEMENT_NODE && node.tagName?.toLowerCase() === 'div') {
-      const divChildren = Array.from(node.childNodes);
-      const normalizedChildren = normalizeBrParagraphNodeList(xmlDoc, divChildren);
-      const { brCount, hasDoubleBr, textLen } = analyzeBrRuns(divChildren);
-      const hadLooseProseSplit = hasDoubleBr || (brCount >= 3 && textLen >= 280);
-      const hasOnlyBlocks = normalizedChildren.every((c) => isBlockElement(c) || isWhitespaceTextNode(c));
-
-      if (hadLooseProseSplit && hasOnlyBlocks && normalizedChildren.some(isBlockElement)) {
-        const divId = (node.getAttribute('id') || '').trim();
-        const divClass = (node.getAttribute('class') || '').trim();
-        let assignedId = false;
-        for (const child of normalizedChildren) {
-          if (isWhitespaceTextNode(child)) continue;
-          if (divClass && child.tagName?.toLowerCase() === 'p') {
-            const existingCls = (child.getAttribute('class') || '').trim();
-            const merged = existingCls ? `${divClass} ${existingCls}` : divClass;
-            child.setAttribute('class', merged);
-          }
-          if (divId && !assignedId && !child.getAttribute?.('id')) {
-            child.setAttribute('id', divId);
-            assignedId = true;
-          }
-          expanded.push(child);
-        }
-        continue;
-      }
-
-      while (node.firstChild) node.removeChild(node.firstChild);
-      for (const child of normalizedChildren) node.appendChild(child);
-      expanded.push(node);
-      continue;
-    }
-
-    if (node.nodeType === Node.ELEMENT_NODE && node.tagName?.toLowerCase() === 'p') {
-      const pChildren = Array.from(node.childNodes);
-      const { brCount, hasDoubleBr, textLen } = analyzeBrRuns(pChildren);
-      if (hasDoubleBr || (brCount >= 4 && textLen >= 450)) {
-        const splitPs = splitInlineRunIntoParagraphs(xmlDoc, pChildren, {
-          splitOnSingleBr: !hasDoubleBr && brCount >= 4 && textLen >= 450,
-          className: (node.getAttribute('class') || '').trim(),
-          firstId: (node.getAttribute('id') || '').trim()
-        });
-        if (splitPs.length > 0) {
-          expanded.push(...splitPs);
-          continue;
-        }
-      }
-      expanded.push(node);
-      continue;
-    }
-
-    expanded.push(node);
-  }
-
-  // Split loose top-level / container inline runs separated by <br /> into <p> elements
-  const { brCount, hasDoubleBr, textLen } = analyzeBrRuns(expanded);
-  const splitSingle = !hasDoubleBr && brCount >= 3 && textLen >= 280;
-  if (!hasDoubleBr && !splitSingle) {
-    return expanded;
-  }
-
-  const result = [];
-  let inlineBuf = [];
-  const flushInline = () => {
-    if (inlineBuf.length === 0) return;
-    const { brCount: runBr, hasDoubleBr: runDouble, textLen: runText } = analyzeBrRuns(inlineBuf);
-    if (runDouble || (runBr >= 3 && runText >= 280) || (splitSingle && runBr >= 1 && runText > 0)) {
-      const ps = splitInlineRunIntoParagraphs(xmlDoc, inlineBuf, {
-        splitOnSingleBr: !runDouble && (splitSingle || (runBr >= 3 && runText >= 280))
-      });
-      result.push(...ps);
-    } else {
-      result.push(...inlineBuf);
-    }
-    inlineBuf = [];
-  };
-
-  for (const n of expanded) {
-    if (isBlockElement(n)) {
-      flushInline();
-      result.push(n);
-    } else {
-      inlineBuf.push(n);
-    }
-  }
-  flushInline();
-  return result;
-}
-
-const DIRECT_IMAGE_URL_RX = /\.(?:jpe?g|png|gif|webp|avif)(?:[?#].*)?$/i;
-
 function normalizeHrefForCompare(rawUrl, baseUrl) {
   try {
     const u = new URL(String(rawUrl || '').trim(), baseUrl);
@@ -246,18 +47,6 @@ function normalizeHrefForCompare(rawUrl, baseUrl) {
   } catch {
     return '';
   }
-}
-
-export function decodeCloudflareEmail(hex) {
-  const clean = String(hex || '').trim();
-  if (!/^[0-9a-f]{4,}$/i.test(clean) || clean.length % 2 !== 0) return '';
-  const key = parseInt(clean.slice(0, 2), 16);
-  const bytes = new Uint8Array((clean.length - 2) / 2);
-  for (let i = 2, idx = 0; i < clean.length; i += 2, idx++) {
-    bytes[idx] = parseInt(clean.slice(i, i + 2), 16) ^ key;
-  }
-  const decoded = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-  return stripInvalidXmlChars(decoded);
 }
 
 function hasBlockChild(el) {
@@ -295,57 +84,6 @@ const NAV_LINK_PATTERNS = [
   /^prev(?:ious)?$/i,
   /[íi]ndice|sum[áa]rio|table\s+of\s+contents|lista\s+de\s+cap[íi]tulos/i
 ];
-
-/**
- * Parse top-level `<style>` rules in a document to detect CSS classes that hide elements
- * unconditionally (e.g., anti-scraping decoy elements with `display: none`).
- */
-export function extractHiddenClassesFromStyles(doc) {
-  const hidden = new Set();
-  if (!doc?.querySelectorAll) return hidden;
-
-  for (const styleEl of doc.querySelectorAll('style')) {
-    const rawCss = String(styleEl.textContent || '').replace(/\/\*[\s\S]*?\*\//g, '');
-    // Skip @-rule blocks (@media, @supports, @keyframes) so responsive rules aren't treated as always-hidden
-    let stripped = '';
-    let i = 0;
-    while (i < rawCss.length) {
-      if (rawCss[i] === '@') {
-        const braceIdx = rawCss.indexOf('{', i);
-        const semiIdx = rawCss.indexOf(';', i);
-        if (semiIdx !== -1 && (braceIdx === -1 || semiIdx < braceIdx)) {
-          i = semiIdx + 1;
-          continue;
-        }
-        if (braceIdx !== -1) {
-          let depth = 1;
-          let j = braceIdx + 1;
-          while (j < rawCss.length && depth > 0) {
-            if (rawCss[j] === '{') depth++;
-            else if (rawCss[j] === '}') depth--;
-            j++;
-          }
-          i = j;
-          continue;
-        }
-      }
-      stripped += rawCss[i++];
-    }
-
-    for (const m of stripped.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-      const decls = m[2];
-      if (!/(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(decls)) {
-        continue;
-      }
-      for (const part of m[1].split(',')) {
-        const clsMatch = part.trim().match(/^\.([A-Za-z0-9_-]+)$/);
-        if (clsMatch) hidden.add(clsMatch[1]);
-      }
-    }
-  }
-
-  return hidden;
-}
 
 export class HtmlSanitizer {
   constructor(options = {}) {
@@ -407,101 +145,11 @@ export class HtmlSanitizer {
   }
 
   parseSrcsetBestUrl(rawSrcset) {
-    const raw = String(rawSrcset || '').trim();
-    if (!raw || /^data:/i.test(raw)) return null;
-    let bestUrl = null;
-    let bestScore = -1;
-    let pos = 0;
-    const len = raw.length;
-
-    while (pos < len) {
-      while (pos < len && (raw[pos] === ',' || /\s/.test(raw[pos]))) pos++;
-      if (pos >= len) break;
-
-      const urlStart = pos;
-      while (pos < len && !/\s/.test(raw[pos])) pos++;
-      let url = raw.slice(urlStart, pos);
-      let hasDesc = true;
-      if (url.endsWith(',')) {
-        url = url.replace(/,+$/, '');
-        hasDesc = false;
-      }
-
-      let desc = '';
-      if (hasDesc) {
-        while (pos < len && /\s/.test(raw[pos])) pos++;
-        const descStart = pos;
-        while (pos < len && raw[pos] !== ',') pos++;
-        desc = raw.slice(descStart, pos).trim();
-        if (pos < len && raw[pos] === ',') pos++;
-      }
-
-      if (!url || /^data:/i.test(url)) continue;
-      const firstDescToken = desc.split(/\s+/)[0] || '';
-      const numMatch = firstDescToken.match(/^(\d+(?:\.\d+)?)(w|x)$/i);
-      const score = numMatch
-        ? Number(numMatch[1]) * (numMatch[2].toLowerCase() === 'x' ? 1000 : 1)
-        : 0;
-      if (score >= bestScore) {
-        bestScore = score;
-        bestUrl = url;
-      }
-    }
-    return bestUrl;
+    return parseSrcsetBestUrl(rawSrcset);
   }
 
   resolveImageUrl(imgEl, baseUrl) {
-    const pictureSources = [];
-    if (imgEl.parentElement?.tagName?.toLowerCase() === 'picture') {
-      for (const source of imgEl.parentElement.querySelectorAll('source')) {
-        pictureSources.push(
-          this.parseSrcsetBestUrl(source.getAttribute('data-srcset')),
-          this.parseSrcsetBestUrl(source.getAttribute('srcset'))
-        );
-      }
-    }
-
-    const candidates = [
-      imgEl.getAttribute('data-orig-file'),
-      imgEl.getAttribute('data-lazy-src'),
-      imgEl.getAttribute('data-src'),
-      imgEl.getAttribute('data-original'),
-      imgEl.getAttribute('data-cfsrc'),
-      imgEl.getAttribute('data-full-url'),
-      imgEl.getAttribute('data-url'),
-      imgEl.getAttribute('data-lazy'),
-      imgEl.getAttribute('data-image'),
-      this.parseSrcsetBestUrl(imgEl.getAttribute('data-srcset')),
-      this.parseSrcsetBestUrl(imgEl.getAttribute('srcset')),
-      ...pictureSources,
-      imgEl.getAttribute('src')
-    ];
-
-    let fallbackDataUrl = null;
-    let fallbackPlaceholderHttp = null;
-    for (const cand of candidates) {
-      if (!cand) continue;
-      const trimmed = cand.trim();
-      if (!trimmed || /^data:image\/svg\+xml/i.test(trimmed)) continue;
-      if (/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(trimmed)) {
-        if (!fallbackDataUrl) fallbackDataUrl = trimmed;
-        continue;
-      }
-      try {
-        const u = new URL(trimmed, baseUrl);
-        if (u.protocol === 'http:' || u.protocol === 'https:') {
-          const resolved = u.toString();
-          if (/(?:^|\/)(?:blank|spacer|transparent|pixel|1x1|loading|placeholder)\.(?:gif|png|svg)(?:$|\?)/i.test(u.pathname)) {
-            if (!fallbackPlaceholderHttp) fallbackPlaceholderHttp = resolved;
-            continue;
-          }
-          return resolved;
-        }
-      } catch {
-        // Ignore malformed URLs
-      }
-    }
-    return fallbackDataUrl || fallbackPlaceholderHttp || null;
+    return resolveImageUrl(imgEl, baseUrl);
   }
 
   /**
@@ -583,7 +231,6 @@ export class HtmlSanitizer {
 
     const cloneClean = (node) => {
       if (node.nodeType === Node.TEXT_NODE) {
-        // eslint-disable-next-line no-control-regex
         const cleanText = stripInvalidXmlChars(node.nodeValue || '').replace(/[\u007f\u200b-\u200d\ufeff]/g, '');
         return cleanText ? xmlDoc.createTextNode(cleanText) : null;
       }

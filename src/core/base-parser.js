@@ -3,12 +3,16 @@
  */
 import { HtmlSanitizer, extractHiddenClassesFromStyles, serializeChapterXhtml } from './sanitizer.js';
 import {
-  extractCleanSynopsis,
+  extractCleanHeadingText,
+  extractCommonMetadata,
+  extractDlMetadata,
+  extractJsonLdMetadata
+} from './metadata-extractor.js';
+import {
   extractVolumeLabel,
   normalizeSpaces,
   normalizeUrl,
-  resolveSafeHttpUrl,
-  toHighResCoverUrl
+  resolveSafeHttpUrl
 } from './text-utils.js';
 import {
   canUseTabScripting,
@@ -81,23 +85,6 @@ function applyCustomTextStripPatterns(nodes, rawPatterns) {
   }
 }
 
-const HEADING_PERMALINK_SELECTOR =
-  '.sr-only, .visually-hidden, [aria-hidden="true"], a.headerlink, a.header-anchor, a.anchor-link, a.anchorjs-link, a.hash-link, a.permalink';
-
-function extractCleanHeadingText(el) {
-  if (!el) return '';
-  const clone = el.cloneNode(true);
-  for (const noise of clone.querySelectorAll(HEADING_PERMALINK_SELECTOR)) {
-    noise.remove();
-  }
-  for (const a of clone.querySelectorAll('a')) {
-    if (/^[¶§#]+$/.test(normalizeSpaces(a.textContent))) {
-      a.remove();
-    }
-  }
-  return normalizeSpaces(clone.textContent).replace(/\s*¶+$/, '').trim();
-}
-
 /**
  * Abstract base class for all site-agnostic WebPullBook parser adapters.
  * Implements the Template Method pattern for series resolution, metadata extraction,
@@ -137,179 +124,18 @@ export class BaseParser {
    * Extract JSON-LD schema.org Book / Article metadata if embedded in the page.
    */
   extractJsonLdMetadata(doc) {
-    const result = {};
-    for (const script of doc.querySelectorAll('script[type="application/ld+json"]')) {
-      try {
-        const parsed = JSON.parse(script.textContent || '{}');
-        const nodes = Array.isArray(parsed)
-          ? parsed
-          : Array.isArray(parsed['@graph'])
-            ? parsed['@graph']
-            : [parsed];
-        const idLookup = new Map();
-        for (const item of nodes) {
-          if (item && typeof item === 'object' && typeof item['@id'] === 'string') {
-            idLookup.set(item['@id'], item);
-          }
-        }
-        const resolvePersonName = (entry) => {
-          if (typeof entry === 'string') return normalizeSpaces(entry);
-          if (!entry || typeof entry !== 'object') return '';
-          if (typeof entry.name === 'string') return normalizeSpaces(entry.name);
-          if (typeof entry['@id'] === 'string' && idLookup.has(entry['@id'])) {
-            const target = idLookup.get(entry['@id']);
-            if (typeof target?.name === 'string') return normalizeSpaces(target.name);
-          }
-          return '';
-        };
-        const resolveImageUrlField = (imgField) => {
-          if (typeof imgField === 'string') return imgField.trim();
-          if (Array.isArray(imgField)) {
-            for (const entry of imgField) {
-              const found = resolveImageUrlField(entry);
-              if (found) return found;
-            }
-            return '';
-          }
-          if (imgField && typeof imgField === 'object') {
-            const raw = imgField.url || imgField.contentUrl;
-            if (typeof raw === 'string') return raw.trim();
-            if (typeof imgField['@id'] === 'string' && idLookup.has(imgField['@id'])) {
-              const target = idLookup.get(imgField['@id']);
-              if (target && target !== imgField) return resolveImageUrlField(target);
-            }
-          }
-          return '';
-        };
-        for (const item of nodes) {
-          if (!item || typeof item !== 'object') continue;
-          const typeStr = String(item?.['@type'] || '');
-          if (/Book|Novel|CreativeWork|Article|WebPage/i.test(typeStr)) {
-            if (!result.title && typeof item.name === 'string') {
-              result.title = normalizeSpaces(item.name);
-            }
-            if (!result.author && item.author) {
-              const authors = Array.isArray(item.author) ? item.author : [item.author];
-              const names = authors.map(resolvePersonName).filter(Boolean);
-              if (names.length) result.author = names.join(', ');
-            }
-            if (!result.synopsis && typeof item.description === 'string') {
-              result.synopsis = normalizeSpaces(item.description);
-            }
-            if (!result.coverUrl && item.image) {
-              const imgVal = resolveImageUrlField(item.image);
-              if (imgVal) result.coverUrl = imgVal;
-            }
-            if (!result.status && typeof item.creativeWorkStatus === 'string') {
-              result.status = normalizeSpaces(item.creativeWorkStatus);
-            }
-            if ((!result.genres || result.genres.length === 0) && item.genre) {
-              const rawGenres = Array.isArray(item.genre) ? item.genre : [item.genre];
-              const genres = rawGenres
-                .filter((g) => typeof g === 'string')
-                .map((g) => normalizeSpaces(g))
-                .filter(Boolean);
-              if (genres.length > 0) result.genres = genres;
-            }
-          }
-        }
-      } catch {
-        // Ignore malformed JSON-LD blocks
-      }
-    }
-    return result;
+    return extractJsonLdMetadata(doc);
   }
 
   _extractDlMetadata(doc) {
-    const out = {};
-    for (const dt of doc.querySelectorAll('dl dt')) {
-      const label = normalizeSpaces(dt.textContent).toLowerCase();
-      let dd = dt.nextElementSibling;
-      if (dd && dd.tagName?.toLowerCase() !== 'dd') {
-        dd = null;
-      }
-      if (!dd && dt.parentElement?.tagName?.toLowerCase() !== 'dl') {
-        dd = dt.parentElement?.querySelector('dd') || null;
-      }
-      const value = normalizeSpaces(dd?.textContent);
-      if (!value) continue;
-      if (!out.author && /^(?:autor|author|writer|escritor)$/i.test(label)) {
-        out.author = value;
-      } else if (!out.status && /^(?:status|situa[çc][ãa]o|state)$/i.test(label)) {
-        out.status = value;
-      }
-    }
-    return out;
+    return extractDlMetadata(doc);
   }
 
   extractCommonMetadata(doc, targetUrl) {
-    const jsonLd = this.extractJsonLdMetadata(doc);
-    const dlMeta = this._extractDlMetadata(doc);
-    const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content');
-    const h1Title = extractCleanHeadingText(doc.querySelector('h1'));
-    const title = normalizeSpaces(h1Title || jsonLd.title || ogTitle || doc.title) || 'WebPullBook';
-
-    const langAttr = (doc.documentElement?.getAttribute?.('lang') || 'pt-BR').trim().replace(/_/g, '-');
-    const language = langAttr.split('-')[0].toLowerCase() || 'pt';
-
-    const ogSiteName = normalizeSpaces(doc.querySelector('meta[property="og:site_name"]')?.getAttribute('content') || '');
-    const rawMetaAuthor = normalizeSpaces(doc.querySelector('meta[name="author"]')?.getAttribute('content') || '');
-    const validMetaAuthor =
-      rawMetaAuthor && !(ogSiteName && rawMetaAuthor.toLowerCase() === ogSiteName.toLowerCase()) ? rawMetaAuthor : '';
-    const authorMeta =
-      validMetaAuthor ||
-      doc.querySelector('[rel="author"], .author a, .author')?.textContent ||
-      dlMeta.author ||
-      '';
-    const author = normalizeSpaces(authorMeta || jsonLd.author) || '<unknown>';
-
-    const status = dlMeta.status || jsonLd.status || '';
-
-    let genres = Array.isArray(jsonLd.genres) ? [...jsonLd.genres] : [];
-    if (genres.length === 0) {
-      const seenGenres = new Set();
-      for (const a of doc.querySelectorAll('a[rel="tag"], .tags a, .genres a')) {
-        if (a.closest('#comments, .comments, footer, [class*="related" i], [id*="parecidas" i]')) continue;
-        const g = normalizeSpaces(a.textContent);
-        if (g && !seenGenres.has(g)) {
-          seenGenres.add(g);
-          genres.push(g);
-        }
-      }
-    }
-
-    const ogCoverRaw = doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
-    const ogCover = /\/(?:og-default|default-og)\./i.test(ogCoverRaw) ? '' : ogCoverRaw;
-    const rawCover =
-      ogCover ||
-      jsonLd.coverUrl ||
-      doc.querySelector('.cover img, .thumb img, .book-cover img, main img')?.getAttribute('src') ||
-      '';
-    const coverUrl = rawCover ? resolveSafeHttpUrl(rawCover, targetUrl) || '' : '';
-
-    let synContainer = doc.querySelector(
-      '.synopsis, .description, .summary, [itemprop="description"], [data-testid*="synopsis"], [data-testid*="description"]'
-    );
-    if (!synContainer) {
-      const entryContent = doc.querySelector('.entry-content');
-      if (entryContent && entryContent.querySelectorAll('a[href]').length < 8) {
-        synContainer = entryContent;
-      }
-    }
-    const ogDesc = doc.querySelector('meta[property="og:description"]')?.getAttribute('content');
-    const synopsis = extractCleanSynopsis(synContainer) || jsonLd.synopsis || normalizeSpaces(ogDesc);
-
-    return {
-      startingUrl: targetUrl,
-      title,
-      author,
-      language,
-      status,
-      genres,
-      synopsis,
-      coverUrl: toHighResCoverUrl(coverUrl) || coverUrl,
-      coverThumbUrl: coverUrl
-    };
+    return extractCommonMetadata(doc, targetUrl, {
+      jsonLd: this.extractJsonLdMetadata(doc),
+      dlMeta: this._extractDlMetadata(doc)
+    });
   }
 
   /**
