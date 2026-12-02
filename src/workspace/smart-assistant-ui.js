@@ -1,6 +1,8 @@
+/**
+ * Smart Extraction Assistant UI controller (disambiguation polls, 1st-chapter URL seeding,
+ * Next-chapter lookahead crawl, RSS preview, and coordinator for AI & GitHub reporting).
+ */
 import {
-  AI_PROVIDERS,
-  analyzePageWithAi,
   assertSafeHttpUrl,
   canUseTabScripting,
   decodeHtmlBytes,
@@ -15,15 +17,44 @@ import {
   verifyNextChapterCandidate
 } from '../core/parser-engine.js';
 import { genericHtmlParser } from '../parsers/generic-html.js';
-import { $, normalizeRuleDomain, state, switchTab, t } from './state.js';
+import {
+  handleSmartAnalyzeWithAi,
+  hideSmartAiNotice,
+  openAiDisclaimerModal,
+  registerAiAssistantHooks,
+  renderAiAssistantCard,
+  showSmartAiNotice,
+  wireAiAssistantEvents
+} from './ai-assistant-ui.js';
+import { getVolumeGroups, hydrateChaptersFromCache, populateRangeSelects, renderAllChapterViews } from './chapters-ui.js';
+import { handleSaveDomainRule } from './domain-rules-ui.js';
 import { appendLog, showBanner } from './logger.js';
 import { readOptionsFromUi, saveOptions, syncMetadataToUi } from './options-storage.js';
-import { handleSaveDomainRule } from './domain-rules-ui.js';
-import { getVolumeGroups, hydrateChaptersFromCache, populateRangeSelects, renderAllChapterViews } from './chapters-ui.js';
+import {
+  buildGitHubParserIssueUrl,
+  confirmReportIssueRedirect,
+  openReportIssueModal,
+  resolveReportAutoPrefill,
+  updateReportModalPrefillUi,
+  wireReportIssueEvents
+} from './report-issue-ui.js';
 import { handleTestSelectors } from './series-loader.js';
+import { $, normalizeRuleDomain, state, t } from './state.js';
 
-const REPO_ISSUE_BASE = 'https://github.com/WiltonGabriel/WebPullBook/issues/new';
-let pendingAiDisclaimerCallback = null;
+export {
+  buildGitHubParserIssueUrl,
+  confirmReportIssueRedirect,
+  handleSmartAnalyzeWithAi,
+  hideSmartAiNotice,
+  openAiDisclaimerModal,
+  openReportIssueModal,
+  renderAiAssistantCard,
+  resolveReportAutoPrefill,
+  showSmartAiNotice,
+  updateReportModalPrefillUi,
+  wireAiAssistantEvents,
+  wireReportIssueEvents
+};
 
 export function shouldAutoOpenSmartAssistant(diag, chapters = []) {
   if (!diag || typeof diag !== 'object') return false;
@@ -35,176 +66,6 @@ export function shouldAutoOpenSmartAssistant(diag, chapters = []) {
   if (diag.reason === 'next_link_confirmation' && state.options.smartConfirmNext !== false) return true;
   if (diag.confidence === 'ambiguous' && state.options.smartAskAmbiguous !== false) return true;
   return false;
-}
-
-export function resolveReportAutoPrefill({ indexUrl = '', chapterUrl = '' } = {}) {
-  const startingUrl = (String(indexUrl || '').trim() || $('starting-url')?.value || state.metadata.startingUrl || '').trim();
-  const domain = normalizeRuleDomain(startingUrl);
-  const nonIndexChapter = state.chapters?.find((c) => c?.url && c.url !== startingUrl)?.url || '';
-  const firstChap = (
-    String(chapterUrl || '').trim() ||
-    $('smart-first-url')?.value ||
-    $('opt-first-chapter-url')?.value ||
-    state.options.smartFirstChapterUrl ||
-    state.smartDiagnostics?.autoSeedUrl ||
-    state.aiResult?.plan?.firstChapterUrl ||
-    nonIndexChapter ||
-    state.chapters?.[0]?.url ||
-    ''
-  ).trim();
-  const parserId = state.activeParser?.id || state.options.parserId || 'auto';
-  const requestType =
-    parserId !== 'generic-html' && parserId !== 'auto'
-      ? 'Fix broken existing parser'
-      : 'New dedicated site parser';
-  return { startingUrl, domain, firstChap, parserId, requestType };
-}
-
-export function buildGitHubParserIssueUrl({ includeUrl = true, indexUrl = '', chapterUrl = '' } = {}) {
-  const params = new URLSearchParams();
-  params.set('template', '04_parser_support.yml');
-  const { startingUrl, domain, firstChap, parserId, requestType } = resolveReportAutoPrefill({
-    indexUrl,
-    chapterUrl
-  });
-  const chapCount = state.chapters?.length || 0;
-  const hasPartial = chapCount > 0;
-  const genericTest =
-    !startingUrl || (parserId !== 'generic-html' && parserId !== 'auto' && !state.smartDiagnostics)
-      ? 'No'
-      : hasPartial
-        ? 'Yes - works partially'
-        : 'Yes - failed completely';
-  params.set('request_type', requestType);
-  params.set('generic_test', genericTest);
-
-  if (includeUrl && domain) {
-    params.set('title', `[Parser]: ${domain}`);
-    params.set('site_name', domain);
-  }
-  if (includeUrl && /^https?:\/\//i.test(startingUrl)) {
-    params.set('index_url', startingUrl);
-  }
-  if (includeUrl && /^https?:\/\//i.test(firstChap)) {
-    params.set('chapter_url', firstChap);
-  }
-
-  const extVer = typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : '';
-  const diag = state.smartDiagnostics || {};
-  const failedCount = (state.chapters || []).filter((c) => c.status === 'error').length;
-  const selectorSummary = [
-    state.options.customListSelector ? `list=${state.options.customListSelector}` : '',
-    state.options.customContentSelector ? `content=${state.options.customContentSelector}` : '',
-    state.options.customExcludeSelector ? `exclude=${state.options.customExcludeSelector}` : '',
-    state.options.customNextSelector ? `next=${state.options.customNextSelector}` : ''
-  ]
-    .filter(Boolean)
-    .join(', ');
-
-  const aiPlan = state.aiResult?.plan || null;
-  const aiNote = aiPlan ? (aiPlan.issueSummary || aiPlan.unsupportedReason || '') : '';
-  const aiDigestUrl = state.aiResult?.digest?.index?.url || '';
-  const aiMatchesSite = !aiDigestUrl || !domain || normalizeRuleDomain(aiDigestUrl) === domain;
-
-  params.set(
-    'notes',
-    [
-      `Extension: WebPullBook v${extVer || 'dev'}`,
-      `Parser: ${state.activeParser?.name || parserId} (${parserId})`,
-      `Extraction mode: ${state.options.extractionMode || 'auto'}`,
-      `Chapters detected: ${chapCount}${failedCount > 0 ? ` (${failedCount} failed)` : ''}`,
-      state.options.renderWithTab || state.seriesRequiresTab ? 'SPA / Tab render: enabled' : '',
-      diag.reason ? `Reason: ${diag.reason}` : '',
-      selectorSummary ? `Custom selectors: ${selectorSummary}` : '',
-      aiNote && aiMatchesSite ? `AI analysis: ${aiNote}` : ''
-    ]
-      .filter(Boolean)
-      .join('\n')
-  );
-  return `${REPO_ISSUE_BASE}?${params.toString()}`;
-}
-
-export function openAiDisclaimerModal(onAccepted = null) {
-  pendingAiDisclaimerCallback = typeof onAccepted === 'function' ? onAccepted : null;
-  const dialog = $('ai-disclaimer-modal');
-  if (!dialog) {
-    state.options.aiConsentAccepted = true;
-    saveOptions().catch(() => {});
-    if (pendingAiDisclaimerCallback) {
-      const cb = pendingAiDisclaimerCallback;
-      pendingAiDisclaimerCallback = null;
-      cb();
-    }
-    return;
-  }
-  if (typeof dialog.showModal === 'function') {
-    dialog.showModal();
-  } else {
-    dialog.setAttribute('open', '');
-  }
-}
-
-export function updateReportModalPrefillUi() {
-  const includeUrl = $('report-include-url') ? $('report-include-url').checked : true;
-  const fieldsWrap = $('report-prefill-fields');
-  if (fieldsWrap) {
-    fieldsWrap.classList.toggle('hidden', !includeUrl);
-  }
-  const summaryEl = $('report-prefill-summary');
-  if (!summaryEl) return;
-  const { startingUrl, domain, parserId } = resolveReportAutoPrefill({
-    indexUrl: $('report-index-url')?.value || '',
-    chapterUrl: $('report-chapter-url')?.value || ''
-  });
-  if (includeUrl && (domain || startingUrl)) {
-    summaryEl.textContent = t('reportPrefillSummary', {
-      domain: domain || startingUrl,
-      parser: state.activeParser?.name || parserId
-    });
-  } else {
-    summaryEl.textContent = t('reportPrefillEmpty');
-  }
-}
-
-export function openReportIssueModal() {
-  const dialog = $('report-issue-modal');
-  if (!dialog) return;
-  const { startingUrl, firstChap } = resolveReportAutoPrefill();
-  if ($('report-include-url')) {
-    $('report-include-url').checked = true;
-  }
-  if ($('report-index-url')) {
-    $('report-index-url').value = startingUrl;
-  }
-  if ($('report-chapter-url')) {
-    $('report-chapter-url').value = firstChap;
-  }
-  updateReportModalPrefillUi();
-  if (typeof dialog.showModal === 'function') {
-    dialog.showModal();
-  } else {
-    dialog.setAttribute('open', '');
-  }
-}
-
-export function confirmReportIssueRedirect() {
-  const dialog = $('report-issue-modal');
-  const includeUrl = $('report-include-url') ? $('report-include-url').checked : true;
-  const issueUrl = buildGitHubParserIssueUrl({
-    includeUrl,
-    indexUrl: $('report-index-url')?.value || '',
-    chapterUrl: $('report-chapter-url')?.value || ''
-  });
-  if (dialog?.open) dialog.close('confirm');
-  else dialog?.removeAttribute?.('open');
-
-  if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
-    Promise.resolve(chrome.tabs.create({ url: issueUrl })).catch(() => {
-      window.open(issueUrl, '_blank', 'noopener,noreferrer');
-    });
-  } else {
-    window.open(issueUrl, '_blank', 'noopener,noreferrer');
-  }
 }
 
 async function applySmartChaptersList(rawChapters, { sourceLabel = '', suggestedSelector = '', silent = false } = {}) {
@@ -641,274 +502,6 @@ function buildPollActionCard({ titleText, descText, samples = [], badges = [], b
   return card;
 }
 
-async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
-  const plan = result?.plan || {};
-  if ($('opt-list-selector') && plan.listSelector) $('opt-list-selector').value = plan.listSelector;
-  if ($('opt-content-selector') && plan.contentSelector) $('opt-content-selector').value = plan.contentSelector;
-  if ($('opt-exclude-selector') && plan.excludeSelector) $('opt-exclude-selector').value = plan.excludeSelector;
-  if ($('opt-next-selector') && plan.nextSelector) $('opt-next-selector').value = plan.nextSelector;
-  if (plan.requiresTabRender) {
-    if ($('opt-render-with-tab')) $('opt-render-with-tab').checked = true;
-    state.seriesRequiresTab = true;
-  }
-  if (plan.firstChapterUrl) {
-    if ($('smart-first-url')) $('smart-first-url').value = plan.firstChapterUrl;
-    if ($('opt-first-chapter-url')) $('opt-first-chapter-url').value = plan.firstChapterUrl;
-    state.options.smartFirstChapterUrl = plan.firstChapterUrl;
-  }
-  readOptionsFromUi();
-
-  const chapters = result?.validation?.chapters || [];
-  if (chapters.length > 0) {
-    await applySmartChaptersList(chapters, {
-      sourceLabel: 'ai-assisted',
-      suggestedSelector: plan.listSelector || ''
-    });
-  }
-  state.smartDiagnostics = {
-    ...(state.smartDiagnostics || {}),
-    confidence: chapters.length > 0 ? 'high' : state.smartDiagnostics?.confidence || 'ambiguous',
-    usedStrategy: `ai:${plan.strategy || 'css_links'}`
-  };
-  if (saveRule) {
-    await handleSaveDomainRule();
-  }
-  if (plan.strategy === 'next_crawl' && chapters.length <= 1) {
-    await handleSmartStartNextCrawl(plan.firstChapterUrl || '');
-    return;
-  }
-  if (state.options.extractionMode !== 'assisted') {
-    state.smartAssistantOpen = false;
-  }
-  state.aiAssistantOpen = false;
-  renderSmartAssistant();
-}
-
-export function hideSmartAiNotice() {
-  const box = $('smart-ai-notice');
-  if (!box) return;
-  box.classList.add('hidden');
-  box.classList.remove('is-error');
-  const msgEl = $('smart-ai-notice-msg');
-  if (msgEl) msgEl.textContent = '';
-  const openBtn = $('btn-smart-open-ai-settings');
-  if (openBtn) openBtn.classList.add('hidden');
-}
-
-export function showSmartAiNotice(msg, { showSettingsBtn = false, isError = false } = {}) {
-  const box = $('smart-ai-notice');
-  const msgEl = $('smart-ai-notice-msg');
-  const openBtn = $('btn-smart-open-ai-settings');
-  if (!box || !msgEl) {
-    showBanner(msg, isError ? 'error' : 'info');
-    return;
-  }
-  msgEl.textContent = String(msg || '');
-  box.classList.toggle('is-error', Boolean(isError));
-  if (openBtn) openBtn.classList.toggle('hidden', !showSettingsBtn);
-  box.classList.remove('hidden');
-}
-
-export async function handleSmartAnalyzeWithAi() {
-  if (state.aiRunning) return;
-  if (!state.options.aiConsentAccepted) {
-    openAiDisclaimerModal(() => handleSmartAnalyzeWithAi());
-    return;
-  }
-
-  hideSmartAiNotice();
-  readOptionsFromUi();
-  if (!state.options.aiEnabled) {
-    state.aiAssistantOpen = true;
-    renderSmartAssistant();
-    showSmartAiNotice(t('aiNotEnabledMsg'), { showSettingsBtn: true, isError: false });
-    return;
-  }
-
-  const providerId = state.options.aiProvider || 'gemini';
-  const providerCfg = AI_PROVIDERS[providerId] || AI_PROVIDERS.gemini;
-  if (providerCfg.requiresKey && !String(state.options.aiApiKey || '').trim()) {
-    state.aiAssistantOpen = true;
-    renderSmartAssistant();
-    showSmartAiNotice(t('aiMissingKeyMsg'), { showSettingsBtn: true, isError: false });
-    return;
-  }
-
-  const startingUrl = ($('starting-url')?.value || state.metadata.startingUrl || '').trim();
-  if (!startingUrl) {
-    state.aiAssistantOpen = true;
-    renderSmartAssistant();
-    showSmartAiNotice(t('smartNeedIndexUrlMsg'), { showSettingsBtn: false, isError: true });
-    return;
-  }
-
-  state.aiRunning = true;
-  state.aiResult = null;
-  state.aiAssistantOpen = true;
-  renderSmartAssistant();
-  appendLog(`[AI] ${t('aiAnalyzingMsg', { provider: providerCfg.label })}`, 'info');
-
-  try {
-    const useTab = Boolean(state.options.renderWithTab || state.seriesRequiresTab);
-    let indexDoc = state.pageDomCache.get(startingUrl);
-    if (!indexDoc) {
-      indexDoc = await fetchDocumentWithOptions(startingUrl, { renderWithTab: useTab, onLog: appendLog });
-      if (indexDoc) state.pageDomCache.set(startingUrl, indexDoc);
-    }
-
-    const firstSeed = (
-      $('smart-first-url')?.value ||
-      state.options.smartFirstChapterUrl ||
-      state.smartDiagnostics?.autoSeedUrl ||
-      state.chapters?.[0]?.url ||
-      ''
-    ).trim();
-    let chapterDoc = null;
-    if (firstSeed && /^https?:\/\//i.test(firstSeed)) {
-      try {
-        chapterDoc = state.pageDomCache.get(firstSeed) || null;
-        if (!chapterDoc) {
-          chapterDoc = await fetchDocumentWithOptions(firstSeed, { renderWithTab: useTab, onLog: appendLog });
-          if (chapterDoc) state.pageDomCache.set(firstSeed, chapterDoc);
-        }
-      } catch {
-        chapterDoc = null;
-      }
-    }
-
-    const res = await analyzePageWithAi({
-      provider: providerId,
-      apiKey: state.options.aiApiKey,
-      baseUrl: state.options.aiBaseUrl,
-      model: state.options.aiModel,
-      indexDoc,
-      indexUrl: startingUrl,
-      chapterDoc,
-      chapterUrl: firstSeed,
-      userHint: $('smart-ai-hint')?.value || ''
-    });
-
-    state.aiResult = res;
-    if ($('smart-ai-digest-details') && $('smart-ai-digest-preview')) {
-      $('smart-ai-digest-details').classList.toggle('hidden', !res?.digest);
-      $('smart-ai-digest-preview').textContent = res?.digest ? JSON.stringify(res.digest, null, 2) : '';
-    }
-
-    if (res.ok) {
-      appendLog(
-        `[AI] Plano validado (${res.validation.chapters.length} capítulo(s), estratégia: ${res.plan.strategy}).`,
-        'success'
-      );
-    } else if (res.recommendReport) {
-      appendLog(
-        `[AI] Análise concluída sem extração viável: ${res.plan?.unsupportedReason || res.validation?.errors?.join('; ')}`,
-        'warn'
-      );
-    }
-  } catch (err) {
-    appendLog(`[AI] Falha na análise: ${err.message}`, 'error');
-    showSmartAiNotice(t('aiAnalyzeErrorMsg', { error: err.message }), { showSettingsBtn: true, isError: true });
-  } finally {
-    state.aiRunning = false;
-    renderSmartAssistant();
-  }
-}
-
-function renderAiAssistantCard() {
-  const aiToggleBtn = $('btn-toggle-ai-assistant');
-  if (aiToggleBtn) {
-    aiToggleBtn.setAttribute('aria-pressed', String(Boolean(state.aiAssistantOpen)));
-  }
-
-  const aiCard = $('ai-assistant-card');
-  if (!aiCard) return;
-  aiCard.classList.toggle('hidden', !state.aiAssistantOpen);
-
-  const badge = $('ai-assistant-badge');
-  if (badge) {
-    const providerCfg = AI_PROVIDERS[state.options.aiProvider] || AI_PROVIDERS.gemini;
-    badge.textContent = state.aiRunning
-      ? t('btnSmartAiAnalyzing')
-      : state.options.aiEnabled
-        ? providerCfg.label
-        : t('aiBadgeDisabled');
-  }
-
-  const aiBtn = $('btn-smart-ai-analyze');
-  if (aiBtn) {
-    aiBtn.disabled = Boolean(state.aiRunning);
-    const lbl = aiBtn.querySelector('.wpb-btn-label');
-    if (lbl) lbl.textContent = state.aiRunning ? t('btnSmartAiAnalyzing') : t('btnSmartAiAnalyze');
-  }
-  if ($('smart-ai-digest-details')) {
-    $('smart-ai-digest-details').classList.toggle('hidden', !state.aiResult?.digest);
-  }
-
-  const aiResultArea = $('ai-result-area');
-  if (!aiResultArea) return;
-  if (!state.aiResult) {
-    aiResultArea.replaceChildren();
-    aiResultArea.classList.add('hidden');
-    return;
-  }
-
-  const aiRes = state.aiResult;
-  let resultCard;
-  if (aiRes.ok) {
-    const badges = [];
-    if (aiRes.validation?.contentChars > 0) badges.push(`~${aiRes.validation.contentChars} chars`);
-    if (aiRes.plan?.requiresTabRender) badges.push('SPA / Tab');
-    const hasSavableSelectors = Boolean(
-      aiRes.plan.listSelector ||
-        aiRes.plan.contentSelector ||
-        aiRes.plan.excludeSelector ||
-        aiRes.plan.nextSelector
-    );
-    const aiButtons = [];
-    if (hasSavableSelectors) {
-      aiButtons.push({
-        className: 'btn primary sm',
-        label: t('btnSmartApplyAiSaveRule'),
-        onClick: () => applyAiPlanToWorkspace(aiRes, { saveRule: true })
-      });
-    }
-    aiButtons.push({
-      className: hasSavableSelectors ? 'btn secondary sm' : 'btn primary sm',
-      label: t('btnSmartApplyAiOnce'),
-      onClick: () => applyAiPlanToWorkspace(aiRes, { saveRule: false })
-    });
-    resultCard = buildPollActionCard({
-      titleText: t('aiResultReadyTitle', {
-        count: aiRes.validation.chapters.length,
-        strategy: aiRes.plan.strategy
-      }),
-      descText: aiRes.plan.explanation || aiRes.plan.listSelector || '',
-      samples: aiRes.validation.sampleTitles || [],
-      badges,
-      buttons: aiButtons
-    });
-  } else {
-    const reasonParts = [
-      aiRes.plan?.unsupportedReason,
-      aiRes.plan?.explanation,
-      ...(aiRes.validation?.errors || [])
-    ].filter(Boolean);
-    resultCard = buildPollActionCard({
-      titleText: t('aiResultUnsupportedTitle'),
-      descText: reasonParts.join(' — '),
-      buttons: [
-        {
-          className: 'btn secondary sm',
-          label: t('btnSmartReportIssue'),
-          onClick: openReportIssueModal
-        }
-      ]
-    });
-  }
-  aiResultArea.replaceChildren(resultCard);
-  aiResultArea.classList.remove('hidden');
-}
-
 export function renderSmartAssistant() {
   updateSmartSeedUi();
   renderAiAssistantCard();
@@ -1136,6 +729,13 @@ export function renderSmartAssistant() {
   pollArea.classList.toggle('hidden', blocks.length === 0);
 }
 
+registerAiAssistantHooks({
+  applySmartChaptersList,
+  handleSmartStartNextCrawl,
+  buildPollActionCard,
+  renderSmartAssistant
+});
+
 export function wireSmartAssistantEvents() {
   $('btn-toggle-smart-assistant')?.addEventListener('click', () => {
     state.smartAssistantOpen = !state.smartAssistantOpen;
@@ -1144,16 +744,6 @@ export function wireSmartAssistantEvents() {
 
   $('btn-close-smart-assistant')?.addEventListener('click', () => {
     state.smartAssistantOpen = false;
-    renderSmartAssistant();
-  });
-
-  $('btn-toggle-ai-assistant')?.addEventListener('click', () => {
-    state.aiAssistantOpen = !state.aiAssistantOpen;
-    renderSmartAssistant();
-  });
-
-  $('btn-close-ai-assistant')?.addEventListener('click', () => {
-    state.aiAssistantOpen = false;
     renderSmartAssistant();
   });
 
@@ -1190,17 +780,6 @@ export function wireSmartAssistantEvents() {
   $('btn-smart-stop-crawl')?.addEventListener('click', handleSmartStopNextCrawl);
   $('btn-smart-generate-range')?.addEventListener('click', handleSmartGenerateRange);
   $('btn-smart-visual-assist')?.addEventListener('click', () => state.onSmartPickRequested?.('list'));
-  $('btn-smart-ai-analyze')?.addEventListener('click', handleSmartAnalyzeWithAi);
-  $('btn-dismiss-smart-ai-notice')?.addEventListener('click', hideSmartAiNotice);
-  $('btn-smart-open-ai-settings')?.addEventListener('click', () => {
-    hideSmartAiNotice();
-    switchTab('advanced');
-    const detailsEl = $('ai-settings-details');
-    if (detailsEl) detailsEl.setAttribute('open', '');
-    $('ai-settings-card')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-    const targetInput = $('opt-ai-enabled')?.checked ? $('opt-ai-api-key') : $('opt-ai-enabled');
-    if (targetInput && !targetInput.disabled) targetInput.focus?.();
-  });
   $('btn-smart-test-selectors')?.addEventListener('click', () =>
     handleTestSelectors({
       resultEl: $('smart-selector-test-result'),
@@ -1208,25 +787,8 @@ export function wireSmartAssistantEvents() {
       checkBoilerplate: true
     })
   );
-  $('smart-ai-hint')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleSmartAnalyzeWithAi();
-    }
-  });
   $('btn-smart-save-rule')?.addEventListener('click', handleSaveDomainRule);
-  $('btn-smart-report-issue')?.addEventListener('click', openReportIssueModal);
-  $('report-include-url')?.addEventListener('change', updateReportModalPrefillUi);
-  $('report-index-url')?.addEventListener('input', updateReportModalPrefillUi);
-  $('btn-confirm-report-issue')?.addEventListener('click', confirmReportIssueRedirect);
-  $('btn-confirm-ai-disclaimer')?.addEventListener('click', async () => {
-    const dialog = $('ai-disclaimer-modal');
-    state.options.aiConsentAccepted = true;
-    await saveOptions();
-    if (dialog?.open) dialog.close('confirm');
-    else dialog?.removeAttribute?.('open');
-    const cb = pendingAiDisclaimerCallback;
-    pendingAiDisclaimerCallback = null;
-    if (cb) cb();
-  });
+
+  wireAiAssistantEvents();
+  wireReportIssueEvents();
 }
