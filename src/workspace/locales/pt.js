@@ -1,5 +1,5 @@
 export const PT_MESSAGES = {
-  brandSub: 'Extrator por volumes e empacotador EPUB para leitura offline',
+  brandSub: 'Converta páginas da web, livros em capítulos e abas abertas em e-books offline',
   urlLabel: 'URL da página da obra ou capítulo',
   urlPlaceholder: 'https://example.com/series/minha-obra/',
   btnLoadSeries: 'Carregar Obra',
@@ -44,7 +44,7 @@ export const PT_MESSAGES = {
   progressPaused: 'Pausado — clique em Retomar',
   progressDone: 'Concluído!',
   readerHint:
-    'Os livros são empacotados no padrão EPUB 2/3 (com capa, sumário e metadados de volume), HTML único offline, Markdown ou TXT.',
+    'Os livros são exportados em EPUB 2/3 (com capa, sumário e metadados de volume), PDF pronto para impressão, HTML único offline, Markdown ou TXT.',
   metaHeading: 'Metadados da Obra',
   btnSaveLibrary: 'Salvar na Biblioteca',
   parserBadge: 'Parser: {name}',
@@ -582,7 +582,7 @@ export const PT_MESSAGES = {
   ariaCloseModal: 'Fechar',
   aboutOverviewHeading: 'Sobre a Extensão',
   aboutOverviewDesc:
-    'Extrai web novels, light novels, artigos e abas abertas diretamente no navegador e empacota em arquivos EPUB 2/3, PDF (Salvar como PDF), HTML Único Offline, Markdown e TXT organizados por volumes.',
+    'Converte páginas da web, artigos, wikis, livros em capítulos e abas abertas diretamente no navegador em arquivos EPUB 2/3, PDF (Salvar como PDF), HTML Único Offline, Markdown e TXT.',
   aboutPrivacyDesc:
     'Extração e empacotamento rodam no navegador, sem conta, sem servidor próprio e sem telemetria. Se você optar pelo Assistente de IA no Universal Smart Extractor, apenas um resumo estrutural vai para o endpoint configurado por você (ou para um servidor local como Ollama). Código aberto sob licença GNU AGPLv3.',
   aboutHowToHeading: 'Como Usar em 3 Passos',

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>Compatibility Matrix &amp; Supported Patterns — WebPullBook</title>
-  <meta name="description" content="Four-tier WebPullBook compatibility matrix: verified adapters, WordPress/Madara layouts, generic HTML and SPA extraction, limitations, and browser coverage.">
+  <meta name="description" content="Four-tier WebPullBook compatibility matrix: verified adapters, WordPress, Madara, MediaWiki, generic HTML/SPA extraction, limits, and browsers.">
   <link rel="canonical" href="https://wiltongabriel.github.io/WebPullBook/compatibility.html">
   <link rel="alternate" hreflang="en" href="https://wiltongabriel.github.io/WebPullBook/compatibility.html">
   <link rel="alternate" hreflang="pt-BR" href="https://wiltongabriel.github.io/WebPullBook/pt/compatibility.html">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WebPullBook">
   <meta property="og:title" content="Compatibility Matrix &amp; Supported Patterns — WebPullBook">
-  <meta property="og:description" content="Verified adapters, structural WordPress/Madara layouts, generic HTML and SPA extraction capabilities, known limitations, and browser compatibility.">
+  <meta property="og:description" content="Verified adapters, WordPress, Madara, and MediaWiki layouts, generic HTML and SPA extraction capabilities, known limitations, and browser support.">
   <meta property="og:url" content="https://wiltongabriel.github.io/WebPullBook/compatibility.html">
   <meta property="og:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -210,6 +210,12 @@
                 <td><span class="badge warn">Structural match</span></td>
                 <td>Shares the same WordPress novel DOM layout as Central Novel; awaiting individual live reports.</td>
               </tr>
+              <tr>
+                <td><strong>MediaWiki wikis, encyclopedias &amp; subpage books</strong> (<code>.mw-parser-output</code>)</td>
+                <td><code>mediawiki</code></td>
+                <td><span class="badge warn">Structural match</span></td>
+                <td>Single articles and multi-page subpage book indexes; strips editorial notices, navboxes, and edit links while preserving citations for EPUB 3 pop-up footnotes; awaiting broader live reports.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -348,7 +354,7 @@
             <img class="brand-logo" src="assets/images/icon.svg" alt="" width="28" height="28">
             <span>WebPullBook</span>
           </a>
-          <p>Open-source Manifest V3 browser extension for extracting web novels, serialized fiction, articles, and open tabs into EPUB 2/3, HTML, Markdown, and TXT ebooks.</p>
+          <p>Open-source Manifest V3 browser extension that turns web pages, articles, wikis, multi-chapter books, and open tabs into clean EPUB 2/3, PDF, HTML, Markdown, and TXT ebooks.</p>
         </div>
 
         <div class="footer-col">

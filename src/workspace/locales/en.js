@@ -1,5 +1,5 @@
 export const EN_MESSAGES = {
-  brandSub: 'Volume-aware web book extractor & EPUB packager for offline reading',
+  brandSub: 'Turn web pages, multi-chapter books, and open tabs into clean offline e-books',
   urlLabel: 'Series index or chapter URL',
   urlPlaceholder: 'https://example.com/series/my-book/',
   btnLoadSeries: 'Load Series',
@@ -44,7 +44,7 @@ export const EN_MESSAGES = {
   progressPaused: 'Paused — click Resume',
   progressDone: 'Done!',
   readerHint:
-    'Books are packaged using standard EPUB 2/3 (with cover, TOC, and volume metadata), offline single-file HTML, Markdown, or TXT.',
+    'Books are exported as standard EPUB 2/3 (with cover, TOC, and volume metadata), print-ready PDF, offline single-file HTML, Markdown, or TXT.',
   metaHeading: 'Book Metadata',
   btnSaveLibrary: 'Save to Library',
   parserBadge: 'Parser: {name}',
@@ -582,7 +582,7 @@ export const EN_MESSAGES = {
   ariaCloseModal: 'Close',
   aboutOverviewHeading: 'About This Extension',
   aboutOverviewDesc:
-    'Extracts web novels, light novels, articles, and open browser tabs directly in your browser and packages them into volume-organized EPUB 2/3, PDF (Save as PDF), Single-File HTML, Markdown, and TXT files.',
+    'Converts web pages, articles, wikis, multi-chapter books, and open browser tabs directly in your browser into EPUB 2/3, PDF (Save as PDF), Single-File HTML, Markdown, and TXT files.',
   aboutPrivacyDesc:
     'Extraction and packaging run in your browser with no account, no developer server, and zero telemetry. If you opt into the AI Assistant inside the Universal Smart Extractor, only a structural page summary is sent to your own configured API provider or local server (such as Ollama). Open source under GNU AGPLv3.',
   aboutHowToHeading: 'How to Use in 3 Steps',

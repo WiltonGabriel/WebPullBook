@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>Matriz de Compatibilidade &amp; Padrões — WebPullBook</title>
-  <meta name="description" content="Matriz de compatibilidade em 4 níveis do WebPullBook: adaptadores verificados, temas WordPress/Madara, extração HTML/SPA, limitações e suporte a navegadores.">
+  <meta name="description" content="Matriz de compatibilidade em 4 níveis do WebPullBook: adaptadores verificados, WordPress, Madara, MediaWiki, extração HTML/SPA e navegadores.">
   <link rel="canonical" href="https://wiltongabriel.github.io/WebPullBook/pt/compatibility.html">
   <link rel="alternate" hreflang="en" href="https://wiltongabriel.github.io/WebPullBook/compatibility.html">
   <link rel="alternate" hreflang="pt-BR" href="https://wiltongabriel.github.io/WebPullBook/pt/compatibility.html">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WebPullBook">
   <meta property="og:title" content="Matriz de Compatibilidade &amp; Padrões Suportados — WebPullBook">
-  <meta property="og:description" content="Adaptadores verificados, layouts estruturais WordPress/Madara, extração genérica HTML e SPA, limitações conhecidas e suporte a navegadores.">
+  <meta property="og:description" content="Adaptadores verificados, layouts WordPress, Madara e MediaWiki, extração genérica HTML e SPA, limitações conhecidas e suporte a navegadores.">
   <meta property="og:url" content="https://wiltongabriel.github.io/WebPullBook/pt/compatibility.html">
   <meta property="og:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -210,6 +210,12 @@
                 <td><span class="badge warn">Compatibilidade estrutural</span></td>
                 <td>Compartilha a mesma estrutura DOM de temas WordPress do Central Novel; aguardando relatos individuais em uso real.</td>
               </tr>
+              <tr>
+                <td><strong>Wikis MediaWiki, enciclopédias e livros em subpáginas</strong> (<code>.mw-parser-output</code>)</td>
+                <td><code>mediawiki</code></td>
+                <td><span class="badge warn">Compatibilidade estrutural</span></td>
+                <td>Artigos únicos e índices de livros em subpáginas; remove avisos editoriais, caixas de navegação e links de edição preservando citações para notas pop-up EPUB 3; aguardando mais relatos em uso real.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -348,7 +354,7 @@
             <img class="brand-logo" src="../assets/images/icon.svg" alt="" width="28" height="28">
             <span>WebPullBook</span>
           </a>
-          <p>Extensão de navegador open source (Manifest V3) para extrair web novels, ficções seriadas, artigos e abas abertas em ebooks EPUB 2/3, HTML, Markdown e TXT.</p>
+          <p>Extensão de navegador open source (Manifest V3) que transforma páginas da web, artigos, wikis, livros em capítulos e abas abertas em ebooks EPUB 2/3, PDF, HTML, Markdown e TXT.</p>
         </div>
 
         <div class="footer-col">

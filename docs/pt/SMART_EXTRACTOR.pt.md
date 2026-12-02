@@ -3,7 +3,7 @@
 > **English:** Veja [SMART_EXTRACTOR.md](../SMART_EXTRACTOR.md) para a documentação original em inglês.  
 > **Página no Site:** [Funcionalidades — Seção 3](https://wiltongabriel.github.io/WebPullBook/pt/features.html#smart-extractor)
 
-O **Universal Smart Extractor** (`src/core/smart-extractor.js` + `src/parsers/generic-html.js`) extrai páginas e obras de sites sem adaptador dedicado, combinando heurísticas locais, Modos de Extração configuráveis, pista pela URL do 1º capítulo, seletor visual interativo e análise opcional por IA (`src/core/ai-analyzer.js`).
+O **Universal Smart Extractor** (fachada `src/core/smart-extractor.js` sobre os módulos `src/core/smart-*.js` + `src/parsers/generic-html.js`) extrai páginas e obras de sites sem adaptador dedicado, combinando heurísticas locais, Modos de Extração configuráveis, pista pela URL do 1º capítulo, seletor visual interativo e análise opcional por IA (`src/core/ai-analyzer.js`).
 
 ---
 
@@ -12,7 +12,7 @@ O **Universal Smart Extractor** (`src/core/smart-extractor.js` + `src/parsers/ge
 Ao abrir uma URL via `GenericHtmlParser`:
 
 1. **Múltiplos Sinais de Lista e Feeds (`discoverListCandidates`):**
-   - Pontua grupos de links por molde de URL e consistência de caminho, descartando nuvens de tags/gêneros e cartões de obras relacionadas (`isGenreOrTagCluster`, `isRelatedSeriesCardCluster`, `isTaxonomyUrl`).
+   - Pontua grupos de links por molde de URL e consistência de caminho, descartando links inline em parágrafos de prosa, nuvens de tags/gêneros, URLs e namespaces utilitários de wiki (`?action=edit`, `redlink`, `oldid`, `diff`, `Special:`/`Especial:`/`Ficheiro:`/`Categoria:`), blocos editoriais de wiki (`.navbox`, `.hatnote`, `.ambox`, `.references`, `.reflist`) e cartões de obras relacionadas (`isGenreOrTagCluster`, `isRelatedSeriesCardCluster`, `isTaxonomyUrl`).
    - Reconhece listas em menus `<select>` (`extractSelectChapters`), blocos JSON-LD `ItemList`, sumários laterais de documentação (`<aside>`/`<nav>`) e feeds RSS/Atom (`parseRssAtomFeed`).
    - Produz diagnóstico estruturado (`smartDiagnostics`) com nível de confiança `high`, `ambiguous` ou `none`.
 2. **Linhas JS sem Link e Verificação de "Próximo Capítulo":**

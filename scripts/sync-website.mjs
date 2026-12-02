@@ -142,6 +142,10 @@ const PT_TRANSLATIONS = {
   'Structural match': 'Compatibilidade estrutural',
   'Shares the same WordPress novel DOM layout as Central Novel; awaiting individual live reports.':
     'Compartilha a mesma estrutura DOM de temas WordPress do Central Novel; aguardando relatos individuais em uso real.',
+  'MediaWiki wikis, encyclopedias & subpage books (`.mw-parser-output`)':
+    'Wikis MediaWiki, enciclopédias e livros em subpáginas (`.mw-parser-output`)',
+  'Single articles and multi-page subpage book indexes; strips editorial notices, navboxes, and edit links while preserving citations for EPUB 3 pop-up footnotes; awaiting broader live reports.':
+    'Artigos únicos e índices de livros em subpáginas; remove avisos editoriais, caixas de navegação e links de edição preservando citações para notas pop-up EPUB 3; aguardando mais relatos em uso real.',
 
   // Tier 3
   'Static HTML chapter indexes, blogs & paginated lists (`rel="next"`)':

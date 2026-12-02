@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>Features &amp; Export Profiles — WebPullBook</title>
-  <meta name="description" content="WebPullBook features: active-tab DOM capture, SPA mode, Export Profiles, Cover Editor, Merge Tabs, Safe Mode, and Library.">
+  <meta name="description" content="WebPullBook features: MediaWiki and Universal Smart Extractor, Export Profiles, Cover Editor, Merge Tabs, short-chapter filter, and phased export.">
   <link rel="canonical" href="https://wiltongabriel.github.io/WebPullBook/features.html">
   <link rel="alternate" hreflang="en" href="https://wiltongabriel.github.io/WebPullBook/features.html">
   <link rel="alternate" hreflang="pt-BR" href="https://wiltongabriel.github.io/WebPullBook/pt/features.html">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WebPullBook">
   <meta property="og:title" content="Features &amp; Export Profiles — WebPullBook Web-to-EPUB Extension">
-  <meta property="og:description" content="DOM extraction, SPA rendering, multi-format Export Profiles, Cover Editor, Merge Tabs Merge &amp; Batch, image deduplication, Safe Mode, and Library tracking.">
+  <meta property="og:description" content="MediaWiki and Universal Smart Extractor, SPA rendering, multi-format Export Profiles, Cover Editor, Merge Tabs, short-chapter filter, Safe Mode, and Library.">
   <meta property="og:url" content="https://wiltongabriel.github.io/WebPullBook/features.html">
   <meta property="og:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -23,7 +23,7 @@
   <meta property="og:locale:alternate" content="pt_BR">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Features &amp; Export Profiles — WebPullBook">
-  <meta name="twitter:description" content="How WebPullBook converts web novels, serialized fiction, and open tabs into EPUB 2/3, HTML, Markdown, and TXT ebooks.">
+  <meta name="twitter:description" content="How WebPullBook converts web pages, articles, wikis, multi-chapter books, and open tabs into EPUB 2/3, PDF, HTML, Markdown, and TXT ebooks.">
   <meta name="twitter:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta name="twitter:image:alt" content="WebPullBook features and workspace preview">
   <link rel="icon" href="favicon.ico" sizes="any">
@@ -245,7 +245,7 @@
           <article class="card">
             <h3>Automatic Discovery &amp; SPA Fallback</h3>
             <ul>
-              <li><strong>Multi-Signal Chapter Detection:</strong> Evaluates link-cluster URL templates, <code>&lt;select&gt;</code> chapter dropdowns, JSON-LD <code>ItemList</code> metadata, documentation sidebars, and RSS/Atom feeds while rejecting tag/genre clouds.</li>
+              <li><strong>Multi-Signal Chapter Detection:</strong> Evaluates link-cluster URL templates, <code>&lt;select&gt;</code> chapter dropdowns, JSON-LD <code>ItemList</code> metadata, documentation sidebars, and RSS/Atom feeds while rejecting tag/genre clouds, inline links inside prose paragraphs, and wiki utility links/navboxes (plus a dedicated <strong>MediaWiki</strong> adapter for wiki articles and subpage books).</li>
               <li><strong>JS Rows &amp; Sequential Links:</strong> Detects non-link JS rows (such as clickable <code>button</code>/<code>div</code> items without <code>href</code>) and verifies <em>"Next Chapter"</em> links with a 1-hop preview before crawling sequentially.</li>
               <li><strong>Prose Isolation &amp; SPA Rendering:</strong> Rejects deceptive thin containers to isolate real chapter text and falls back to background tab rendering (<code>TabRenderPool</code>) if static HTML returns an empty JS shell.</li>
             </ul>
@@ -306,7 +306,7 @@
 
           <article class="card">
             <h3>Network, SPA &amp; Resilience</h3>
-            <p>Toggle <strong>Safe Mode</strong> anytime during downloads (1x sequential pacing, jitter, batch cooldowns, and HTTP <code>Retry-After</code>), set an independent manual delay slider (<code>0–30000 ms</code>), pause automatically on HTTP <code>429/503</code>, continue past broken pages and re-run <strong>Retry Failed</strong>, skip HTTP <code>404</code>s, or enable <strong>SPA / JavaScript Tab Mode</strong>.</p>
+            <p>Toggle <strong>Safe Mode</strong> anytime during downloads (1x sequential pacing, jitter, batch cooldowns, and HTTP <code>Retry-After</code>), set an independent manual delay slider (<code>0–30000 ms</code>), optionally skip very short image-free chapters (off by default, 50-word minimum), track real multi-phase export progress (chapters, cover, images, packaging, saving), clear the active series cleanly with <strong>Clear Series</strong>, pause automatically on HTTP <code>429/503</code>, re-run <strong>Retry Failed</strong>, skip HTTP <code>404</code>s, or enable <strong>SPA / JavaScript Tab Mode</strong>.</p>
           </article>
 
           <article class="card">
@@ -413,7 +413,7 @@
             <img class="brand-logo" src="assets/images/icon.svg" alt="" width="28" height="28">
             <span>WebPullBook</span>
           </a>
-          <p>Open-source Manifest V3 browser extension for extracting web novels, serialized fiction, articles, and open tabs into EPUB 2/3, HTML, Markdown, and TXT ebooks.</p>
+          <p>Open-source Manifest V3 browser extension that turns web pages, articles, wikis, multi-chapter books, and open tabs into clean EPUB 2/3, PDF, HTML, Markdown, and TXT ebooks.</p>
         </div>
 
         <div class="footer-col">

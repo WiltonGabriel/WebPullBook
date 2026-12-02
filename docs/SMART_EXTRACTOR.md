@@ -3,7 +3,7 @@
 > **Português:** Veja [SMART_EXTRACTOR.pt.md](pt/SMART_EXTRACTOR.pt.md) para a versão em português brasileiro.  
 > **Website Reference:** [Features — Section 3](https://wiltongabriel.github.io/WebPullBook/features.html#smart-extractor)
 
-The **Universal Smart Extractor** (`src/core/smart-extractor.js` + `src/parsers/generic-html.js`) handles unfamiliar websites that do not match a dedicated structural adapter. It combines deterministic local heuristics, configurable Extraction Modes, 1st-chapter URL seeding, an interactive on-page selector, and an optional AI analysis step (`src/core/ai-analyzer.js`).
+The **Universal Smart Extractor** (`src/core/smart-extractor.js` facade over `src/core/smart-*.js` + `src/parsers/generic-html.js`) handles unfamiliar websites that do not match a dedicated structural adapter. It combines deterministic local heuristics, configurable Extraction Modes, 1st-chapter URL seeding, an interactive on-page selector, and an optional AI analysis step (`src/core/ai-analyzer.js`).
 
 ---
 
@@ -12,7 +12,7 @@ The **Universal Smart Extractor** (`src/core/smart-extractor.js` + `src/parsers/
 When loading a URL through `GenericHtmlParser`:
 
 1. **Multi-Signal Link & Feed Discovery (`discoverListCandidates`):**
-   - Evaluates link clusters using URL template fingerprinting and path consistency, while rejecting tag clouds, genre navigation blocks, and related-series cards (`isGenreOrTagCluster`, `isRelatedSeriesCardCluster`, `isTaxonomyUrl`).
+   - Evaluates link clusters using URL template fingerprinting and path consistency, while rejecting inline links inside prose paragraphs, tag clouds, genre navigation blocks, wiki utility URLs/namespaces (`?action=edit`, `redlink`, `oldid`, `diff`, `Special:`/`Especial:`/`File:`/`Category:`), wiki editorial/navbox blocks (`.navbox`, `.hatnote`, `.ambox`, `.references`, `.reflist`), and related-series cards (`isGenreOrTagCluster`, `isRelatedSeriesCardCluster`, `isTaxonomyUrl`).
    - Supports `<select>` chapter dropdowns (`extractSelectChapters`), JSON-LD `ItemList` blocks, documentation sidebar `<nav>`/`<aside>` links sharing the page prefix, and RSS/Atom feed detection (`parseRssAtomFeed`).
    - Surfaces **high**, **ambiguous** (shows quick candidate polls inside the Assistant), or **none** confidence signals (`smartDiagnostics`).
 2. **Non-Link JS Rows & 1-Hop Next Verification:**

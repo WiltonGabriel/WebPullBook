@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>Funcionalidades &amp; Perfis de Exportação — WebPullBook</title>
-  <meta name="description" content="Recursos do WebPullBook: captura da aba ativa, Modo SPA, Perfis de Exportação, Editor de Capa, Juntar Abas, Modo Seguro e Biblioteca.">
+  <meta name="description" content="Recursos do WebPullBook: suporte a MediaWiki, Universal Smart Extractor, Perfis de Exportação, Editor de Capa, Juntar Abas e progresso em fases.">
   <link rel="canonical" href="https://wiltongabriel.github.io/WebPullBook/pt/features.html">
   <link rel="alternate" hreflang="en" href="https://wiltongabriel.github.io/WebPullBook/features.html">
   <link rel="alternate" hreflang="pt-BR" href="https://wiltongabriel.github.io/WebPullBook/pt/features.html">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WebPullBook">
   <meta property="og:title" content="Funcionalidades &amp; Perfis de Exportação — WebPullBook">
-  <meta property="og:description" content="Extração de DOM, Modo SPA, Perfis de Exportação multiformato, Editor de Capa, Juntar Abas (Unificar e Lote), deduplicação de imagens, Modo Seguro e Biblioteca.">
+  <meta property="og:description" content="Suporte a MediaWiki, Universal Smart Extractor, Modo SPA, Perfis de Exportação, Editor de Capa, Juntar Abas, filtro de capítulos curtos e Biblioteca.">
   <meta property="og:url" content="https://wiltongabriel.github.io/WebPullBook/pt/features.html">
   <meta property="og:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -23,7 +23,7 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Funcionalidades &amp; Perfis de Exportação — WebPullBook">
-  <meta name="twitter:description" content="Como o WebPullBook converte web novels, ficções seriadas e abas abertas em ebooks EPUB 2/3, HTML, Markdown e TXT.">
+  <meta name="twitter:description" content="Como o WebPullBook transforma páginas da web, artigos, wikis, livros em capítulos e abas em ebooks EPUB 2/3, PDF, HTML, Markdown e TXT.">
   <meta name="twitter:image" content="https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png">
   <meta name="twitter:image:alt" content="Funcionalidades e prévia do workspace do WebPullBook">
   <link rel="icon" href="../favicon.ico" sizes="any">
@@ -245,7 +245,7 @@
           <article class="card">
             <h3>Descoberta Automática &amp; Fallback SPA</h3>
             <ul>
-              <li><strong>Múltiplos Sinais Estruturais:</strong> Analisa agrupamentos de links e moldes de URL, menus <code>&lt;select&gt;</code>, JSON-LD <code>ItemList</code>, sumários de documentação e feeds RSS/Atom, filtrando blocos de tags ou gêneros.</li>
+              <li><strong>Múltiplos Sinais Estruturais:</strong> Analisa agrupamentos de links e moldes de URL, menus <code>&lt;select&gt;</code>, JSON-LD <code>ItemList</code>, sumários de documentação e feeds RSS/Atom, filtrando blocos de tags/gêneros, links inline em parágrafos de prosa e URLs/navboxes de wiki (além de adaptador dedicado a <strong>MediaWiki</strong> para artigos e livros em subpáginas).</li>
               <li><strong>Linhas JS &amp; Botão Próximo:</strong> Detecta listas sem link direto (botões ou blocos clicáveis sem <code>href</code>) e verifica links de <em>"Próximo Capítulo"</em> em 1 passo antes de iniciar a coleta sequencial.</li>
               <li><strong>Isolamento de Texto &amp; Modo SPA:</strong> Descarta blocos enganosos com texto curto para isolar a prosa real do capítulo e recorre à renderização em aba auxiliar (<code>TabRenderPool</code>) quando o HTML estático vem vazio.</li>
             </ul>
@@ -306,7 +306,7 @@
 
           <article class="card">
             <h3>Rede, SPA &amp; Resiliência</h3>
-            <p>Ligue ou desligue o <strong>Modo Seguro</strong> durante o download (requisições 1x sequenciais, jitter, descanso entre lotes e respeito a <code>Retry-After</code>), ajuste o atraso manual entre capítulos (<code>0–30000 ms</code>) de forma independente, pause automaticamente em HTTP <code>429/503</code>, recupere falhas com <strong>Tentar Falhos</strong>, pule <code>404</code> ou ative o <strong>Modo SPA / JavaScript</strong>.</p>
+            <p>Ligue ou desligue o <strong>Modo Seguro</strong> durante o download (requisições 1x sequenciais, jitter, descanso entre lotes e respeito a <code>Retry-After</code>), ajuste o atraso manual entre capítulos (<code>0–30000 ms</code>), ative se quiser o filtro de capítulos curtos sem imagens (desativado por padrão, mínimo de 50 palavras), acompanhe o progresso em múltiplas fases reais, limpe a tela com <strong>Limpar Obra</strong>, pause em HTTP <code>429/503</code>, recupere falhas com <strong>Tentar Falhos</strong> ou use o <strong>Modo SPA / JavaScript</strong>.</p>
           </article>
 
           <article class="card">
@@ -413,7 +413,7 @@
             <img class="brand-logo" src="../assets/images/icon.svg" alt="" width="28" height="28">
             <span>WebPullBook</span>
           </a>
-          <p>Extensão de navegador open source (Manifest V3) para extrair web novels, ficções seriadas, artigos e abas abertas em ebooks EPUB 2/3, HTML, Markdown e TXT.</p>
+          <p>Extensão de navegador open source (Manifest V3) que transforma páginas da web, artigos, wikis, livros em capítulos e abas abertas em ebooks EPUB 2/3, PDF, HTML, Markdown e TXT.</p>
         </div>
 
         <div class="footer-col">
