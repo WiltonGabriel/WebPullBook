@@ -43,6 +43,20 @@ export const DEFAULT_OPTIONS = {
   pdfChapterBreak: true,
   mdYamlFrontmatter: false,
   parserId: 'auto',
+  extractionMode: 'auto',
+  smartAskAmbiguous: true,
+  smartConfirmNext: true,
+  smartIncludeSidebar: true,
+  smartAutoFillSelectors: true,
+  smartFirstChapterUrl: '',
+  smartSecondChapterUrl: '',
+  customNextSelector: '',
+  aiEnabled: false,
+  aiConsentAccepted: false,
+  aiProvider: 'gemini',
+  aiApiKey: '',
+  aiBaseUrl: '',
+  aiModel: 'gemini-3.6-flash',
   customListSelector: '',
   customContentSelector: '',
   customExcludeSelector: '',
@@ -135,6 +149,45 @@ const LEGACY_PRESET_MAP = {
   legacy: 'compat'
 };
 
+export const EXTRACTION_MODES = {
+  auto: {
+    smartAskAmbiguous: true,
+    smartConfirmNext: true,
+    smartIncludeSidebar: true,
+    smartAutoFillSelectors: true,
+    crawlNextLinks: true
+  },
+  assisted: {
+    smartAskAmbiguous: true,
+    smartConfirmNext: true,
+    smartIncludeSidebar: true,
+    smartAutoFillSelectors: true,
+    crawlNextLinks: true
+  },
+  manual: {
+    smartAskAmbiguous: false,
+    smartConfirmNext: true,
+    smartIncludeSidebar: false,
+    smartAutoFillSelectors: false,
+    crawlNextLinks: false
+  }
+};
+
+export function resolveExtractionMode(opts = {}) {
+  const mode = String(opts.extractionMode || 'auto').trim();
+  if (mode === 'custom') return 'custom';
+  if (mode === 'assisted' && Object.entries(EXTRACTION_MODES.assisted).every(([k, v]) => Boolean(opts[k]) === v)) {
+    return 'assisted';
+  }
+  if (mode === 'manual' && Object.entries(EXTRACTION_MODES.manual).every(([k, v]) => Boolean(opts[k]) === v)) {
+    return 'manual';
+  }
+  if (Object.entries(EXTRACTION_MODES.auto).every(([k, v]) => Boolean(opts[k]) === v)) {
+    return mode === 'assisted' ? 'assisted' : 'auto';
+  }
+  return 'custom';
+}
+
 export function normalizeReaderPresetId(raw) {
   const key = String(raw || '').trim();
   if (key === 'custom' || Object.hasOwn(READER_PRESETS, key)) return key;
@@ -192,7 +245,16 @@ export const state = {
   firefoxPermMissing: false,
   onCacheChanged: null,
   onLibraryUpdateAfterExport: null,
-  onOpenChapterPreview: null
+  onOpenChapterPreview: null,
+  smartDiagnostics: null,
+  smartAssistantOpen: false,
+  smartCrawlAbort: null,
+  aiResult: null,
+  aiRunning: false,
+  lastRemovedChaptersSnapshot: null,
+  onSmartReloadRequested: null,
+  onSmartNextPicked: null,
+  onSmartPreviewPickUpdated: null
 };
 
 export const $ = (id) => document.getElementById(id);

@@ -405,8 +405,10 @@ export function initConfirmModal() {
     const action = pendingConfirmAction;
     pendingConfirmAction = null;
     if (action) await action();
-    if (dialog.open) {
+    if (dialog.open && typeof dialog.close === 'function') {
       dialog.close('confirm');
+    } else {
+      dialog.removeAttribute('open');
     }
   });
 }
@@ -419,5 +421,9 @@ export function openConfirmModal({ title, desc, confirmLabel, onConfirm }) {
   $('confirm-reset-desc').textContent = desc;
   $('btn-confirm-reset-all').textContent = confirmLabel;
   pendingConfirmAction = onConfirm;
-  dialog.showModal();
+  if (typeof dialog.showModal === 'function') {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute('open', '');
+  }
 }

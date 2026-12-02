@@ -1,4 +1,4 @@
-import { sanitizeFilename } from '../core/parser-engine.js';
+import { AI_PROVIDERS, sanitizeFilename } from '../core/parser-engine.js';
 import { DEFAULT_CACHE_TTL_DAYS } from '../core/cache-store.js';
 import { getBookLocaleLabels } from '../core/epub-templates.js';
 import { getParserById, parserRegistry } from '../parsers/index.js';
@@ -7,8 +7,10 @@ import { setButtonLabel } from './icons.js';
 import {
   $,
   DEFAULT_OPTIONS,
+  EXTRACTION_MODES,
   READER_PRESETS,
   normalizeReaderPresetId,
+  resolveExtractionMode,
   resolveReaderPreset,
   state,
   t
@@ -37,12 +39,25 @@ export const SITE_SCOPED_OPTION_KEYS = [
   'customListSelector',
   'customContentSelector',
   'customExcludeSelector',
-  'customStripPatterns'
+  'customStripPatterns',
+  'smartFirstChapterUrl',
+  'smartSecondChapterUrl',
+  'customNextSelector'
 ];
+
+export const SENSITIVE_OPTION_KEYS = ['aiApiKey'];
 
 export function stripSiteScopedOptions(opts) {
   const clean = { ...(opts || {}) };
   for (const key of SITE_SCOPED_OPTION_KEYS) {
+    clean[key] = '';
+  }
+  return clean;
+}
+
+export function stripSensitiveOptions(opts) {
+  const clean = { ...(opts || {}) };
+  for (const key of SENSITIVE_OPTION_KEYS) {
     clean[key] = '';
   }
   return clean;
@@ -89,7 +104,9 @@ export function sanitizeImportedOptions(raw) {
     pdfMargins: new Set(['standard', 'compact', 'wide']),
     infoPageMode: new Set(['always', 'auto', 'none']),
     tocPageMode: new Set(['always', 'auto', 'none']),
-    bookStartPage: new Set(['chapter', 'cover', 'info', 'toc'])
+    bookStartPage: new Set(['chapter', 'cover', 'info', 'toc']),
+    extractionMode: new Set(['auto', 'assisted', 'manual', 'custom']),
+    aiProvider: new Set(['gemini', 'openai', 'ollama', 'local-openai'])
   };
 
   for (const key of Object.keys(DEFAULT_OPTIONS)) {
@@ -132,7 +149,7 @@ export function sanitizeImportedOptions(raw) {
   }
   clean.includeTocPage = clean.tocPageMode !== 'none';
   clean.grayscaleImages = false;
-  return clean;
+  return stripSensitiveOptions(clean);
 }
 
 export function applyThemeChoice(theme) {
@@ -308,6 +325,72 @@ export function applyReaderPreset(presetKey) {
     return;
   }
   state.options = { ...state.options, ...cfg, readerPreset: presetKey };
+  syncOptionsToUi();
+}
+
+export function updateExtractionModeSummary() {
+  const mode = state.options.extractionMode || 'auto';
+  const keyMap = {
+    auto: 'extractionSummaryAuto',
+    assisted: 'extractionSummaryAssisted',
+    manual: 'extractionSummaryManual',
+    custom: 'extractionSummaryCustom'
+  };
+  const summaryEl = $('adv-extraction-mode-summary');
+  if (summaryEl) {
+    summaryEl.textContent = t(keyMap[mode] || 'extractionSummaryAuto');
+  }
+  const parserId = $('opt-parser')?.value || state.options.parserId || 'auto';
+  const isManual = mode === 'manual';
+  for (const toggleId of [
+    'opt-smart-ask-ambiguous',
+    'opt-smart-confirm-next',
+    'opt-smart-include-sidebar',
+    'opt-smart-autofill-selectors',
+    'opt-crawl-next'
+  ]) {
+    const el = $(toggleId);
+    if (el) el.disabled = isManual;
+  }
+  const noteEl = $('smart-extractor-parser-note');
+  if (noteEl) {
+    const usingSmart = parserId === 'auto' || parserId === 'generic-html';
+    noteEl.classList.toggle('hidden', usingSmart);
+  }
+}
+
+export function updateAiProviderFieldsUi() {
+  const provEl = $('opt-ai-provider');
+  const modelEl = $('opt-ai-model');
+  const baseEl = $('opt-ai-base-url');
+  const keyEl = $('opt-ai-api-key');
+  const keyWrap = $('ai-key-field-wrap');
+  if (!provEl) return;
+  const cfg = AI_PROVIDERS[provEl.value] || AI_PROVIDERS.gemini;
+  if (modelEl) {
+    modelEl.placeholder = cfg.defaultModel;
+  }
+  if (baseEl) {
+    baseEl.placeholder = cfg.defaultBaseUrl;
+  }
+  if (keyEl) {
+    keyEl.placeholder = cfg.isLocal ? t('placeholderAiKeyOptional') : 'AIza... / sk-...';
+  }
+  if (keyWrap) {
+    keyWrap.classList.toggle('muted-field', cfg.isLocal);
+  }
+}
+
+export function applyExtractionMode(modeKey) {
+  const cfg = EXTRACTION_MODES[modeKey];
+  if (!cfg) {
+    state.options.extractionMode = 'custom';
+    if ($('adv-extraction-mode')) $('adv-extraction-mode').value = 'custom';
+    if ($('opt-extraction-mode')) $('opt-extraction-mode').value = 'custom';
+    updateExtractionModeSummary();
+    return;
+  }
+  state.options = { ...state.options, ...cfg, extractionMode: modeKey };
   syncOptionsToUi();
 }
 
@@ -549,6 +632,23 @@ export function syncOptionsToUi() {
   $('opt-pdf-chapter-break').checked = o.pdfChapterBreak !== false;
   $('opt-md-yaml').checked = Boolean(o.mdYamlFrontmatter);
   $('opt-parser').value = o.parserId;
+  if ($('adv-extraction-mode')) $('adv-extraction-mode').value = o.extractionMode || 'auto';
+  if ($('opt-extraction-mode')) $('opt-extraction-mode').value = o.extractionMode || 'auto';
+  if ($('opt-first-chapter-url')) $('opt-first-chapter-url').value = o.smartFirstChapterUrl || '';
+  if ($('opt-second-chapter-url')) $('opt-second-chapter-url').value = o.smartSecondChapterUrl || '';
+  if ($('smart-first-url')) $('smart-first-url').value = o.smartFirstChapterUrl || '';
+  if ($('smart-second-url')) $('smart-second-url').value = o.smartSecondChapterUrl || '';
+  if ($('opt-next-selector')) $('opt-next-selector').value = o.customNextSelector || '';
+  if ($('opt-smart-ask-ambiguous')) $('opt-smart-ask-ambiguous').checked = o.smartAskAmbiguous !== false;
+  if ($('opt-smart-confirm-next')) $('opt-smart-confirm-next').checked = o.smartConfirmNext !== false;
+  if ($('opt-smart-include-sidebar')) $('opt-smart-include-sidebar').checked = o.smartIncludeSidebar !== false;
+  if ($('opt-smart-autofill-selectors')) $('opt-smart-autofill-selectors').checked = o.smartAutoFillSelectors !== false;
+  if ($('opt-ai-enabled')) $('opt-ai-enabled').checked = Boolean(o.aiEnabled);
+  if ($('opt-ai-provider')) $('opt-ai-provider').value = AI_PROVIDERS[o.aiProvider] ? o.aiProvider : 'gemini';
+  if ($('opt-ai-model')) $('opt-ai-model').value = o.aiModel ?? '';
+  if ($('opt-ai-base-url')) $('opt-ai-base-url').value = o.aiBaseUrl || '';
+  if ($('opt-ai-api-key')) $('opt-ai-api-key').value = o.aiApiKey || '';
+  updateAiProviderFieldsUi();
   $('opt-list-selector').value = o.customListSelector;
   $('opt-content-selector').value = o.customContentSelector;
   $('opt-exclude-selector').value = o.customExcludeSelector;
@@ -586,7 +686,12 @@ export function syncOptionsToUi() {
   o.readerPreset = detectedPreset;
   $('reader-preset').value = detectedPreset;
   if ($('adv-reader-preset')) $('adv-reader-preset').value = detectedPreset;
+  const detectedExtraction = resolveExtractionMode(o);
+  o.extractionMode = detectedExtraction;
+  if ($('adv-extraction-mode')) $('adv-extraction-mode').value = detectedExtraction;
+  if ($('opt-extraction-mode')) $('opt-extraction-mode').value = detectedExtraction;
   updateReaderPresetWarning();
+  updateExtractionModeSummary();
   updateTypographyPreview();
   updatePackButtonLabel();
   updateSaveLocationUi();
@@ -595,8 +700,9 @@ export function syncOptionsToUi() {
   updateCoverPreview();
 }
 
-export function readOptionsFromUi({ markCustom = false } = {}) {
+export function readOptionsFromUi({ markCustom = false, markExtractionCustom = false } = {}) {
   const prevPreset = state.options.readerPreset;
+  const prevExtractionMode = state.options.extractionMode || 'auto';
   const ttlParsed = parseInt($('opt-cache-ttl').value, 10);
   const concurrencyParsed = parseInt($('opt-concurrency').value, 10);
   const retriesParsed = parseInt($('opt-retries').value, 10);
@@ -647,6 +753,30 @@ export function readOptionsFromUi({ markCustom = false } = {}) {
     pdfChapterBreak: $('opt-pdf-chapter-break').checked,
     mdYamlFrontmatter: $('opt-md-yaml').checked,
     parserId: $('opt-parser').value || 'auto',
+    extractionMode: markExtractionCustom
+      ? 'custom'
+      : $('opt-extraction-mode')?.value || $('adv-extraction-mode')?.value || prevExtractionMode,
+    smartAskAmbiguous: $('opt-smart-ask-ambiguous')
+      ? $('opt-smart-ask-ambiguous').checked
+      : state.options.smartAskAmbiguous !== false,
+    smartConfirmNext: $('opt-smart-confirm-next')
+      ? $('opt-smart-confirm-next').checked
+      : state.options.smartConfirmNext !== false,
+    smartIncludeSidebar: $('opt-smart-include-sidebar')
+      ? $('opt-smart-include-sidebar').checked
+      : state.options.smartIncludeSidebar !== false,
+    smartAutoFillSelectors: $('opt-smart-autofill-selectors')
+      ? $('opt-smart-autofill-selectors').checked
+      : state.options.smartAutoFillSelectors !== false,
+    smartFirstChapterUrl: ($('opt-first-chapter-url')?.value ?? $('smart-first-url')?.value ?? '').trim(),
+    smartSecondChapterUrl: ($('opt-second-chapter-url')?.value ?? $('smart-second-url')?.value ?? '').trim(),
+    customNextSelector: ($('opt-next-selector')?.value ?? '').trim(),
+    aiEnabled: $('opt-ai-enabled') ? $('opt-ai-enabled').checked : Boolean(state.options.aiEnabled),
+    aiConsentAccepted: Boolean(state.options.aiConsentAccepted),
+    aiProvider: $('opt-ai-provider')?.value || state.options.aiProvider || 'gemini',
+    aiApiKey: ($('opt-ai-api-key')?.value ?? state.options.aiApiKey ?? '').trim(),
+    aiBaseUrl: ($('opt-ai-base-url')?.value ?? state.options.aiBaseUrl ?? '').trim(),
+    aiModel: ($('opt-ai-model')?.value ?? state.options.aiModel ?? '').trim(),
     customListSelector: $('opt-list-selector').value.trim(),
     customContentSelector: $('opt-content-selector').value.trim(),
     customExcludeSelector: $('opt-exclude-selector').value.trim(),
@@ -684,7 +814,17 @@ export function readOptionsFromUi({ markCustom = false } = {}) {
   state.options.readerPreset = resolveReaderPreset(state.options);
   $('reader-preset').value = state.options.readerPreset;
   if ($('adv-reader-preset')) $('adv-reader-preset').value = state.options.readerPreset;
+  state.options.extractionMode = resolveExtractionMode(state.options);
+  if ($('adv-extraction-mode')) $('adv-extraction-mode').value = state.options.extractionMode;
+  if ($('opt-extraction-mode')) $('opt-extraction-mode').value = state.options.extractionMode;
+  if ($('smart-first-url') && $('smart-first-url').value !== state.options.smartFirstChapterUrl) {
+    $('smart-first-url').value = state.options.smartFirstChapterUrl || '';
+  }
+  if ($('smart-second-url') && $('smart-second-url').value !== state.options.smartSecondChapterUrl) {
+    $('smart-second-url').value = state.options.smartSecondChapterUrl || '';
+  }
   updateReaderPresetWarning();
+  updateExtractionModeSummary();
   if (state.options.parserId !== 'auto') {
     state.activeParser = getParserById(state.options.parserId) || state.activeParser;
   }

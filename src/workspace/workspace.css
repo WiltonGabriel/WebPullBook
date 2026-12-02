@@ -890,9 +890,132 @@ input:focus, select:focus, textarea:focus {
   width: 135px;
 }
 
-.vol-inline-input {
+.vol-inline-input,
+.vol-inline-select {
   padding: 0.24rem 0.45rem !important;
   font-size: 0.8rem !important;
+  max-width: 132px;
+}
+
+.chap-delete-btn {
+  padding: 0.14rem 0.34rem !important;
+  color: var(--muted);
+}
+
+.chap-delete-btn:hover:not(:disabled) {
+  color: var(--danger, #dc2626);
+}
+
+.chapters-undo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.smart-seed-section {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.smart-seed-notice {
+  margin-bottom: 0.55rem;
+  padding: 0.48rem 0.72rem;
+  border-radius: 8px;
+  border: 1px solid var(--warn-border, rgba(245, 158, 11, 0.45));
+  background: var(--warn-bg, rgba(245, 158, 11, 0.12));
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.smart-assistant-card {
+  border-color: var(--accent-soft, var(--border));
+}
+
+.smart-poll-area {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.smart-poll-card {
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.smart-poll-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.smart-poll-samples {
+  margin: 0.4rem 0 0 1.15rem;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.smart-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.smart-report-btn {
+  margin-left: auto;
+}
+
+.smart-ai-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ai-digest-pre {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ai-status-ok {
+  color: var(--ok, #16a34a);
+}
+
+.ai-status-err {
+  color: var(--danger, #dc2626);
+}
+
+.muted-field {
+  opacity: 0.72;
+}
+
+@media (max-width: 640px) {
+  .smart-report-btn {
+    margin-left: 0;
+  }
 }
 
 .chap-url-line {

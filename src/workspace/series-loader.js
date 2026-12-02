@@ -14,6 +14,7 @@ import { appendLog, hideBanner, showBanner } from './logger.js';
 import { readOptionsFromUi, saveOptions, syncMetadataToUi } from './options-storage.js';
 import { applyDomainRuleForUrl } from './domain-rules-ui.js';
 import { getVolumeGroups, hydrateChaptersFromCache, populateRangeSelects, renderAllChapterViews } from './chapters-ui.js';
+import { renderSmartAssistant, shouldAutoOpenSmartAssistant } from './smart-assistant-ui.js';
 import { generateDefaultCoverDataUrl } from './cover-ui.js';
 
 let currentLoadSeq = 0;
@@ -54,9 +55,17 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
     $('opt-list-selector').value = '';
     $('opt-content-selector').value = '';
     $('opt-exclude-selector').value = '';
+    if ($('opt-next-selector')) $('opt-next-selector').value = '';
+    if ($('opt-first-chapter-url')) $('opt-first-chapter-url').value = '';
+    if ($('opt-second-chapter-url')) $('opt-second-chapter-url').value = '';
+    if ($('smart-first-url')) $('smart-first-url').value = '';
+    if ($('smart-second-url')) $('smart-second-url').value = '';
     $('opt-strip-regex').value = '';
     state.autoFilledSelectors = null;
     state.appliedRuleDomain = '';
+    state.smartDiagnostics = null;
+    state.smartAssistantOpen = false;
+    state.aiResult = null;
   } else if (state.autoFilledSelectors && state.autoFilledSelectors.domain !== currentDomain) {
     const prevAuto = state.autoFilledSelectors;
     if ($('opt-list-selector').value === prevAuto.listSelector) $('opt-list-selector').value = '';
@@ -109,7 +118,13 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
       );
     }
 
-    if (parser.id === 'generic-html' && !state.appliedRuleDomain && initialDoc) {
+    if (
+      parser.id === 'generic-html' &&
+      !state.appliedRuleDomain &&
+      initialDoc &&
+      state.options.smartAutoFillSelectors !== false &&
+      state.options.extractionMode !== 'manual'
+    ) {
       const needList = !$('opt-list-selector').value.trim();
       const needContent = !$('opt-content-selector').value.trim();
       const needExclude = !$('opt-exclude-selector').value.trim();
@@ -181,6 +196,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
 
     state.metadata = {
       ...series,
+      isMergedTabs: false,
       coverUrl: resolvedCoverUrl,
       coverThumbUrl: series.coverThumbUrl || resolvedCoverUrl,
       originalCoverUrl: series.coverUrl || series.coverThumbUrl || '',
@@ -188,6 +204,21 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
       filename: sanitizeFilename(series.title, true)
     };
     state.chapters = hydratedChapters;
+    state.lastRemovedChaptersSnapshot = null;
+    state.aiResult = null;
+    state.smartDiagnostics = series.smartDiagnostics || null;
+    if (
+      state.smartDiagnostics?.usedStrategy === 'nonlink-rows-auto-seed' &&
+      state.smartDiagnostics?.autoSeedUrl &&
+      !state.options.smartFirstChapterUrl
+    ) {
+      state.options.smartFirstChapterUrl = state.smartDiagnostics.autoSeedUrl;
+      if ($('smart-first-url')) $('smart-first-url').value = state.smartDiagnostics.autoSeedUrl;
+    }
+    state.smartAssistantOpen =
+      parser.id === 'generic-html' || hydratedChapters.length === 0
+        ? shouldAutoOpenSmartAssistant(state.smartDiagnostics, hydratedChapters)
+        : false;
     state.volumeFilter = null;
     state.lastClickedIdx = -1;
     state.lastClickedChapState = null;
@@ -201,6 +232,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
     syncMetadataToUi();
     populateRangeSelects();
     renderAllChapterViews();
+    renderSmartAssistant();
 
     const loadMs = Date.now() - loadStartedAt;
     appendLog(

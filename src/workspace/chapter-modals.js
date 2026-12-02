@@ -1,4 +1,4 @@
-import { downloadAndParseChapter, normalizeSpaces, resolveSafeHttpUrl } from '../core/parser-engine.js';
+import { canUseTabScripting, downloadAndParseChapter, normalizeSpaces, resolveSafeHttpUrl } from '../core/parser-engine.js';
 import { cacheStore, serializeNodesForCache } from '../core/cache-store.js';
 import { sanitizeChapterContent } from '../core/sanitizer.js';
 import { genericHtmlParser } from '../parsers/generic-html.js';
@@ -325,6 +325,8 @@ export async function openChapterPreviewForTarget(
   state.activePreviewChapter = ch;
   setPreviewEditMode(false, { restoreSnapshot: false });
   toggleBtn.classList.add('hidden');
+  $('btn-preview-pick-content')?.classList.toggle('hidden', effectiveReadOnly || !canUseTabScripting());
+  $('btn-preview-pick-exclude')?.classList.toggle('hidden', effectiveReadOnly || !canUseTabScripting());
   titleEl.textContent = ch.displayTitle || ch.title || ch.url;
   metaEl.textContent = t('previewLoading');
   contentEl.replaceChildren();

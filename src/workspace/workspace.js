@@ -34,19 +34,24 @@ import {
   saveOptions,
   updateCoverPreview,
   updateEndPagePreview,
+  updateExtractionModeSummary,
   updatePackButtonLabel,
   updateReaderPresetWarning
 } from './options-storage.js';
 import { updatePathPreview, updateSaveLocationUi } from './directory-handle.js';
 import { loadDomainRules, renderDomainRules, sanitizeDomainRules } from './domain-rules-ui.js';
 import {
+  confirmNewVolumeModal,
   getVisibleChapters,
+  handleRemoveUncheckedChapters,
+  handleUndoRemoveChapters,
   populateRangeSelects,
   renderAllChapterViews,
   renderChaptersTable,
   renderVolumeChips,
   toggleAllVolumesSelection
 } from './chapters-ui.js';
+import { renderSmartAssistant, wireSmartAssistantEvents } from './smart-assistant-ui.js';
 import {
   generateDefaultCoverDataUrl,
   handleGenerateCover,
@@ -80,6 +85,7 @@ import {
   applyMergedTabsSelection,
   getMergeCandidates,
   handleMergeOpenTabs,
+  handleStartSelectorPicker,
   queryMergeableTabs,
   renderMergeTabsList,
   setMergeCandidates
@@ -177,7 +183,9 @@ function applyLanguageChoice(lang) {
   updateEndPagePreview();
   updatePackButtonLabel();
   updateReaderPresetWarning();
+  updateExtractionModeSummary();
   updateSaveLocationUi();
+  renderSmartAssistant();
   if (state.logs.length === 0) {
     renderLogsOutput();
   }
@@ -460,9 +468,21 @@ function wireEvents() {
     setPreviewEditMode(!state.activePreviewEditable);
   });
   $('btn-preview-save-edit').addEventListener('click', handleSavePreviewEdit);
+  $('btn-preview-pick-content')?.addEventListener('click', () => {
+    const modal = $('preview-modal');
+    if (modal?.open) modal.close('pick');
+    handleStartSelectorPicker('content', { refreshPreview: true });
+  });
+  $('btn-preview-pick-exclude')?.addEventListener('click', () => {
+    const modal = $('preview-modal');
+    if (modal?.open) modal.close('pick');
+    handleStartSelectorPicker('exclude', { refreshPreview: true });
+  });
   $('preview-modal').addEventListener('close', () => {
     setPreviewEditMode(false);
-    state.activePreviewChapter = null;
+    if ($('preview-modal').returnValue !== 'pick') {
+      state.activePreviewChapter = null;
+    }
   });
   $('btn-merge-chapters').addEventListener('click', openMergeChaptersModal);
   $('btn-confirm-merge-chapters').addEventListener('click', applyMergeSelectedChapters);
@@ -542,6 +562,15 @@ function wireEvents() {
     populateRangeSelects();
     renderAllChapterViews();
   });
+  $('btn-remove-unchecked')?.addEventListener('click', handleRemoveUncheckedChapters);
+  $('btn-undo-remove-chapters')?.addEventListener('click', handleUndoRemoveChapters);
+  $('btn-confirm-new-volume')?.addEventListener('click', confirmNewVolumeModal);
+  $('new-volume-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      confirmNewVolumeModal();
+    }
+  });
   $('btn-select-failed').addEventListener('click', () => {
     state.chapters.forEach((c) => {
       c.included = c.status === 'error';
@@ -608,6 +637,7 @@ function wireEvents() {
 
   wireVolumeAndUrlModalEvents();
   wireSettingsIoEvents({ applyLanguageChoice });
+  wireSmartAssistantEvents();
 
   for (const filterBtn of document.querySelectorAll('.log-filter-btn')) {
     filterBtn.addEventListener('click', () => {
@@ -722,6 +752,20 @@ async function init() {
     state.onCacheChanged = renderCacheSessions;
     state.onLibraryUpdateAfterExport = updateLibraryAfterExport;
     state.onOpenChapterPreview = openChapterPreview;
+    state.onSmartPickRequested = (mode, opts) => handleStartSelectorPicker(mode, opts);
+    state.onSmartReloadRequested = async () => {
+      const target = ($('starting-url')?.value || state.metadata.startingUrl || '').trim();
+      if (target) await handleLoadSeries(target);
+    };
+    state.onSmartNextPicked = () => {
+      renderSmartAssistant();
+    };
+    state.onSmartPreviewPickUpdated = async () => {
+      const ch = state.activePreviewChapter;
+      if (!ch) return;
+      const idx = state.chapters.indexOf(ch);
+      if (idx !== -1) await openChapterPreview(idx);
+    };
 
     populateRegistries();
     applyStaticIcons();

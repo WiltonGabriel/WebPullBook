@@ -6,10 +6,12 @@ import {
 } from '../core/parser-engine.js';
 import { cacheStore, hydrateCachedChapter } from '../core/cache-store.js';
 import { loadSeriesWithParser } from '../parsers/index.js';
-import { createIconButtonContent } from './icons.js';
+import { createIcon, createIconButtonContent } from './icons.js';
 import { $, getCacheKey, getCurrentSeriesKey, state, t } from './state.js';
-import { appendLog, createExternalLink, jumpToLog, showBanner } from './logger.js';
+import { appendLog, createExternalLink, jumpToLog, openConfirmModal, showBanner } from './logger.js';
 import { readOptionsFromUi } from './options-storage.js';
+
+let pendingNewVolumeChapIdx = -1;
 
 export function getVolumeGroups() {
   const map = new Map();
@@ -364,6 +366,14 @@ export function renderChaptersTable() {
     volumes: volCount
   });
   $('btn-pack-epub').disabled = totalSelected === 0 || state.running;
+  const removeUncheckedBtn = $('btn-remove-unchecked');
+  if (removeUncheckedBtn) {
+    const uncheckedCount = state.chapters.length - totalSelected;
+    removeUncheckedBtn.disabled = uncheckedCount <= 0 || state.running || state.batchRunning;
+    removeUncheckedBtn.textContent =
+      uncheckedCount > 0 ? t('btnRemoveUncheckedCount', { count: uncheckedCount }) : t('btnRemoveUnchecked');
+  }
+  updateUndoBar();
   updateFailedButtonsState();
 
   const master = $('master-checkbox');
@@ -460,25 +470,33 @@ export function renderChaptersTable() {
 
     const tdVol = document.createElement('td');
     tdVol.className = 'col-vol';
-    const volInput = document.createElement('input');
-    volInput.type = 'text';
-    volInput.className = 'vol-inline-input';
-    volInput.value = ch.volume;
-    volInput.setAttribute('aria-label', `Volume ${idx + 1}`);
-    volInput.addEventListener('change', () => {
-      const prevVol = ch.volume;
-      ch.volume = volInput.value.trim() || 'Volume 01';
-      if (
-        state.volumeFilter &&
-        state.volumeFilter === prevVol &&
-        !state.chapters.some((c) => c.volume === state.volumeFilter)
-      ) {
-        state.volumeFilter = null;
+    const existingVols = getVolumeGroups().map((g) => g.volume);
+    if (ch.volume && !existingVols.includes(ch.volume)) {
+      existingVols.push(ch.volume);
+    }
+    const volSelect = document.createElement('select');
+    volSelect.className = 'vol-inline-select';
+    volSelect.setAttribute('aria-label', `Volume ${idx + 1}`);
+    for (const vName of existingVols) {
+      const opt = document.createElement('option');
+      opt.value = vName;
+      opt.textContent = vName;
+      volSelect.appendChild(opt);
+    }
+    const addOpt = document.createElement('option');
+    addOpt.value = '__new__';
+    addOpt.textContent = t('volSelectAddNew');
+    volSelect.appendChild(addOpt);
+    volSelect.value = ch.volume || existingVols[0] || 'Volume 01';
+    volSelect.addEventListener('change', () => {
+      if (volSelect.value === '__new__') {
+        volSelect.value = ch.volume || 'Volume 01';
+        openNewVolumeModal(idx);
+        return;
       }
-      renderAllChapterViews();
-      populateRangeSelects();
+      assignChapterVolume(idx, volSelect.value);
     });
-    tdVol.appendChild(volInput);
+    tdVol.appendChild(volSelect);
 
     const tdTitle = document.createElement('td');
     const titleSpan = document.createElement('span');
@@ -550,12 +568,140 @@ export function renderChaptersTable() {
     previewBtn.addEventListener('click', () => state.onOpenChapterPreview?.(idx));
     statusWrap.appendChild(previewBtn);
 
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn ghost sm chap-delete-btn';
+    delBtn.appendChild(createIcon('trash', { size: 13 }));
+    delBtn.title = t('btnDeleteChapterTitle');
+    delBtn.setAttribute('aria-label', `${t('btnDeleteChapterTitle')}: ${ch.displayTitle}`);
+    delBtn.disabled = Boolean(state.running || state.batchRunning);
+    delBtn.addEventListener('click', () => deleteChapterAtIndex(idx));
+    statusWrap.appendChild(delBtn);
+
     tdStatus.appendChild(statusWrap);
     tr.append(tdCheck, tdIdx, tdVol, tdTitle, tdStatus);
     fragment.appendChild(tr);
   });
 
   tbody.replaceChildren(fragment);
+}
+
+export function assignChapterVolume(idx, newVolumeName) {
+  const ch = state.chapters[idx];
+  if (!ch) return;
+  const prevVol = ch.volume;
+  ch.volume = String(newVolumeName || '').trim() || 'Volume 01';
+  if (
+    state.volumeFilter &&
+    state.volumeFilter === prevVol &&
+    !state.chapters.some((c) => c.volume === state.volumeFilter)
+  ) {
+    state.volumeFilter = null;
+  }
+  renderAllChapterViews();
+  populateRangeSelects();
+}
+
+export function openNewVolumeModal(chapIdx) {
+  pendingNewVolumeChapIdx = chapIdx;
+  const dialog = $('new-volume-modal');
+  const input = $('new-volume-input');
+  if (!dialog || !input) return;
+  const nextNum = getVolumeGroups().length + 1;
+  input.value = `Volume ${String(nextNum).padStart(2, '0')}`;
+  if (typeof dialog.showModal === 'function') {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute('open', '');
+  }
+  input.focus();
+  input.select?.();
+}
+
+export function confirmNewVolumeModal() {
+  const dialog = $('new-volume-modal');
+  const input = $('new-volume-input');
+  const name = (input?.value || '').trim();
+  if (pendingNewVolumeChapIdx >= 0 && name) {
+    assignChapterVolume(pendingNewVolumeChapIdx, name);
+  }
+  pendingNewVolumeChapIdx = -1;
+  if (dialog?.open) dialog.close('confirm');
+  else dialog?.removeAttribute?.('open');
+}
+
+function saveRemovedChaptersSnapshot(removedCount) {
+  state.lastRemovedChaptersSnapshot = {
+    chapters: state.chapters.map((c) => ({ ...c })),
+    volumeFilter: state.volumeFilter,
+    removedCount
+  };
+}
+
+export function updateUndoBar() {
+  const bar = $('chapters-undo-bar');
+  const msg = $('chapters-undo-msg');
+  if (!bar || !msg) return;
+  const snap = state.lastRemovedChaptersSnapshot;
+  if (!snap || !Array.isArray(snap.chapters)) {
+    bar.classList.add('hidden');
+    return;
+  }
+  msg.textContent = t('chaptersRemovedUndoMsg', { count: snap.removedCount || 1 });
+  bar.classList.remove('hidden');
+}
+
+function finalizeChapterListMutation() {
+  state.chapters.forEach((ch, i) => {
+    ch.index = i + 1;
+  });
+  if (state.volumeFilter && !state.chapters.some((c) => c.volume === state.volumeFilter)) {
+    state.volumeFilter = null;
+  }
+  state.lastClickedIdx = -1;
+  state.lastClickedChapState = null;
+  state.lastClickedVolIdx = -1;
+  state.lastClickedVolState = null;
+  populateRangeSelects();
+  renderAllChapterViews();
+}
+
+export function deleteChapterAtIndex(idx) {
+  if (state.running || state.batchRunning) return;
+  if (idx < 0 || idx >= state.chapters.length) return;
+  saveRemovedChaptersSnapshot(1);
+  state.chapters.splice(idx, 1);
+  finalizeChapterListMutation();
+}
+
+export function handleRemoveUncheckedChapters() {
+  if (state.running || state.batchRunning) return;
+  const uncheckedCount = state.chapters.filter((c) => !c.included).length;
+  if (uncheckedCount === 0) {
+    showBanner(t('msgNoUncheckedChapters'), 'info');
+    return;
+  }
+  openConfirmModal({
+    title: t('modalRemoveUncheckedTitle'),
+    desc: t('modalRemoveUncheckedDesc', { count: uncheckedCount }),
+    confirmLabel: t('btnConfirmRemoveUnchecked'),
+    onConfirm: () => {
+      saveRemovedChaptersSnapshot(uncheckedCount);
+      state.chapters = state.chapters.filter((c) => c.included);
+      finalizeChapterListMutation();
+      showBanner(t('msgRemovedUncheckedChapters', { count: uncheckedCount }), 'info');
+    }
+  });
+}
+
+export function handleUndoRemoveChapters() {
+  const snap = state.lastRemovedChaptersSnapshot;
+  if (!snap || !Array.isArray(snap.chapters)) return;
+  state.chapters = snap.chapters.map((c) => ({ ...c }));
+  state.volumeFilter = snap.volumeFilter || null;
+  state.lastRemovedChaptersSnapshot = null;
+  finalizeChapterListMutation();
+  showBanner(t('msgUndoRemoveRestored'), 'success');
 }
 
 export function renderAllChapterViews() {

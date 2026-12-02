@@ -5,7 +5,8 @@ import {
   handleRedetectVolumes,
   hydrateChaptersFromCache,
   populateRangeSelects,
-  renderAllChapterViews
+  renderAllChapterViews,
+  updateUndoBar
 } from './chapters-ui.js';
 
 function syncVolumeFilterAfterRename() {
@@ -117,11 +118,53 @@ export function wireVolumeAndUrlModalEvents() {
   });
 
   const editDialog = $('edit-urls-modal');
+  const appendQuickEditRow = () => {
+    const urlInput = $('edit-urls-add-url');
+    const titleInput = $('edit-urls-add-title');
+    const textarea = $('edit-urls-textarea');
+    const raw = (urlInput?.value || '').trim();
+    const safeUrl = resolveSafeHttpUrl(raw, state.metadata.startingUrl || undefined);
+    if (!safeUrl) {
+      showBanner(t('msgEditUrlsAddInvalid'), 'error');
+      urlInput?.focus?.();
+      return;
+    }
+    const existingLines = textarea.value
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    let defaultVol = 'Volume 01';
+    if (existingLines.length > 0) {
+      const lastParts = existingLines[existingLines.length - 1].split('|');
+      if (lastParts.length >= 3 && lastParts[lastParts.length - 1].trim()) {
+        defaultVol = lastParts[lastParts.length - 1].trim();
+      }
+    }
+    const customTitle = normalizeSpaces(titleInput?.value || '');
+    const entryLine = `${safeUrl} | ${customTitle || safeUrl} | ${defaultVol}`;
+    textarea.value = [...existingLines, entryLine].join('\n');
+    if (urlInput) urlInput.value = '';
+    if (titleInput) titleInput.value = '';
+    urlInput?.focus?.();
+  };
+
+  $('btn-edit-urls-add-row')?.addEventListener('click', appendQuickEditRow);
+  for (const quickInput of [$('edit-urls-add-url'), $('edit-urls-add-title')]) {
+    quickInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        appendQuickEditRow();
+      }
+    });
+  }
+
   $('btn-edit-urls').addEventListener('click', () => {
     if (state.running || state.batchRunning) {
       showBanner(t('msgLoadBlockedExportRunning'), 'error');
       return;
     }
+    if ($('edit-urls-add-url')) $('edit-urls-add-url').value = '';
+    if ($('edit-urls-add-title')) $('edit-urls-add-title').value = '';
     $('edit-urls-textarea').value = state.chapters
       .map((c) => `${c.url} | ${c.displayTitle} | ${c.volume}`)
       .join('\n');
@@ -188,7 +231,14 @@ export function wireVolumeAndUrlModalEvents() {
         editDialog.returnValue = '';
         return;
       }
+      const prevSnapshot = state.chapters.map((c) => ({ ...c }));
+      const prevVolFilter = state.volumeFilter;
+      const removedDelta = Math.max(0, prevSnapshot.length - parsedRows.length);
       state.chapters = await hydrateChaptersFromCache(parsedRows);
+      state.lastRemovedChaptersSnapshot =
+        removedDelta > 0
+          ? { chapters: prevSnapshot, volumeFilter: prevVolFilter, removedCount: removedDelta }
+          : null;
       state.volumeFilter = null;
       state.lastClickedIdx = -1;
       state.lastClickedChapState = null;
@@ -196,6 +246,7 @@ export function wireVolumeAndUrlModalEvents() {
       state.lastClickedVolState = null;
       populateRangeSelects();
       renderAllChapterViews();
+      updateUndoBar();
       showBanner(
         invalidCount > 0
           ? t('msgEditUrlsInvalid', { count: invalidCount })

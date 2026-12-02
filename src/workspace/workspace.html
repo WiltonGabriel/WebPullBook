@@ -138,11 +138,11 @@
             <div class="field mt-sm">
               <label for="output-format" data-i18n="labelOutputFormat">Formato de Saída</label>
               <select id="output-format">
-                <option value="epub" data-i18n="formatEpub">EPUB (eBook)</option>
-                <option value="pdf" data-i18n="formatPdf">PDF (Imprimir / Salvar PDF)</option>
-                <option value="html" data-i18n="formatHtml">HTML Único (Offline)</option>
-                <option value="md" data-i18n="formatMd">Markdown (.md)</option>
-                <option value="txt" data-i18n="formatTxt">Texto Puro (.txt)</option>
+                <option value="epub" data-i18n="formatEpub">EPUB</option>
+                <option value="pdf" data-i18n="formatPdf">PDF</option>
+                <option value="html" data-i18n="formatHtml">HTML Único</option>
+                <option value="md" data-i18n="formatMd">Markdown</option>
+                <option value="txt" data-i18n="formatTxt">Texto Puro</option>
               </select>
             </div>
 
@@ -251,6 +251,21 @@
             </div>
           </details>
 
+          <div id="smart-seed-section" class="smart-seed-section hidden">
+            <div id="smart-seed-required-notice" class="smart-seed-notice" role="status" aria-live="polite" data-i18n="smartFirstUrlRequiredNotice">
+              Por favor, coloque também a URL do primeiro capítulo.
+            </div>
+            <div class="field">
+              <label for="smart-first-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo</label>
+              <div class="input-with-picker">
+                <input id="smart-first-url" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
+                <button type="button" id="btn-smart-pick-tab" class="btn ghost sm" data-i18n="btnSmartPickOpenTab">Usar aba aberta</button>
+                <button type="button" id="btn-smart-infer" class="btn primary sm" data-i18n="btnSmartInfer">Localizar capítulos</button>
+              </div>
+              <select id="smart-open-tabs-select" class="hidden mt-xs" data-i18n-aria="smartPickOpenTabPlaceholder" aria-label="Escolher aba aberta"></select>
+            </div>
+          </div>
+
           <!-- Volumes section -->
           <div class="volumes-section">
             <div class="volumes-header">
@@ -271,12 +286,73 @@
           </div>
           </section>
 
+          <!-- Smart Extractor Assistant Card (opens automatically when uncertain or 0 chapters) -->
+          <section id="smart-assistant-card" class="card smart-assistant-card hidden" aria-labelledby="smart-assistant-heading">
+            <div class="card-header">
+              <div class="row-gap">
+                <h2 id="smart-assistant-heading" data-i18n="smartAssistantTitle">Assistente de Extração</h2>
+                <span id="smart-assistant-badge" class="pill muted">Aguardando</span>
+              </div>
+              <button type="button" id="btn-close-smart-assistant" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+            </div>
+            <p class="muted sm mt-xs" data-i18n="smartAssistantIntro">
+              Quando a lista automática ficar em dúvida ou não encontrar capítulos, cole a URL do 1º capítulo ou clique diretamente na página.
+            </p>
+            <div id="smart-crawl-live-box" class="smart-poll-card hidden mt-sm">
+              <p id="smart-crawl-live-msg" class="sm"></p>
+              <button type="button" id="btn-smart-stop-crawl" class="btn danger sm mt-sm" data-i18n="btnSmartStopCrawl">Parar aqui</button>
+            </div>
+            <div id="smart-poll-area" class="smart-poll-area hidden"></div>
+
+            <details id="smart-more-hints" class="more-meta mt-sm">
+              <summary data-i18n="summarySmartMoreHints">Pistas extras (2º capítulo para refinar ou intervalo numérico)</summary>
+              <div class="form-grid mt-sm">
+                <div class="field">
+                  <label for="smart-second-url" data-i18n="labelSmartSecondUrl">URL do 2º capítulo (opcional — refina via LCA)</label>
+                  <input id="smart-second-url" type="url" placeholder="https://.../capitulo-2" data-i18n-placeholder="placeholderSmartSecondUrl">
+                </div>
+                <div class="field">
+                  <label for="smart-last-url" data-i18n="labelSmartLastUrl">URL do último capítulo (gerar sequência numérica)</label>
+                  <div class="input-with-picker">
+                    <input id="smart-last-url" type="url" placeholder="https://.../capitulo-50" data-i18n-placeholder="placeholderSmartLastUrl">
+                    <button type="button" id="btn-smart-generate-range" class="btn secondary sm" data-i18n="btnSmartGenerateRange">Gerar faixa</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <div class="smart-actions-row mt-sm">
+              <button type="button" id="btn-smart-visual-assist" class="btn secondary sm" data-wpb-icon="crosshair">
+                <span class="wpb-btn-label" data-i18n="btnSmartVisualAssist">Selecionar na página</span>
+              </button>
+              <button type="button" id="btn-smart-ai-analyze" class="btn secondary sm" data-wpb-icon="wand">
+                <span class="wpb-btn-label" data-i18n="btnSmartAiAnalyze">Analisar com IA</span>
+              </button>
+              <button type="button" id="btn-smart-save-rule" class="btn ghost sm" data-i18n="btnSmartSaveRule">Salvar padrão para este site</button>
+              <button type="button" id="btn-smart-report-issue" class="btn ghost sm smart-report-btn" data-wpb-icon="flag">
+                <span class="wpb-btn-label" data-i18n="btnSmartReportIssue">Reportar site no GitHub</span>
+              </button>
+            </div>
+
+            <div class="smart-ai-row mt-sm">
+              <input id="smart-ai-hint" type="text" class="grow" placeholder="Dica opcional para a IA (ex.: remova notas no final, capítulos começam após o aviso)" data-i18n-placeholder="placeholderSmartAiHint" data-i18n-aria="placeholderSmartAiHint" aria-label="Dica opcional para análise com IA">
+            </div>
+
+            <details id="smart-ai-digest-details" class="more-meta mt-sm hidden">
+              <summary data-i18n="summarySmartAiDigest">Ver resumo estrutural enviado à IA</summary>
+              <pre id="smart-ai-digest-preview" class="ai-digest-pre mt-xs"></pre>
+            </details>
+          </section>
+
           <!-- Chapters Table Card -->
           <section class="card chapters-card">
         <div class="chapters-top">
           <div class="chapters-title-row">
             <h2 data-i18n="chaptersHeading">Capítulos</h2>
             <span id="chapter-count-badge" class="pill">0 / 0 selecionados</span>
+            <button type="button" id="btn-toggle-smart-assistant" class="btn ghost sm hidden" data-wpb-icon="wand">
+              <span class="wpb-btn-label" data-i18n="btnToggleSmartAssistant">Assistente</span>
+            </button>
           </div>
 
           <div class="range-controls">
@@ -298,6 +374,7 @@
             <button type="button" id="btn-select-all" class="btn ghost sm" data-i18n="btnSelectAll">Selecionar Todos</button>
             <button type="button" id="btn-unselect-all" class="btn ghost sm" data-i18n="btnUnselectAll">Desmarcar Todos</button>
             <button type="button" id="btn-reverse-order" class="btn ghost sm" data-i18n="btnReverseOrder">Inverter Ordem</button>
+            <button type="button" id="btn-remove-unchecked" class="btn ghost sm" disabled data-i18n="btnRemoveUnchecked">Remover desmarcados</button>
             <button type="button" id="btn-preview-chapter" class="btn ghost sm" data-wpb-icon="eye">
               <span class="wpb-btn-label" data-i18n="btnPreviewChapter">Pré-visualizar</span>
             </button>
@@ -313,6 +390,13 @@
             </label>
             <span class="muted sm tip-shift" data-i18n="tipShiftClick">Dica: use Ctrl+Clique ou Shift+Clique nas linhas para marcar intervalos</span>
           </div>
+        </div>
+
+        <div id="chapters-undo-bar" class="chapters-undo-bar hidden" role="status" aria-live="polite">
+          <span id="chapters-undo-msg" class="sm"></span>
+          <button type="button" id="btn-undo-remove-chapters" class="btn secondary sm" data-wpb-icon="undo">
+            <span class="wpb-btn-label" data-i18n="btnUndoRemove">Desfazer</span>
+          </button>
         </div>
 
         <div class="table-wrap">
@@ -413,12 +497,12 @@
         <section class="card span-2">
           <div class="card-header">
             <div>
-              <h2 data-i18n="advPresetHeading">Geral &amp; Perfil de Leitor</h2>
-              <p class="muted sm mt-xs" data-i18n="advPresetDesc">Escolha o perfil do seu leitor, o idioma e o tema da interface. Alterar qualquer opção de exportação abaixo muda o perfil automaticamente para Personalizado.</p>
+              <h2 data-i18n="advPresetHeading">Geral &amp; Perfis</h2>
+              <p class="muted sm mt-xs" data-i18n="advPresetDesc">Escolha os perfis de exportação e de extração, o idioma e o tema da interface.</p>
             </div>
           </div>
           <div class="form-grid mt-sm">
-            <div class="field span-2">
+            <div class="field">
               <label for="adv-reader-preset" data-i18n="labelReaderPreset">Perfil de Exportação</label>
               <select id="adv-reader-preset">
                 <option value="standard" data-i18n="presetStandard">Padrão</option>
@@ -431,6 +515,16 @@
               <p id="adv-legacy-preset-warning" class="inline-warn-note hidden" role="note" data-i18n="presetLegacyWarning">
                 Gera EPUB 2 clássico (recursos modernos limitados). Use apenas em leitores antigos.
               </p>
+            </div>
+            <div class="field">
+              <label for="adv-extraction-mode" data-i18n="labelExtractionMode">Modo de Extração</label>
+              <select id="adv-extraction-mode">
+                <option value="auto" data-i18n="extractionModeAuto">Automático</option>
+                <option value="assisted" data-i18n="extractionModeAssisted">Assistido</option>
+                <option value="manual" data-i18n="extractionModeManual">Manual</option>
+                <option value="custom" data-i18n="presetCustom">Personalizado</option>
+              </select>
+              <p id="adv-extraction-mode-summary" class="preset-summary-note muted sm"></p>
             </div>
             <div class="field">
               <label for="opt-ui-lang" data-i18n="labelUiLang">Idioma da Interface</label>
@@ -646,7 +740,7 @@
           </details>
 
           <hr class="sub-divider">
-          <h3 class="sub-section-title" data-i18n="exportSubPdf">PDF (Imprimir / Salvar PDF)</h3>
+          <h3 class="sub-section-title" data-i18n="exportSubPdf">PDF</h3>
           <div class="form-grid mt-sm">
             <div class="field">
               <label for="opt-pdf-page-size" data-i18n="labelPdfPageSize">Tamanho da página</label>
@@ -689,11 +783,40 @@
             <button type="button" id="btn-reset-extraction" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
           </div>
           <div class="form-grid mt-sm">
-            <div class="field span-2">
+            <div class="field">
               <label for="opt-parser" data-i18n="labelParser">Seleção de Parser</label>
               <select id="opt-parser">
                 <option value="auto" data-i18n="parserAutoOption">Automático (Pontuação DOM)</option>
               </select>
+            </div>
+            <div class="field">
+              <label for="opt-extraction-mode" data-i18n="labelExtractionMode">Modo de Extração</label>
+              <select id="opt-extraction-mode">
+                <option value="auto" data-i18n="extractionModeAuto">Automático</option>
+                <option value="assisted" data-i18n="extractionModeAssisted">Assistido</option>
+                <option value="manual" data-i18n="extractionModeManual">Manual</option>
+                <option value="custom" data-i18n="presetCustom">Personalizado</option>
+              </select>
+            </div>
+            <p id="smart-extractor-parser-note" class="muted sm span-2 hidden" data-i18n="smartParserNote">
+              Um adaptador dedicado está forçado acima. As opções do Universal Smart Extractor abaixo se aplicam quando o parser estiver em Automático ou Universal Smart Extractor.
+            </p>
+            <div class="field">
+              <label for="opt-first-chapter-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo (referência)</label>
+              <input id="opt-first-chapter-url" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
+            </div>
+            <div class="field">
+              <label for="opt-second-chapter-url" data-i18n="labelSmartSecondUrl">URL do 2º capítulo (opcional)</label>
+              <input id="opt-second-chapter-url" type="url" placeholder="https://.../capitulo-2" data-i18n-placeholder="placeholderSmartSecondUrl">
+            </div>
+            <div class="field span-2">
+              <label for="opt-next-selector" data-i18n="labelNextSelector">Seletor CSS do botão "Próximo" (opcional)</label>
+              <div class="input-with-picker">
+                <input id="opt-next-selector" type="text" placeholder="Ex.: a.next-chapter, .nav-next a">
+                <button type="button" id="btn-pick-next-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
+                  <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
+                </button>
+              </div>
             </div>
             <div class="field">
               <label for="opt-list-selector" data-i18n="labelListSelector">Seletor CSS da lista de capítulos (opcional)</label>
@@ -745,10 +868,64 @@
 
           <div class="checks-col">
             <label class="checkbox-row">
+              <input type="checkbox" id="opt-smart-ask-ambiguous" checked>
+              <span data-i18n="optSmartAskAmbiguous">Perguntar ao usuário quando houver mais de uma lista provável</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="opt-smart-confirm-next" checked>
+              <span data-i18n="optSmartConfirmNext">Verificar e confirmar antes de seguir o botão "Próximo Capítulo"</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="opt-smart-include-sidebar" checked>
+              <span data-i18n="optSmartIncludeSidebar">Considerar sumários laterais (&lt;aside&gt;/&lt;nav&gt;) em documentações com mesmo prefixo</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="opt-smart-autofill-selectors" checked>
+              <span data-i18n="optSmartAutofillSelectors">Auto-preencher seletores sugeridos no Universal Smart Extractor</span>
+            </label>
+            <label class="checkbox-row">
               <input type="checkbox" id="opt-crawl-next" checked>
-              <span data-i18n="optCrawlNext">Seguir link "Próximo Capítulo" automaticamente quando não houver sumário</span>
+              <span data-i18n="optCrawlNext">Permitir coleta sequencial via link "Próximo Capítulo" quando não houver sumário</span>
             </label>
           </div>
+
+          <details id="ai-settings-details" class="more-meta mt-sm">
+            <summary data-i18n="summaryAiSettings">Assistente de IA (Opcional)</summary>
+            <p class="muted sm mt-xs" data-i18n="aiSettingsNote">
+              Recurso opcional configurado pelo usuário. O WebPullBook não usa servidor próprio e não possui vínculo com o provedor escolhido; apenas um resumo estrutural da página é enviado diretamente ao endpoint informado (ou permanece local via Ollama/LM Studio).
+            </p>
+            <label class="checkbox-row mt-sm">
+              <input type="checkbox" id="opt-ai-enabled">
+              <span data-i18n="optAiEnabled">Habilitar análise assistida por IA (provedor/chave do usuário)</span>
+            </label>
+            <div class="form-grid mt-sm">
+              <div class="field">
+                <label for="opt-ai-provider" data-i18n="labelAiProvider">Provedor de IA</label>
+                <select id="opt-ai-provider">
+                  <option value="gemini" data-i18n="aiProviderGemini">Google Gemini</option>
+                  <option value="openai" data-i18n="aiProviderOpenAi">OpenAI / ChatGPT</option>
+                  <option value="ollama" data-i18n="aiProviderOllama">Ollama (Local)</option>
+                  <option value="local-openai" data-i18n="aiProviderLocalOpenAi">LM Studio / API Local</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="opt-ai-model" data-i18n="labelAiModel">Modelo</label>
+                <input id="opt-ai-model" type="text" placeholder="gemini-3.6-flash">
+              </div>
+              <div class="field">
+                <label for="opt-ai-base-url" data-i18n="labelAiBaseUrl">URL da API (opcional)</label>
+                <input id="opt-ai-base-url" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta">
+              </div>
+              <div class="field" id="ai-key-field-wrap">
+                <label for="opt-ai-api-key" data-i18n="labelAiApiKey">Chave / Token da API</label>
+                <input id="opt-ai-api-key" type="password" autocomplete="off" placeholder="AIza... / sk-...">
+              </div>
+            </div>
+            <div class="row-gap mt-sm">
+              <button type="button" id="btn-test-ai-connection" class="btn secondary sm" data-i18n="btnTestAiConnection">Testar conexão</button>
+              <span id="ai-test-result" class="muted sm hidden" role="status" aria-live="polite"></span>
+            </div>
+          </details>
         </section>
 
         <section class="card">
@@ -1030,11 +1207,33 @@
           </ul>
         </section>
 
+        <section class="card span-2">
+          <h2 data-i18n="aboutExtractionModesHeading">Modos de Extração</h2>
+          <ul class="about-kv-list">
+            <li>
+              <strong data-i18n="aboutModeAutoLabel">Automático</strong>
+              <span data-i18n="aboutModeAutoDesc">Detecta capítulos automaticamente no Universal Smart Extractor e abre o Assistente apenas quando encontra listas ambíguas, botão Próximo para confirmar ou nenhum capítulo.</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutModeAssistedLabel">Assistido</strong>
+              <span data-i18n="aboutModeAssistedDesc">Sempre abre o Assistente ao carregar páginas genéricas para você conferir candidatos, colar a URL do 1º capítulo ou apontar diretamente na página.</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutModeManualLabel">Manual</strong>
+              <span data-i18n="aboutModeManualDesc">Desativa heurísticas automáticas no Universal Smart Extractor e usa somente seletores CSS, URLs de referência ou Regras por Domínio configuradas.</span>
+            </li>
+            <li>
+              <strong data-i18n="aboutModeCustomLabel">Personalizado</strong>
+              <span data-i18n="aboutModeCustomDesc">Ativado automaticamente ao combinar manualmente as opções individuais de extração, seletores ou rastreamento de Próximo Capítulo em Configurações.</span>
+            </li>
+          </ul>
+        </section>
+
         <section class="card">
           <h2 data-i18n="aboutFormatsHeading">Formatos de Saída</h2>
           <ul class="about-list">
             <li data-i18n="aboutFormatEpub">EPUB 3 / EPUB 2: livros completos com capa editável, sumário por volume, notas pop-up e opções de página de abertura e índice automático.</li>
-            <li data-i18n="aboutFormatPdf">PDF (Imprimir / Salvar PDF): layout pronto para impressão com tamanho de página (A4, Carta, A5), margens e quebra de capítulo em Configurações.</li>
+            <li data-i18n="aboutFormatPdf">PDF: layout pronto para impressão (Salvar como PDF) com tamanho de página (A4, Carta, A5), margens e quebra de capítulo em Configurações.</li>
             <li data-i18n="aboutFormatHtml">HTML Único Offline: arquivo autocontido com capa, imagens embutidas, sumário e tema claro/escuro adaptativo.</li>
             <li data-i18n="aboutFormatMdTxt">Markdown (.md) e Texto Puro (.txt): saída limpa para leitura simples ou notas no Obsidian/Logseq (com opção de YAML frontmatter).</li>
           </ul>
@@ -1144,7 +1343,12 @@
     </div>
     <div class="dialog-body">
       <p class="muted sm" data-i18n="modalEditUrlsHint">Uma entrada por linha no formato: URL | Título (opcional) | Volume (opcional)</p>
-      <textarea id="edit-urls-textarea" class="code-area mt-sm" rows="16" spellcheck="false" data-i18n-aria="modalEditUrlsTitle" aria-label="Editar Lista de Capítulos"></textarea>
+      <div class="row-gap mt-sm">
+        <input id="edit-urls-add-url" type="url" class="grow" placeholder="https://.../capitulo-novo" data-i18n-placeholder="placeholderEditUrlsAddUrl" data-i18n-aria="placeholderEditUrlsAddUrl" aria-label="URL do capítulo a adicionar">
+        <input id="edit-urls-add-title" type="text" placeholder="Título (opcional)" data-i18n-placeholder="placeholderEditUrlsAddTitle" data-i18n-aria="placeholderEditUrlsAddTitle" aria-label="Título do capítulo a adicionar">
+        <button type="button" id="btn-edit-urls-add-row" class="btn secondary sm" data-i18n="btnEditUrlsAddRow">+ Adicionar</button>
+      </div>
+      <textarea id="edit-urls-textarea" class="code-area mt-sm" rows="15" spellcheck="false" data-i18n-aria="modalEditUrlsTitle" aria-label="Editar Lista de Capítulos"></textarea>
     </div>
     <div class="dialog-footer">
       <form method="dialog" class="row-gap">
@@ -1240,10 +1444,20 @@
       <div id="preview-modal-content" class="preview-reading-pane"></div>
     </div>
     <div class="dialog-footer">
-      <button type="button" id="btn-preview-save-edit" class="btn primary hidden" data-i18n="btnPreviewSaveEdit">Salvar Edição</button>
-      <form method="dialog">
-        <button type="submit" value="close" class="btn secondary" autofocus data-i18n="btnDone">Concluir</button>
-      </form>
+      <div class="row-gap">
+        <button type="button" id="btn-preview-pick-content" class="btn ghost sm hidden" data-wpb-icon="crosshair">
+          <span class="wpb-btn-label" data-i18n="btnPreviewPickContent">Apontar texto</span>
+        </button>
+        <button type="button" id="btn-preview-pick-exclude" class="btn ghost sm hidden" data-wpb-icon="crosshair">
+          <span class="wpb-btn-label" data-i18n="btnPreviewPickExclude">Excluir bloco</span>
+        </button>
+      </div>
+      <div class="row-gap">
+        <button type="button" id="btn-preview-save-edit" class="btn primary hidden" data-i18n="btnPreviewSaveEdit">Salvar Edição</button>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn secondary" autofocus data-i18n="btnDone">Concluir</button>
+        </form>
+      </div>
     </div>
   </dialog>
 
@@ -1266,6 +1480,27 @@
       <form method="dialog" class="row-gap">
         <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCancelModal">Cancelar</button>
         <button type="button" id="btn-confirm-merge-chapters" class="btn primary" autofocus data-i18n="btnConfirmMergeChapters">Mesclar Capítulos</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL: AVISO DA IA OPCIONAL -->
+  <dialog id="ai-disclaimer-modal" closedby="any" aria-labelledby="ai-disclaimer-title">
+    <div class="dialog-header">
+      <h2 id="ai-disclaimer-title" data-i18n="modalAiDisclaimerTitle">Ativar Análise com IA (Opcional)</h2>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p id="ai-disclaimer-desc" class="muted sm" data-i18n="modalAiDisclaimerDesc">
+        Ao utilizar este recurso opcional, apenas um resumo estrutural da página atual é enviado diretamente do seu navegador para o provedor configurado por você (ou processado localmente em Ollama / LM Studio). O WebPullBook não opera servidor intermediário, não coleta chaves nem possui vínculo ou responsabilidade sobre o provedor escolhido. Sua chave fica salva somente no navegador e nunca é incluída ao exportar configurações.
+      </p>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog" class="row-gap">
+        <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCancelModal">Cancelar</button>
+        <button type="button" id="btn-confirm-ai-disclaimer" class="btn primary" autofocus data-i18n="btnConfirmAiDisclaimer">Entendi e continuar</button>
       </form>
     </div>
   </dialog>
@@ -1397,6 +1632,53 @@
       <form method="dialog" class="row-gap">
         <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCancelModal">Cancelar</button>
         <button type="button" id="btn-apply-cover-edit" class="btn primary" data-i18n="btnApplyCoverEdit">Aplicar Capa</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL: NOVO VOLUME -->
+  <dialog id="new-volume-modal" closedby="any" aria-labelledby="new-volume-title">
+    <div class="dialog-header">
+      <h2 id="new-volume-title" data-i18n="modalNewVolumeTitle">Novo Volume</h2>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="new-volume-input" data-i18n="labelNewVolumeName">Nome do volume</label>
+        <input id="new-volume-input" type="text" placeholder="Ex.: Volume 02">
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog" class="row-gap">
+        <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCancelModal">Cancelar</button>
+        <button type="button" id="btn-confirm-new-volume" class="btn primary" data-i18n="btnConfirmNewVolume">Aplicar</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL: REPORTAR SITE NO GITHUB -->
+  <dialog id="report-issue-modal" closedby="any" aria-labelledby="report-issue-title">
+    <div class="dialog-header">
+      <h2 id="report-issue-title" data-i18n="modalReportIssueTitle">Reportar site com problema</h2>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p class="sm" data-i18n="modalReportIssueDesc">
+        Este site não funcionou ou a extração veio incompleta? Vamos abrir o formulário do GitHub para você descrever o que aconteceu (URL do índice, URL do 1º capítulo e se havia capítulos paginados ou bloqueio).
+      </p>
+      <label class="checkbox-row mt-sm">
+        <input type="checkbox" id="report-include-url" checked>
+        <span data-i18n="optReportIncludeUrl">Pré-preencher domínio e URLs carregadas no formulário do GitHub</span>
+      </label>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog" class="row-gap">
+        <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCancelModal">Cancelar</button>
+        <button type="button" id="btn-confirm-report-issue" class="btn primary" data-i18n="btnOpenGitHubIssue">Abrir no GitHub</button>
       </form>
     </div>
   </dialog>

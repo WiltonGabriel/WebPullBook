@@ -21,6 +21,7 @@ export function sanitizeDomainRules(raw) {
       listSelector: typeof entry.listSelector === 'string' ? entry.listSelector : '',
       contentSelector: typeof entry.contentSelector === 'string' ? entry.contentSelector : '',
       excludeSelector: typeof entry.excludeSelector === 'string' ? entry.excludeSelector : '',
+      nextSelector: typeof entry.nextSelector === 'string' ? entry.nextSelector : '',
       stripPatterns: typeof entry.stripPatterns === 'string' ? entry.stripPatterns : '',
       ...(typeof entry.renderWithTab === 'boolean' ? { renderWithTab: entry.renderWithTab } : {}),
       ...(typeof entry.updatedAt === 'string' ? { updatedAt: entry.updatedAt } : {})
@@ -70,6 +71,7 @@ export function applyDomainRuleToInputs(domain) {
   $('opt-list-selector').value = rule.listSelector || '';
   $('opt-content-selector').value = rule.contentSelector || '';
   $('opt-exclude-selector').value = rule.excludeSelector || '';
+  if ($('opt-next-selector')) $('opt-next-selector').value = rule.nextSelector || '';
   $('opt-strip-regex').value = rule.stripPatterns || '';
   if (typeof rule.renderWithTab === 'boolean') {
     state.seriesRequiresTab = rule.renderWithTab;
@@ -90,6 +92,9 @@ export function applyDomainRuleForUrl(rawUrl) {
       if ($('opt-list-selector').value === (prev.listSelector || '')) $('opt-list-selector').value = '';
       if ($('opt-content-selector').value === (prev.contentSelector || '')) $('opt-content-selector').value = '';
       if ($('opt-exclude-selector').value === (prev.excludeSelector || '')) $('opt-exclude-selector').value = '';
+      if ($('opt-next-selector') && $('opt-next-selector').value === (prev.nextSelector || '')) {
+        $('opt-next-selector').value = '';
+      }
       if ($('opt-strip-regex').value === (prev.stripPatterns || '')) $('opt-strip-regex').value = '';
       if (prev.renderWithTab) state.seriesRequiresTab = false;
     }
@@ -148,6 +153,9 @@ export function renderDomainRules() {
         if ($('opt-list-selector').value === (rule.listSelector || '')) $('opt-list-selector').value = '';
         if ($('opt-content-selector').value === (rule.contentSelector || '')) $('opt-content-selector').value = '';
         if ($('opt-exclude-selector').value === (rule.excludeSelector || '')) $('opt-exclude-selector').value = '';
+        if ($('opt-next-selector') && $('opt-next-selector').value === (rule.nextSelector || '')) {
+          $('opt-next-selector').value = '';
+        }
         if ($('opt-strip-regex').value === (rule.stripPatterns || '')) $('opt-strip-regex').value = '';
         if (rule.renderWithTab) state.seriesRequiresTab = false;
         state.appliedRuleDomain = '';
@@ -173,6 +181,7 @@ export async function handleSaveDomainRule() {
     state.options.customListSelector ||
       state.options.customContentSelector ||
       state.options.customExcludeSelector ||
+      state.options.customNextSelector ||
       state.options.customStripPatterns
   );
   if (!domain || FORBIDDEN_RULE_KEYS.has(domain) || !hasSelectors) {
@@ -184,6 +193,7 @@ export async function handleSaveDomainRule() {
     listSelector: state.options.customListSelector,
     contentSelector: state.options.customContentSelector,
     excludeSelector: state.options.customExcludeSelector,
+    nextSelector: state.options.customNextSelector,
     stripPatterns: state.options.customStripPatterns,
     renderWithTab: Boolean(state.options.renderWithTab || state.seriesRequiresTab),
     updatedAt: new Date().toISOString()
