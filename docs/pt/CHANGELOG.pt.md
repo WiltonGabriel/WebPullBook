@@ -4,6 +4,20 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [1.11.0] - 2026-12-04 (Beta)
+
+### Universal Smart Extractor, Seletor Visual & Suporte MediaWiki
+- **Evolução do Smart Extractor & Modos de Extração (`src/core/smart/`, `src/parsers/generic-html.js`, `src/workspace/assistant/`):** adicionados os **Modos de Extração** (`Automático`, `Assistido`, `Manual` e `Personalizado`), inferência pela URL do 1º (e opcionalmente 2º) capítulo via ancestral comum no DOM (`inferChaptersFromSeed`) e faixa numérica, detecção de linhas JS sem link, listas `<select>` / JSON-LD `ItemList` / feeds RSS-Atom, verificação de **Próximo Capítulo** com progresso ao vivo e botão **Parar**, detecção de cabeçalhos/rodapés repetidos (`detectRepeatedChapterBoilerplate`) e filtros mais rígidos contra links inline na prosa, URLs/namespaces utilitários de wiki (`?action=edit`, `redlink`, `oldid`, `diff`, `Especial:`, `Ficheiro:`, `Categoria:`) e blocos `.navbox`, `.hatnote`, `.ambox` e `.references`.
+- **Melhorias no Seletor Visual (`src/workspace/tabs/visual-picker.js`):** adicionado **Pausar seleção** (`P` / `Alt+Clique`) para fechar anúncios/pop-ups direto no site, **Cancelar** mantendo na aba de origem, confirmação via **Concluir** para seletores únicos (`content`, `exclude`, `next`) e bloqueio de retorno acidental em cliques isolados sem link.
+- **Adaptador Estrutural MediaWiki & Prioridade de Seletores (`src/parsers/mediawiki.js`, `src/core/parser/parser-helpers.js`):** adicionado o adaptador estrutural `mediawiki` (`Adicionado / Não Testado Oficialmente`) para artigos e livros em subpáginas de wikis (priorizando `#mw-content-text .mw-parser-output` sobre `.mw-indicator` e ignorando `/Print_version`), além de `queryFirstSelector()` para respeitar ordem de prioridade nos seletores dos parsers.
+
+### Assistente de IA Opcional (Chave Própria & Local)
+- **Análise por IA com Privacidade & Validação Local Endurecida (`src/core/ai/`, `src/workspace/assistant/ai-assistant-ui.js`, `src/workspace/assistant/ai-preview-modal.js`):** análise estrutural opcional com Google Gemini, APIs compatíveis com OpenAI via HTTPS e servidores locais (`Ollama`, `LM Studio`), com termo de consentimento único, descoberta automática de modelos, avisos inline, filtro de ruído para sublinks de ação secundária (como `/pdf/`), resumo de linhas multi-link, normalização automática da ordem para crescente, aviso quando já existe parser dedicado, modal paginado **Ver mais** (`25`/página + filtro + salto de página) e explicação clara entre **Aplicar e Salvar Regra p/ Domínio** e **Aplicar só nesta obra**.
+
+### UX do Workspace, Arquitetura Modular & Documentação
+- **Painéis Separados, Capítulos Curtos, Limpar Obra & Configurações Responsivas (`src/workspace/`):** separação entre **Assistente de Extração**, **Assistente de IA** e botão sempre visível **Reportar site no GitHub** (pré-preenchido via `04_parser_support.yml`), botão **Limpar Obra** com confirmação, opção para pular capítulos curtos (desativada por padrão, mínimo de 50 palavras), avisos do topo com botão de fechar e confirmação para alertas/erros, progresso de exportação em múltiplas fases, ícones SVG minimalistas na barra de capítulos e grade em duas colunas equilibradas na aba **Configurações**.
+- **Modularização SRP, Subpastas por Domínio & Guias Bilíngues (`src/core/`, `src/workspace/`, `docs/`, `website/`):** reorganização dos módulos de `src/core/` (`ai`, `network`, `packaging`, `parser`, `sanitizer`, `smart`) e `src/workspace/` (`assistant`, `book`, `export`, `library`, `settings`, `tabs`, `ui`) com zero imports circulares, adição dos guias `PRIVACY` e `SMART_EXTRACTOR` em EN/PT-BR e descrição do projeto atualizada na documentação e no site oficial.
+
 ## [1.10.0] - 2026-11-28 (Beta)
 
 ### Perfis de Exportação, Parágrafos Limpos & Navegação no EPUB

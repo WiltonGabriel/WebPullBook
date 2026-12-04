@@ -4,6 +4,20 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [1.11.0] - 2026-12-04 (Beta)
+
+### Universal Smart Extractor, Visual Picker & MediaWiki Support
+- **Smart Extractor Upgrades & Extraction Modes (`src/core/smart/`, `src/parsers/generic-html.js`, `src/workspace/assistant/`):** Added configurable Extraction Modes (`auto`, `assisted`, `manual`, plus `custom`), 1st-chapter and optional 2nd-chapter URL seeding via Lowest Common Ancestor (`inferChaptersFromSeed`) and numeric range generation, non-link JS row discovery, `<select>` / JSON-LD `ItemList` / RSS-Atom discovery, 1-hop **Next Chapter** confirmation with live crawl progress & **Stop** control, inline boilerplate comparison (`detectRepeatedChapterBoilerplate`), and stricter filtering against inline prose links, wiki utility URLs/namespaces (`?action=edit`, `redlink`, `oldid`, `diff`, `Special:`, `File:`, `Category:`), and wiki navbox/hatnote/ambox/reference blocks.
+- **Interactive Visual Selector Improvements (`src/workspace/tabs/visual-picker.js`):** Added **Pause picking** (`P` / `Alt+Click`) to close overlays or popups safely on the target page, kept **Cancel** on the site tab, added **Done** confirmation for single-element pick modes (`content`, `exclude`, `next`), and prevented isolated non-link clicks from jumping away.
+- **MediaWiki Structural Parser & Selector Priority Fixes (`src/parsers/mediawiki.js`, `src/core/parser/parser-helpers.js`):** Added dedicated `mediawiki` structural adapter (`Added / Not Officially Tested` tier) for wiki articles and subpage book indexes (`#mw-content-text .mw-parser-output` priority over `.mw-indicator` and `/Print_version` exclusion), plus `queryFirstSelector()` priority-ordered selector evaluation across adapters so fallback selectors no longer short-circuit early.
+
+### Optional AI Assistant (BYOK & Local)
+- **Privacy-Gated AI Analysis & Hardened Validation (`src/core/ai/`, `src/workspace/assistant/ai-assistant-ui.js`, `src/workspace/assistant/ai-preview-modal.js`):** Added opt-in AI structural analysis supporting Google Gemini, OpenAI-compatible HTTPS endpoints, and local loopback servers (`Ollama`, `LM Studio`), with one-time consent dialog, model auto-discovery, inline notices, hardened secondary-action URL noise filtering (such as `/pdf/` sublinks), multi-link row diagnostics, automatic descending-to-ascending chapter order normalization, dedicated-parser awareness, paginated **View more** modal (`25`/page + search + page jump), and clear explanations distinguishing **Apply & Save Rule for Domain** vs. **Apply to this book only**.
+
+### Workspace UX, Architecture & Documentation
+- **Separated Action Panels, Short-Chapter Guard, Clear Series & Responsive Settings (`src/workspace/`):** Separated **Extraction Assistant**, **AI Assistant**, and always-visible **Report site on GitHub** (`04_parser_support.yml` pre-fill), added **Clear Series** confirmation reset, optional short-chapter skipping (disabled by default, 50-word minimum), dismissible top notices with confirmation on warnings/errors, multi-phase export progress tracking, minimalist SVG toolbar icons, and a balanced two-column responsive layout in **Settings** eliminating vertical card whitespace.
+- **SRP Modularization, Subfolder Architecture & Bilingual Guides (`src/core/`, `src/workspace/`, `docs/`, `website/`):** Split monolithic modules along Single Responsibility boundaries and organized `src/core/` (`ai`, `network`, `packaging`, `parser`, `sanitizer`, `smart`) and `src/workspace/` (`assistant`, `book`, `export`, `library`, `settings`, `tabs`, `ui`) into domain subfolders with zero circular imports; added `docs/PRIVACY.md` & `docs/SMART_EXTRACTOR.md` (with `docs/pt/` mirrors) and refreshed project descriptions across docs and the bilingual website.
+
 ## [1.10.0] - 2026-11-28 (Beta)
 
 ### Export Profiles, Cleaner Paragraphs & EPUB Navigation
