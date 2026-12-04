@@ -376,7 +376,11 @@ export class BaseParser {
   }
 
   findChapterContentRoot(doc) {
-    return doc.querySelector('.epcontent, .chapter-content, #chapter-content, .reading-content, .entry-content, article, main');
+    for (const sel of ['.epcontent', '.chapter-content', '#chapter-content', '.reading-content', '.entry-content', 'article', 'main']) {
+      const match = doc.querySelector(sel);
+      if (match) return match;
+    }
+    return null;
   }
 
   extractChapterHeading(doc, chapter) {

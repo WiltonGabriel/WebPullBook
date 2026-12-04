@@ -156,7 +156,7 @@ export class MadaraThemeParser extends BaseParser {
 
   extractSiteMetadata(doc, targetUrl) {
     const out = {};
-    const titleEl = doc.querySelector('.post-title h1, h1');
+    const titleEl = doc.querySelector('.post-title h1') || doc.querySelector('h1');
     const h1Title = normalizeSpaces(titleEl?.textContent);
     if (h1Title) out.title = h1Title;
 
@@ -246,7 +246,11 @@ export class MadaraThemeParser extends BaseParser {
   }
 
   findChapterContentRoot(doc) {
-    return doc.querySelector('.reading-content .text-left, .reading-content, .entry-content');
+    return (
+      doc.querySelector('.reading-content .text-left') ||
+      doc.querySelector('.reading-content') ||
+      doc.querySelector('.entry-content')
+    );
   }
 }
 

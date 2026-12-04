@@ -61,6 +61,15 @@ export function extractUniqueTexts(root, selector) {
   return out;
 }
 
+export function queryFirstSelector(root, selectors = []) {
+  if (!root?.querySelector) return null;
+  for (const selector of selectors) {
+    const match = root.querySelector(selector);
+    if (match) return match;
+  }
+  return null;
+}
+
 export function isDescendantOf(child, ancestor) {
   let cur = child?.parentElement;
   while (cur) {

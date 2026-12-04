@@ -438,7 +438,7 @@ export class ScribbleHubParser extends BaseParser {
   }
 
   extractChapterHeading(doc, chapter) {
-    const chTitle = normalizeSpaces(doc.querySelector('.chapter-title, h1')?.textContent);
+    const chTitle = normalizeSpaces((doc.querySelector('.chapter-title') || doc.querySelector('h1'))?.textContent);
     return {
       chapterTitle: chTitle || chapter.displayTitle || chapter.url,
       subtitle: ''

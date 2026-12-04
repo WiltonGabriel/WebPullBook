@@ -101,3 +101,28 @@ test('resolveParserForChapterUrl matches Wikipedia/Wikibooks URLs structurally a
   );
   assert.equal(mediaWikiParser.id, 'mediawiki');
 });
+
+test('MediaWikiParser skips leading indicator .mw-parser-output and printable dump subpages', async () => {
+  const indexUrl = 'https://books.example.org/wiki/Guia_Pratico';
+  const html = `<!doctype html><html><head><meta name="generator" content="MediaWiki 1.43"><title>Guia Prático</title></head><body>
+    <h1 id="firstHeading" class="mw-first-heading">Guia Prático</h1>
+    <div id="mw-indicator-status" class="mw-indicator"><div class="mw-parser-output">Status: Complete</div></div>
+    <div id="mw-content-text"><div class="mw-parser-output">
+      <p>Introdução do guia prático de programação estruturada.</p>
+      <ul>
+        <li><a href="/wiki/Guia_Pratico/Print_version">printable version</a></li>
+        <li><a href="/wiki/Guia_Pratico/Introducao">Introdução</a></li>
+        <li><a href="/wiki/Guia_Pratico/Tipos">Tipos de Dados</a></li>
+        <li><a href="/wiki/Guia_Pratico/Funcoes">Funções</a></li>
+      </ul>
+    </div></div>
+  </body></html>`;
+  mockFetchRoutes({ [indexUrl]: html });
+
+  const { parser, series } = await loadSeriesWithParser(indexUrl);
+  assert.equal(parser.id, 'mediawiki');
+  assert.deepEqual(
+    series.chapters.map((c) => c.displayTitle),
+    ['Introdução', 'Tipos de Dados', 'Funções']
+  );
+});

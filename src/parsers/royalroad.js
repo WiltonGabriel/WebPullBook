@@ -150,7 +150,7 @@ export class RoyalRoadParser extends BaseParser {
   extractSiteMetadata(doc, targetUrl) {
     const out = {};
 
-    const titleEl = doc.querySelector('.fic-header h1, h1.font-white, h1');
+    const titleEl = doc.querySelector('.fic-header h1') || doc.querySelector('h1.font-white') || doc.querySelector('h1');
     const title = normalizeSpaces(titleEl?.textContent);
     if (title) out.title = title;
 
@@ -291,11 +291,15 @@ export class RoyalRoadParser extends BaseParser {
   }
 
   findChapterContentRoot(doc) {
-    return doc.querySelector('.chapter-inner.chapter-content, .chapter-inner, .chapter-content');
+    return (
+      doc.querySelector('.chapter-inner.chapter-content') ||
+      doc.querySelector('.chapter-inner') ||
+      doc.querySelector('.chapter-content')
+    );
   }
 
   extractChapterHeading(doc, chapter) {
-    const h1 = normalizeSpaces(doc.querySelector('.fic-header h1, h1')?.textContent);
+    const h1 = normalizeSpaces((doc.querySelector('.fic-header h1') || doc.querySelector('h1'))?.textContent);
     return {
       chapterTitle: h1 || chapter.displayTitle || chapter.url,
       subtitle: ''

@@ -27,6 +27,20 @@ const ICON_IMAGE_RX =
 const SKIP_COVER_ANCESTOR_SELECTOR =
   '.ambox, .tmbox, .ombox, .cmbox, .fmbox, .mbox-small, .hatnote, .navbox, .metadata, .noviewer, .sistersitebox';
 
+const PRINTABLE_SUBPAGE_RX = /\/(?:print_version|printable_version|vers[ãa]o_para_impress[ãa]o)(?:\/|$)/i;
+
+function findMediaWikiOutputRoot(doc) {
+  if (!doc?.querySelector) return null;
+  const inContent =
+    doc.querySelector('#mw-content-text .mw-parser-output') ||
+    doc.querySelector('#bodyContent .mw-parser-output');
+  if (inContent) return inContent;
+  for (const candidate of doc.querySelectorAll?.('.mw-parser-output') || []) {
+    if (!candidate.closest?.('.mw-indicator, .mw-indicators')) return candidate;
+  }
+  return doc.querySelector('.mw-parser-output');
+}
+
 function cleanHeadingElement(el) {
   if (!el) return '';
   const clone = el.cloneNode(true);
@@ -114,7 +128,7 @@ export class MediaWikiParser extends BaseParser {
     const genres = extractUniqueTexts(doc, '#mw-normal-catlinks ul li a').slice(0, 8);
     if (genres.length > 0) out.genres = genres;
 
-    const parserRoot = doc.querySelector('#mw-content-text .mw-parser-output') || doc.querySelector('.mw-parser-output');
+    const parserRoot = findMediaWikiOutputRoot(doc);
     if (parserRoot) {
       let fallbackSynopsis = '';
       for (const p of parserRoot.querySelectorAll('p')) {
@@ -164,7 +178,7 @@ export class MediaWikiParser extends BaseParser {
 
   collectChapterNodes(doc, targetUrl) {
     const normTarget = normalizeUrl(targetUrl);
-    const root = doc.querySelector('#mw-content-text .mw-parser-output, .mw-parser-output');
+    const root = findMediaWikiOutputRoot(doc);
 
     let parsedTarget = null;
     try {
@@ -197,6 +211,9 @@ export class MediaWikiParser extends BaseParser {
 
           const linkPath = parsedLink.pathname.replace(/\/+$/, '');
           if (!linkPath.startsWith(`${currentPath}/`) || linkPath.length <= currentPath.length + 1) {
+            continue;
+          }
+          if (PRINTABLE_SUBPAGE_RX.test(linkPath)) {
             continue;
           }
 
@@ -249,9 +266,11 @@ export class MediaWikiParser extends BaseParser {
 
   findChapterContentRoot(doc) {
     const root =
-      doc.querySelector('#mw-content-text .mw-parser-output') ||
-      doc.querySelector('.mw-parser-output') ||
-      doc.querySelector('#mw-content-text, #bodyContent, article, main');
+      findMediaWikiOutputRoot(doc) ||
+      doc.querySelector('#mw-content-text') ||
+      doc.querySelector('#bodyContent') ||
+      doc.querySelector('article') ||
+      doc.querySelector('main');
     if (!root) return null;
 
     const clone = root.cloneNode(true);
