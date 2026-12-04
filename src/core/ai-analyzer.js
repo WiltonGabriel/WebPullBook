@@ -3,8 +3,13 @@
  * Re-exports DOM digest and provider HTTP client helpers for backwards compatibility.
  */
 import { callAiProvider } from './ai-client.js';
-import { buildAiDomDigest } from './ai-digest.js';
 import {
+  NON_CHAPTER_ACTION_PATH_RX,
+  NON_CHAPTER_FILE_EXT_RX,
+  buildAiDomDigest
+} from './ai-digest.js';
+import {
+  computeUrlTemplate,
   extractSelectChapters,
   findNextChapterCandidate,
   inferChaptersFromNonLinkRowsAndSeed,
@@ -13,7 +18,13 @@ import {
   isRelatedSeriesCardCluster,
   isTaxonomyUrl
 } from './smart-extractor.js';
-import { extractVolumeLabel, normalizeSpaces, normalizeUrl, resolveSafeHttpUrl } from './text-utils.js';
+import {
+  ensureAscendingChapterOrder,
+  extractVolumeLabel,
+  normalizeSpaces,
+  normalizeUrl,
+  resolveSafeHttpUrl
+} from './text-utils.js';
 
 export { buildAiDomDigest } from './ai-digest.js';
 export {
@@ -28,7 +39,7 @@ export {
 export const AI_CAPABILITY_SYSTEM_PROMPT = `You are a technical DOM structure analyzer for WebPullBook, a local browser Web-to-EPUB extension.
 
 WebPullBook CAN execute ONLY these extraction mechanisms:
-1. "css_links": A CSS selector matching chapter <a> links (or [data-href]/[data-url]) on the index page (at least 2 same-origin URLs).
+1. "css_links": A CSS selector matching ONLY primary reading chapter <a> links (or [data-href]/[data-url]) on the index page (at least 2 same-origin URLs).
 2. "nonlink_rows_with_seed": Non-link chapter rows in the DOM (buttons/divs like "CAP. 1", "CAP. 2") combined with a concrete "firstChapterUrl" (containing a numeric token or from a "Start Reading" link) so WebPullBook infers all chapter URLs.
 3. "url_template": A URL pattern on the index origin containing "{N}" plus integer "minChapter" and "maxChapter" (2..2000 chapters).
 4. "select_dropdown": A <select> dropdown with <option value="..."> URLs.
@@ -40,7 +51,14 @@ WebPullBook CANNOT handle automatically:
 - Chapters encrypted via DRM, rendered only inside <canvas>, or blocked behind logins/paywalls.
 - Paginated internal GraphQL/REST APIs requiring proprietary tokens or multi-click infinite scroll without predictable chapter URLs.
 
-Rules:
+Selector precision rules (CRITICAL):
+- Target ONLY the primary chapter reading links. NEVER include secondary download/export/action/icon links such as /pdf/, /epub/, /download/, /print/, comment links, or empty-text icon <a> tags inside list rows.
+- Inspect linkClusters metadata carefully: check "multiLinkRows", "emptyTextCount", "actionLinkCount", "distinctTemplates", "primaryLinkSelectorHint", "samples" (top of DOM), and "sampleLast" (bottom of DOM).
+- When each row contains multiple <a> elements (for example chapter link + PDF download icon), write a narrow "listSelector" such as "... li > a:first-of-type", a specific anchor class, or ":not([href*=\"/pdf\"])" rather than a broad container "ul a[href]".
+- Chapter order: WebPullBook automatically normalizes chapter lists into ascending reading order (Chapter 1 first); focus on choosing the cleanest chapter-only "listSelector" and "contentSelector".
+- If "existingExtraction.isDedicatedParser" is true in the digest, a native adapter is already active; do not propose a noisier or broader selector than what already works.
+
+Response rules:
 - Respond ONLY with a single JSON object (no prose outside JSON).
 - Use the exact fields:
   {
@@ -93,15 +111,75 @@ function normalizeAiPlan(raw) {
   };
 }
 
+function isActionNoisePathname(pathname) {
+  return NON_CHAPTER_ACTION_PATH_RX.test(pathname || '') || NON_CHAPTER_FILE_EXT_RX.test(pathname || '');
+}
+
+function filterDominantTemplateSubActions(links) {
+  if (links.length < 4) return { kept: links, droppedCount: 0 };
+  const byTpl = new Map();
+  for (const link of links) {
+    const tpl = computeUrlTemplate(link.url)?.template || '';
+    if (!tpl) continue;
+    if (!byTpl.has(tpl)) byTpl.set(tpl, []);
+    byTpl.get(tpl).push(link);
+  }
+  if (byTpl.size < 2) return { kept: links, droppedCount: 0 };
+
+  const ranked = Array.from(byTpl.entries()).sort((a, b) => b[1].length - a[1].length);
+  const [domTpl, domLinks] = ranked[0];
+  if (domLinks.length < 2 || domLinks.length / links.length < 0.4) {
+    return { kept: links, droppedCount: 0 };
+  }
+
+  const domUrls = new Set(domLinks.map((l) => l.url.replace(/\/+$/, '')));
+  const isChildAction = (url) => {
+    const clean = url.replace(/\/+$/, '');
+    for (const parent of domUrls) {
+      if (clean.length > parent.length && clean.startsWith(`${parent}/`)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  let droppedCount = 0;
+  const kept = links.filter((link) => {
+    const tpl = computeUrlTemplate(link.url)?.template || '';
+    if (tpl === domTpl) return true;
+    if (isChildAction(link.url)) {
+      droppedCount++;
+      return false;
+    }
+    return true;
+  });
+  return { kept: kept.length >= 2 ? kept : links, droppedCount: kept.length >= 2 ? droppedCount : 0 };
+}
+
+function normalizeChaptersAscending(rawChapters) {
+  if (!Array.isArray(rawChapters) || rawChapters.length <= 1) {
+    return { chapters: rawChapters || [], reorderedToAscending: false };
+  }
+  const firstBefore = rawChapters[0]?.url || '';
+  const ordered = ensureAscendingChapterOrder([...rawChapters], false);
+  const reorderedToAscending = Boolean(firstBefore && ordered[0]?.url && ordered[0].url !== firstBefore);
+  return { chapters: ordered, reorderedToAscending };
+}
+
 /**
  * Validates an AI-proposed extraction plan strictly against real DOM nodes before
  * presenting or applying any chapter list.
  */
-export function validateAiExtractionPlan(rawPlan, { indexDoc, indexUrl, chapterDoc = null, chapterUrl = '' }) {
+export function validateAiExtractionPlan(
+  rawPlan,
+  { indexDoc, indexUrl, chapterDoc = null, chapterUrl = '', strictNoiseCheck = true }
+) {
   const plan = normalizeAiPlan(rawPlan);
   const errors = [];
   let chapters = [];
   let contentChars = 0;
+  let filteredNoiseCount = 0;
+  let reorderedToAscending = false;
 
   if (plan.contentSelector && indexDoc) {
     try {
@@ -130,6 +208,12 @@ export function validateAiExtractionPlan(rawPlan, { indexDoc, indexUrl, chapterD
       valid: false,
       chapters: [],
       sampleTitles: [],
+      sampleFirst: [],
+      sampleLast: [],
+      firstChapterTitle: '',
+      lastChapterTitle: '',
+      filteredNoiseCount: 0,
+      reorderedToAscending: false,
       contentChars,
       errors: errors.length ? errors : [plan.unsupportedReason || 'Site unsupported by generic tools.'],
       plan
@@ -155,8 +239,11 @@ export function validateAiExtractionPlan(rawPlan, { indexDoc, indexUrl, chapterD
       }
       if (errors.length === 0) {
         const seen = new Set();
-        const links = [];
+        const candidateLinks = [];
         const normIndex = normalizeUrl(indexUrl);
+        let actionNoiseCount = 0;
+        let rawMatchedLinks = 0;
+
         for (const el of matchedEls) {
           const anchor = el.matches?.('a[href], [data-href], [data-url]')
             ? el
@@ -165,19 +252,54 @@ export function validateAiExtractionPlan(rawPlan, { indexDoc, indexUrl, chapterD
           const rawHref = anchor.getAttribute('href') || anchor.getAttribute('data-href') || anchor.getAttribute('data-url');
           const abs = resolveSafeHttpUrl(rawHref, indexUrl);
           if (!abs) continue;
+          let parsedUrl;
           try {
-            const u = new URL(abs);
-            if (u.origin !== baseOrigin || isTaxonomyUrl(u)) continue;
+            parsedUrl = new URL(abs);
+            if (parsedUrl.origin !== baseOrigin || isTaxonomyUrl(parsedUrl)) continue;
           } catch {
             continue;
           }
           const norm = normalizeUrl(abs);
           if (!norm || norm === normIndex || seen.has(norm)) continue;
           seen.add(norm);
-          const text = normalizeSpaces(anchor.textContent || '') || norm;
-          links.push({ url: norm, text, el: anchor });
+          rawMatchedLinks++;
+
+          if (isActionNoisePathname(parsedUrl.pathname)) {
+            actionNoiseCount++;
+            filteredNoiseCount++;
+            continue;
+          }
+
+          const visibleText = normalizeSpaces(anchor.textContent || '');
+          const labelAttr = normalizeSpaces(anchor.getAttribute?.('aria-label') || anchor.getAttribute?.('title') || '');
+          candidateLinks.push({
+            url: norm,
+            text: visibleText || labelAttr || norm,
+            hasVisibleText: visibleText.length > 0,
+            el: anchor
+          });
         }
-        if (links.length < 2) {
+
+        const titledLinks = candidateLinks.filter((l) => l.hasVisibleText);
+        let emptyTextCount = 0;
+        let links = candidateLinks;
+        if (titledLinks.length >= 2 && titledLinks.length < candidateLinks.length) {
+          emptyTextCount = candidateLinks.length - titledLinks.length;
+          filteredNoiseCount += emptyTextCount;
+          links = titledLinks;
+        }
+
+        const tplClean = filterDominantTemplateSubActions(links);
+        links = tplClean.kept;
+        filteredNoiseCount += tplClean.droppedCount;
+        actionNoiseCount += tplClean.droppedCount;
+
+        const totalNoise = actionNoiseCount + emptyTextCount;
+        if (strictNoiseCheck && rawMatchedLinks >= 4 && totalNoise >= 2 && totalNoise / rawMatchedLinks >= 0.25) {
+          errors.push(
+            `listSelector "${plan.listSelector}" matched ${totalNoise} secondary download/empty-icon link(s) alongside chapters; narrow the CSS selector (for example using > a:first-of-type or excluding /pdf/) to match only reading chapter links.`
+          );
+        } else if (links.length < 2) {
           errors.push(`listSelector "${plan.listSelector}" yielded only ${links.length} valid chapter link(s).`);
         } else if (
           isMenuLikeLinkCluster(links) ||
@@ -186,7 +308,7 @@ export function validateAiExtractionPlan(rawPlan, { indexDoc, indexUrl, chapterD
         ) {
           errors.push(`listSelector "${plan.listSelector}" matched menu, genre badges, or related-series cards instead of chapters.`);
         } else {
-          chapters = links.map((l) => ({
+          const built = links.map((l) => ({
             url: l.url,
             numText: '',
             titleText: l.text,
@@ -195,6 +317,9 @@ export function validateAiExtractionPlan(rawPlan, { indexDoc, indexUrl, chapterD
             volume: extractVolumeLabel('', l.text, l.url),
             included: true
           }));
+          const normalizedOrder = normalizeChaptersAscending(built);
+          chapters = normalizedOrder.chapters;
+          reorderedToAscending = normalizedOrder.reorderedToAscending;
         }
       }
     }
@@ -207,7 +332,9 @@ export function validateAiExtractionPlan(rawPlan, { indexDoc, indexUrl, chapterD
       if (!inferred.found || inferred.chapters.length < 2) {
         errors.push(`Could not reconstruct chapters from non-link rows and seed URL (${inferred.strategy}).`);
       } else {
-        chapters = inferred.chapters;
+        const normalizedOrder = normalizeChaptersAscending(inferred.chapters);
+        chapters = normalizedOrder.chapters;
+        reorderedToAscending = normalizedOrder.reorderedToAscending;
         plan.firstChapterUrl = safeSeed;
       }
     }
@@ -250,7 +377,9 @@ export function validateAiExtractionPlan(rawPlan, { indexDoc, indexUrl, chapterD
     if (cands.length === 0) {
       errors.push('select_dropdown found no valid chapter <select> element.');
     } else {
-      chapters = cands[0].chapters;
+      const normalizedOrder = normalizeChaptersAscending(cands[0].chapters);
+      chapters = normalizedOrder.chapters;
+      reorderedToAscending = normalizedOrder.reorderedToAscending;
     }
   } else if (plan.strategy === 'next_crawl') {
     const targetDoc = chapterDoc || indexDoc;
@@ -275,10 +404,20 @@ export function validateAiExtractionPlan(rawPlan, { indexDoc, indexUrl, chapterD
     }
   }
 
+  const sampleTitles = chapters.slice(0, 3).map((c) => c.displayTitle);
+  const sampleFirst = chapters.slice(0, 2).map((c) => c.displayTitle);
+  const sampleLast = chapters.length > 3 ? chapters.slice(-2).map((c) => c.displayTitle) : [];
+
   return {
     valid: errors.length === 0 && chapters.length >= 1,
     chapters,
-    sampleTitles: chapters.slice(0, 3).map((c) => c.displayTitle),
+    sampleTitles,
+    sampleFirst,
+    sampleLast,
+    firstChapterTitle: chapters[0]?.displayTitle || '',
+    lastChapterTitle: chapters.length > 1 ? chapters[chapters.length - 1]?.displayTitle || '' : '',
+    filteredNoiseCount,
+    reorderedToAscending,
     contentChars,
     errors,
     plan
@@ -300,10 +439,18 @@ export async function analyzePageWithAi({
   chapterDoc = null,
   chapterUrl = '',
   userHint = '',
+  existingExtraction = null,
   signal,
   fetchImpl = globalThis.fetch
 }) {
-  const digest = buildAiDomDigest({ indexDoc, indexUrl, chapterDoc, chapterUrl, userHint });
+  const digest = buildAiDomDigest({
+    indexDoc,
+    indexUrl,
+    chapterDoc,
+    chapterUrl,
+    userHint,
+    existingExtraction
+  });
   const initialPrompt = `Analyze this WebPullBook page digest and return only the JSON plan:\n${JSON.stringify(digest)}`;
 
   const firstRaw = await callAiProvider({
@@ -317,7 +464,13 @@ export async function analyzePageWithAi({
     fetchImpl
   });
 
-  let validation = validateAiExtractionPlan(firstRaw, { indexDoc, indexUrl, chapterDoc, chapterUrl });
+  let validation = validateAiExtractionPlan(firstRaw, {
+    indexDoc,
+    indexUrl,
+    chapterDoc,
+    chapterUrl,
+    strictNoiseCheck: true
+  });
   let retried = false;
 
   if (!validation.valid && !validation.plan.needsDedicatedParser) {
@@ -325,7 +478,7 @@ export async function analyzePageWithAi({
     const retryPrompt = [
       'Your previous JSON plan failed local DOM validation in WebPullBook with these errors:',
       ...validation.errors.map((e) => `- ${e}`),
-      'Either return a corrected JSON plan matching elements actually present in the digest, or set supported:false, needsDedicatedParser:true, strategy:"unsupported" with issueSummary.',
+      'Either return a corrected JSON plan matching ONLY clean primary reading chapter elements present in the digest, or set supported:false, needsDedicatedParser:true, strategy:"unsupported" with issueSummary.',
       `Original digest:\n${JSON.stringify(digest)}`
     ].join('\n');
 
@@ -339,7 +492,13 @@ export async function analyzePageWithAi({
       signal,
       fetchImpl
     });
-    validation = validateAiExtractionPlan(secondRaw, { indexDoc, indexUrl, chapterDoc, chapterUrl });
+    validation = validateAiExtractionPlan(secondRaw, {
+      indexDoc,
+      indexUrl,
+      chapterDoc,
+      chapterUrl,
+      strictNoiseCheck: false
+    });
   }
 
   const recommendReport = validation.plan.needsDedicatedParser || !validation.valid;

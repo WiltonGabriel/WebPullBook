@@ -388,3 +388,75 @@ test('listAiProviderModels filters non-text models and testAiProviderConnection 
   );
   assert.deepEqual(capturedErr.availableModels, ['gemini-3.6-flash', 'gemini-2.5-flash']);
 });
+
+test('buildAiDomDigest flags multi-link rows, action links, and last samples; validator triggers retry and normalizes descending order', async () => {
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <main>
+      <div class="bixbox bxcl">
+        <ul>
+          <li><a href="/war-queen-capitulo-3/">Vol. 1 Cap. 3</a> <a href="/war-queen-capitulo-3/pdf/"></a></li>
+          <li><a href="/war-queen-capitulo-2/">Vol. 1 Cap. 2</a> <a href="/war-queen-capitulo-2/pdf/"></a></li>
+          <li><a href="/war-queen-capitulo-1/">Vol. 1 Cap. 1</a> <a href="/war-queen-capitulo-1/pdf/"></a></li>
+        </ul>
+      </div>
+    </main>
+  </body></html>`);
+
+  const digest = buildAiDomDigest({
+    indexDoc,
+    indexUrl: 'https://novel.example/series/war-queen',
+    existingExtraction: {
+      parserId: 'wp-lightnovel',
+      parserName: 'WordPress Novel Theme (Auto)',
+      isDedicatedParser: true,
+      chapterCount: 3
+    }
+  });
+
+  const cluster = digest.index.linkClusters[0];
+  assert.equal(cluster.multiLinkRows, true);
+  assert.equal(cluster.actionLinkCount, 3);
+  assert.equal(cluster.emptyTextCount, 3);
+  assert.equal(cluster.distinctTemplates.length, 2);
+  assert.ok(cluster.primaryLinkSelectorHint.includes('li > a:first-of-type'));
+  assert.ok(Array.isArray(cluster.sampleLast) && cluster.sampleLast.length >= 1);
+  assert.equal(digest.existingExtraction.isDedicatedParser, true);
+
+  let callCount = 0;
+  const res = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test-123',
+    indexDoc,
+    indexUrl: 'https://novel.example/series/war-queen',
+    fetchImpl: async () => {
+      callCount++;
+      const selector = callCount === 1 ? 'div.bixbox.bxcl ul a[href]' : 'div.bixbox.bxcl ul li > a:first-of-type';
+      return jsonResponse({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                supported: true,
+                needsDedicatedParser: false,
+                strategy: 'css_links',
+                listSelector: selector,
+                explanation: 'Primary chapter links inside list items.'
+              })
+            }
+          }
+        ]
+      });
+    }
+  });
+
+  assert.equal(callCount, 2);
+  assert.equal(res.retried, true);
+  assert.equal(res.ok, true);
+  assert.equal(res.validation.reorderedToAscending, true);
+  assert.deepEqual(
+    res.validation.chapters.map((c) => c.displayTitle),
+    ['Vol. 1 Cap. 1', 'Vol. 1 Cap. 2', 'Vol. 1 Cap. 3']
+  );
+  assert.equal(res.validation.firstChapterTitle, 'Vol. 1 Cap. 1');
+  assert.equal(res.validation.lastChapterTitle, 'Vol. 1 Cap. 3');
+});

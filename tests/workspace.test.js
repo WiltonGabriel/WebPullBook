@@ -1572,3 +1572,83 @@ test('Top notices dismiss immediately for success/clean and confirm for errors/w
   assert.ok(job1End <= 50);
   assert.ok(job2Mid > job1End && job2Mid < 99);
 });
+
+test('AI result card renders start/end preview, button explanation, and paginated View more modal across pages', async () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+
+  const previewDialog = globalThis.document.getElementById('ai-preview-modal');
+  const EventCtor = globalThis.document.defaultView.Event;
+  previewDialog.showModal = () => previewDialog.setAttribute('open', '');
+  previewDialog.close = (val) => {
+    previewDialog.returnValue = val || '';
+    previewDialog.removeAttribute('open');
+    previewDialog.dispatchEvent(new EventCtor('close'));
+  };
+
+  wireSmartAssistantEvents();
+
+  const chapters = Array.from({ length: 60 }, (_, idx) => ({
+    url: `https://example.org/cap-${idx + 1}`,
+    numText: String(idx + 1),
+    titleText: `Capítulo ${idx + 1}`,
+    dateText: '',
+    displayTitle: `Capítulo ${idx + 1}`,
+    volume: 'Volume 01',
+    included: true
+  }));
+
+  state.aiAssistantOpen = true;
+  state.aiResult = {
+    ok: true,
+    plan: {
+      strategy: 'css_links',
+      listSelector: '.toc a',
+      contentSelector: '.chapter-body',
+      excludeSelector: '',
+      nextSelector: '',
+      requiresTabRender: false,
+      explanation: 'Lista principal limpa.'
+    },
+    validation: {
+      valid: true,
+      chapters,
+      contentChars: 4200,
+      filteredNoiseCount: 60,
+      reorderedToAscending: true
+    }
+  };
+
+  renderSmartAssistant();
+
+  const cardText = globalThis.document.getElementById('ai-result-area').textContent;
+  assert.match(cardText, /#1 Capítulo 1/);
+  assert.match(cardText, /#60 Capítulo 60/);
+  assert.match(cardText, /Ordem crescente/);
+  assert.match(cardText, /60 link\(s\) extra\(s\) ignorado\(s\)/);
+  assert.match(cardText, /Regras por Domínio/);
+
+  const viewMoreBtn = globalThis.document.getElementById('btn-smart-ai-view-more');
+  assert.ok(viewMoreBtn);
+  assert.match(viewMoreBtn.textContent, /Ver mais \(60\)/);
+
+  viewMoreBtn.click();
+  assert.equal(previewDialog.hasAttribute('open'), true);
+  assert.match(globalThis.document.getElementById('ai-preview-page-info').textContent, /Página 1 de 3/);
+  assert.equal(globalThis.document.querySelectorAll('#ai-preview-list .ai-preview-item').length, 25);
+
+  globalThis.document.getElementById('btn-ai-preview-next').click();
+  assert.match(globalThis.document.getElementById('ai-preview-page-info').textContent, /Página 2 de 3/);
+  assert.match(globalThis.document.getElementById('ai-preview-list').textContent, /Capítulo 26/);
+
+  const pageSelect = globalThis.document.getElementById('ai-preview-page-select');
+  pageSelect.value = '3';
+  pageSelect.dispatchEvent(new EventCtor('change', { bubbles: true }));
+  assert.match(globalThis.document.getElementById('ai-preview-page-info').textContent, /Página 3 de 3/);
+  assert.equal(globalThis.document.querySelectorAll('#ai-preview-list .ai-preview-item').length, 10);
+  assert.match(globalThis.document.getElementById('ai-preview-list').textContent, /Capítulo 60/);
+
+  // Verify responsive Settings columns wrapper exists without empty card voids
+  assert.ok(globalThis.document.querySelector('#tab-advanced .adv-columns'));
+  assert.equal(globalThis.document.querySelectorAll('#tab-advanced .adv-col').length, 2);
+});

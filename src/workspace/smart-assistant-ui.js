@@ -21,6 +21,7 @@ import {
   handleSmartAnalyzeWithAi,
   hideSmartAiNotice,
   openAiDisclaimerModal,
+  openAiPreviewModal,
   registerAiAssistantHooks,
   renderAiAssistantCard,
   showSmartAiNotice,
@@ -47,6 +48,7 @@ export {
   handleSmartAnalyzeWithAi,
   hideSmartAiNotice,
   openAiDisclaimerModal,
+  openAiPreviewModal,
   openReportIssueModal,
   renderAiAssistantCard,
   resolveReportAutoPrefill,
@@ -449,7 +451,7 @@ export async function handleSmartToggleOpenTabsPicker() {
   }
 }
 
-function buildPollActionCard({ titleText, descText, samples = [], badges = [], buttons = [] }) {
+function buildPollActionCard({ titleText, descText, samples = [], badges = [], buttons = [], footerHint = '' }) {
   const card = document.createElement('div');
   card.className = 'smart-poll-card';
 
@@ -476,7 +478,7 @@ function buildPollActionCard({ titleText, descText, samples = [], badges = [], b
   if (samples.length > 0) {
     const ul = document.createElement('ul');
     ul.className = 'smart-poll-samples';
-    for (const sample of samples.slice(0, 3)) {
+    for (const sample of samples.slice(0, 4)) {
       const li = document.createElement('li');
       li.textContent = sample;
       ul.appendChild(li);
@@ -492,11 +494,19 @@ function buildPollActionCard({ titleText, descText, samples = [], badges = [], b
       btn.type = 'button';
       btn.className = cfg.className || 'btn secondary sm';
       if (cfg.id) btn.id = cfg.id;
+      if (cfg.title) btn.title = cfg.title;
       btn.textContent = cfg.label;
       btn.addEventListener('click', cfg.onClick);
       row.appendChild(btn);
     }
     card.appendChild(row);
+  }
+
+  if (footerHint) {
+    const hintP = document.createElement('p');
+    hintP.className = 'smart-poll-footer-hint muted sm';
+    hintP.textContent = footerHint;
+    card.appendChild(hintP);
   }
 
   return card;

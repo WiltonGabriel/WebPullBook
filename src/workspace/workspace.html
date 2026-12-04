@@ -541,8 +541,8 @@
 
     <!-- TAB 3: SETTINGS -->
     <section id="tab-advanced" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-advanced" hidden>
-      <div class="adv-grid">
-        <section class="card span-2">
+      <div class="adv-stack">
+        <section class="card">
           <div class="card-header">
             <div>
               <h2 data-i18n="advPresetHeading">Geral &amp; Perfis</h2>
@@ -594,525 +594,531 @@
           </div>
         </section>
 
-        <section class="card">
-          <div class="card-header">
-            <h2 data-i18n="advFilesHeading">Arquivos &amp; Destino</h2>
-            <button type="button" id="btn-reset-files" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-          </div>
-          <div class="form-grid mt-sm">
-            <div class="field span-2">
-              <label data-i18n="labelSaveDestination">Pasta de Destino</label>
-              <div class="save-destination-bar">
-                <span id="save-folder-status" class="save-folder-pill">Downloads (padrão do navegador)</span>
-                <div class="row-gap">
-                  <button type="button" id="btn-pick-save-folder" class="btn secondary sm" data-i18n="btnPickSaveFolder">Escolher Pasta no PC...</button>
-                  <button type="button" id="btn-use-downloads-folder" class="btn ghost sm hidden" data-i18n="btnUseDownloadsFolder">Usar Downloads</button>
+        <div class="adv-columns">
+          <div class="adv-col">
+            <section class="card">
+              <div class="card-header">
+                <h2 data-i18n="advFilesHeading">Arquivos &amp; Destino</h2>
+                <button type="button" id="btn-reset-files" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+              </div>
+              <div class="form-grid mt-sm">
+                <div class="field span-2">
+                  <label data-i18n="labelSaveDestination">Pasta de Destino</label>
+                  <div class="save-destination-bar">
+                    <span id="save-folder-status" class="save-folder-pill">Downloads (padrão do navegador)</span>
+                    <div class="row-gap">
+                      <button type="button" id="btn-pick-save-folder" class="btn secondary sm" data-i18n="btnPickSaveFolder">Escolher Pasta no PC...</button>
+                      <button type="button" id="btn-use-downloads-folder" class="btn ghost sm hidden" data-i18n="btnUseDownloadsFolder">Usar Downloads</button>
+                    </div>
+                  </div>
+                  <small id="save-folder-note" class="muted" data-i18n="saveTargetBrowserNote">
+                    Escolher uma pasta personalizada fora de Downloads (ex.: Documentos) depende do suporte do navegador (Chrome, Edge e Brave no PC). No Firefox e no celular, os arquivos são salvos na pasta Downloads.
+                  </small>
+                </div>
+                <div class="field">
+                  <label for="opt-root-folder" data-i18n="labelRootFolder">Nome da Pasta Principal</label>
+                  <input id="opt-root-folder" type="text" value="WebPullBook" data-i18n-placeholder="placeholderRootFolder" placeholder="Ex.: WebPullBook ou Biblioteca/Novels (vazio = sem pasta raiz)">
+                </div>
+                <div class="field">
+                  <label for="opt-folder-layout" data-i18n="labelFolderLayout">Organização das Pastas</label>
+                  <select id="opt-folder-layout">
+                    <option value="root-title" data-i18n="folderLayoutRootTitle">Pasta Principal / Título da Obra (Padrão)</option>
+                    <option value="root-author-title" data-i18n="folderLayoutRootAuthorTitle">Pasta Principal / Autor / Título da Obra</option>
+                    <option value="root-format-title" data-i18n="folderLayoutRootFormatTitle">Pasta Principal / Formato / Título da Obra</option>
+                    <option value="root-only" data-i18n="folderLayoutRootOnly">Tudo direto na Pasta Principal</option>
+                    <option value="title-only" data-i18n="folderLayoutTitleOnly">Somente subpasta com Título da Obra</option>
+                    <option value="author-title" data-i18n="folderLayoutAuthorTitle">Autor / Título da Obra (estilo Calibre)</option>
+                    <option value="flat" data-i18n="folderLayoutFlat">Sem subpastas (arquivo direto no destino)</option>
+                    <option value="custom" data-i18n="folderLayoutCustom">Modelo personalizado (tokens)</option>
+                  </select>
+                </div>
+                <div id="custom-folder-template-wrap" class="field span-2 hidden">
+                  <label for="opt-folder-template" data-i18n="labelCustomFolderTemplate">Modelo de Subpastas Personalizado</label>
+                  <input id="opt-folder-template" type="text" value="%Root%/%Author%/%Title%">
+                  <small class="muted" data-i18n="folderTokensHint">Tokens de pasta: %Root%, %Title%, %Filename%, %Author%, %Volume%, %Format%, %Language% (use / para subpastas)</small>
+                </div>
+                <div class="field span-2">
+                  <label for="opt-custom-filename" data-i18n="labelCustomFilename">Modelo de Nome do Arquivo</label>
+                  <input id="opt-custom-filename" type="text" value="%Filename%">
+                  <small class="muted" data-i18n="tokensHint">Tokens: %Filename%, %Title%, %Author%, %Volume%</small>
+                </div>
+                <div class="field span-2">
+                  <div id="path-preview-box" class="path-preview-box">
+                    <span class="muted" data-i18n="labelPathPreview">Prévia do caminho salvo:</span>
+                    <code id="path-preview-text" class="path-preview-code">Downloads/WebPullBook/Minha Obra/Minha Obra.epub</code>
+                  </div>
                 </div>
               </div>
-              <small id="save-folder-note" class="muted" data-i18n="saveTargetBrowserNote">
-                Escolher uma pasta personalizada fora de Downloads (ex.: Documentos) depende do suporte do navegador (Chrome, Edge e Brave no PC). No Firefox e no celular, os arquivos são salvos na pasta Downloads.
-              </small>
-            </div>
-            <div class="field">
-              <label for="opt-root-folder" data-i18n="labelRootFolder">Nome da Pasta Principal</label>
-              <input id="opt-root-folder" type="text" value="WebPullBook" data-i18n-placeholder="placeholderRootFolder" placeholder="Ex.: WebPullBook ou Biblioteca/Novels (vazio = sem pasta raiz)">
-            </div>
-            <div class="field">
-              <label for="opt-folder-layout" data-i18n="labelFolderLayout">Organização das Pastas</label>
-              <select id="opt-folder-layout">
-                <option value="root-title" data-i18n="folderLayoutRootTitle">Pasta Principal / Título da Obra (Padrão)</option>
-                <option value="root-author-title" data-i18n="folderLayoutRootAuthorTitle">Pasta Principal / Autor / Título da Obra</option>
-                <option value="root-format-title" data-i18n="folderLayoutRootFormatTitle">Pasta Principal / Formato / Título da Obra</option>
-                <option value="root-only" data-i18n="folderLayoutRootOnly">Tudo direto na Pasta Principal</option>
-                <option value="title-only" data-i18n="folderLayoutTitleOnly">Somente subpasta com Título da Obra</option>
-                <option value="author-title" data-i18n="folderLayoutAuthorTitle">Autor / Título da Obra (estilo Calibre)</option>
-                <option value="flat" data-i18n="folderLayoutFlat">Sem subpastas (arquivo direto no destino)</option>
-                <option value="custom" data-i18n="folderLayoutCustom">Modelo personalizado (tokens)</option>
-              </select>
-            </div>
-            <div id="custom-folder-template-wrap" class="field span-2 hidden">
-              <label for="opt-folder-template" data-i18n="labelCustomFolderTemplate">Modelo de Subpastas Personalizado</label>
-              <input id="opt-folder-template" type="text" value="%Root%/%Author%/%Title%">
-              <small class="muted" data-i18n="folderTokensHint">Tokens de pasta: %Root%, %Title%, %Filename%, %Author%, %Volume%, %Format%, %Language% (use / para subpastas)</small>
-            </div>
-            <div class="field span-2">
-              <label for="opt-custom-filename" data-i18n="labelCustomFilename">Modelo de Nome do Arquivo</label>
-              <input id="opt-custom-filename" type="text" value="%Filename%">
-              <small class="muted" data-i18n="tokensHint">Tokens: %Filename%, %Title%, %Author%, %Volume%</small>
-            </div>
-            <div class="field span-2">
-              <div id="path-preview-box" class="path-preview-box">
-                <span class="muted" data-i18n="labelPathPreview">Prévia do caminho salvo:</span>
-                <code id="path-preview-text" class="path-preview-code">Downloads/WebPullBook/Minha Obra/Minha Obra.epub</code>
-              </div>
-            </div>
-          </div>
 
-          <div class="checks-col">
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-no-save-as" checked>
-              <span data-i18n="optNoSaveAs">Não abrir janela "Salvar como" (baixar direto)</span>
-            </label>
-            <small class="muted checkbox-subhint" data-i18n="optNoSaveAsHint">
-              Na pasta Downloads, se o navegador estiver com "Perguntar onde salvar cada arquivo" ativado nas configurações do Chrome, ele ainda pode exibir a janela. Usar "Escolher Pasta no PC..." sempre grava direto.
-            </small>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-remove-illegal" checked>
-              <span data-i18n="optRemoveIllegal">Remover caracteres inválidos do nome de arquivo</span>
-            </label>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 data-i18n="advExportHeading">Exportação &amp; Formatos</h2>
-            <button type="button" id="btn-reset-export" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-          </div>
-
-          <h3 class="sub-section-title" data-i18n="exportSubEpub">EPUB &amp; Estrutura do Livro</h3>
-          <div class="form-grid mt-sm">
-            <div class="field span-2">
-              <label for="opt-max-chapters" data-i18n="labelMaxChapters">Máx. capítulos por EPUB (modo único)</label>
-              <input id="opt-max-chapters" type="number" min="1" max="10000" value="10000">
-            </div>
-            <div class="field">
-              <label for="opt-info-page-mode" data-i18n="labelInfoPageMode">Página de Informações (Início)</label>
-              <select id="opt-info-page-mode">
-                <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
-                <option value="auto" data-i18n="frontMatterAuto">Automático (pular se já existir no livro)</option>
-                <option value="none" data-i18n="frontMatterNone">Não gerar</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="opt-toc-page-mode" data-i18n="labelTocPageMode">Página de Índice / Sumário</label>
-              <select id="opt-toc-page-mode">
-                <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
-                <option value="auto" data-i18n="frontMatterAuto">Automático (pular se já existir no livro)</option>
-                <option value="none" data-i18n="frontMatterNone">Não gerar</option>
-              </select>
-            </div>
-            <div class="field span-2">
-              <label for="opt-book-start-page" data-i18n="labelBookStartPage">Onde o livro abre inicialmente (EPUB)</label>
-              <select id="opt-book-start-page">
-                <option value="chapter" data-i18n="bookStartChapter">Início do texto (Capítulo 1)</option>
-                <option value="cover" data-i18n="bookStartCover">Capa</option>
-                <option value="info" data-i18n="bookStartInfo">Página de Informações</option>
-                <option value="toc" data-i18n="bookStartToc">Índice / Sumário</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="checks-col">
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-epub3" checked>
-              <span data-i18n="optEpub3">Padrão EPUB 3 (recomendado para leitores modernos; desmarque para EPUB 2 clássico)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-popup-footnotes" checked>
-              <span data-i18n="optPopupFootnotes">Converter notas de rodapé em pop-up nativo EPUB 3 (Kindle/Kobo/Apple Books)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-add-end-page" checked>
-              <span data-i18n="optAddEndPage">Adicionar página Final do Livro (Encerramento / Colofão)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-remove-nav" checked>
-              <span data-i18n="optRemoveNav">Remover links de Próximo / Capítulo Anterior do texto</span>
-            </label>
-          </div>
-
-          <details class="more-meta mt-sm">
-            <summary data-i18n="summaryFrontMatter">Personalizar Índice, Página de Informações e Página Final</summary>
-            <div class="form-grid mt-sm">
-              <div class="field span-2">
-                <label for="opt-toc-title" data-i18n="labelTocTitle">Título do Índice / Sumário</label>
-                <input id="opt-toc-title" type="text" data-i18n-placeholder="placeholderTocTitle" placeholder="Padrão: Sumário / Table of Contents">
+              <div class="checks-col">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-no-save-as" checked>
+                  <span data-i18n="optNoSaveAs">Não abrir janela "Salvar como" (baixar direto)</span>
+                </label>
+                <small class="muted checkbox-subhint" data-i18n="optNoSaveAsHint">
+                  Na pasta Downloads, se o navegador estiver com "Perguntar onde salvar cada arquivo" ativado nas configurações do Chrome, ele ainda pode exibir a janela. Usar "Escolher Pasta no PC..." sempre grava direto.
+                </small>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-remove-illegal" checked>
+                  <span data-i18n="optRemoveIllegal">Remover caracteres inválidos do nome de arquivo</span>
+                </label>
               </div>
-              <div class="field span-2">
-                <label for="opt-info-title" data-i18n="labelInfoTitle">Título da Página de Informações (vazio = título da obra)</label>
-                <input id="opt-info-title" type="text" data-i18n-placeholder="placeholderInfoTitle" placeholder="Ex.: Ficha Técnica (ou vazio para usar o título da obra)">
-              </div>
-            </div>
-            <div class="checks-col mt-sm">
-              <label class="checkbox-row">
-                <input type="checkbox" id="opt-info-show-title" checked>
-                <span data-i18n="optInfoShowTitle">Exibir título na página de Informações</span>
-              </label>
-              <label class="checkbox-row">
-                <input type="checkbox" id="opt-info-show-author" checked>
-                <span data-i18n="optInfoShowAuthor">Exibir autor, idioma e contagem de capítulos</span>
-              </label>
-              <label class="checkbox-row">
-                <input type="checkbox" id="opt-info-show-genres" checked>
-                <span data-i18n="optInfoShowGenres">Exibir gêneros / tags</span>
-              </label>
-              <label class="checkbox-row">
-                <input type="checkbox" id="opt-info-show-source" checked>
-                <span data-i18n="optInfoShowSource">Exibir link da fonte original</span>
-              </label>
-              <label class="checkbox-row">
-                <input type="checkbox" id="opt-info-show-synopsis" checked>
-                <span data-i18n="optInfoShowSynopsis">Exibir sinopse</span>
-              </label>
-            </div>
+            </section>
 
-            <hr class="sub-divider">
-            <div class="form-grid mt-sm">
-              <div class="field span-2">
-                <label for="opt-end-title" data-i18n="labelEndTitle">Título da Página Final</label>
-                <input id="opt-end-title" type="text" data-i18n-placeholder="placeholderEndTitle" placeholder="Padrão: Fim do Livro / End of Book">
+            <section class="card">
+              <div class="card-header">
+                <h2 data-i18n="advExtractionHeading">Extração, Parser &amp; Regras</h2>
+                <button type="button" id="btn-reset-extraction" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
               </div>
-              <div class="field span-2">
-                <label for="opt-end-message" data-i18n="labelEndMessage">Mensagem de encerramento</label>
-                <textarea id="opt-end-message" rows="2" data-i18n-placeholder="placeholderEndMessage" placeholder="Padrão: Obrigado por ler! (suporta múltiplas linhas)"></textarea>
-              </div>
-            </div>
-            <div class="checks-col mt-sm">
-              <label class="checkbox-row">
-                <input type="checkbox" id="opt-end-show-summary" checked>
-                <span data-i18n="optEndShowSummary">Exibir resumo da obra (título, autor e total de capítulos)</span>
-              </label>
-              <label class="checkbox-row">
-                <input type="checkbox" id="opt-end-show-source" checked>
-                <span data-i18n="optEndShowSource">Exibir link da fonte original no final</span>
-              </label>
-              <label class="checkbox-row">
-                <input type="checkbox" id="opt-end-show-generator" checked>
-                <span data-i18n="optEndShowGenerator">Exibir créditos e data de geração (WebPullBook)</span>
-              </label>
-            </div>
-            <div class="end-page-preview-wrap mt-sm">
-              <span class="muted sm" data-i18n="labelEndPagePreview">Prévia do que vai na página final</span>
-              <div id="end-page-preview" class="end-page-preview-box" aria-live="polite"></div>
-            </div>
-          </details>
-
-          <hr class="sub-divider">
-          <h3 class="sub-section-title" data-i18n="exportSubPdf">PDF</h3>
-          <div class="form-grid mt-sm">
-            <div class="field">
-              <label for="opt-pdf-page-size" data-i18n="labelPdfPageSize">Tamanho da página</label>
-              <select id="opt-pdf-page-size">
-                <option value="auto" data-i18n="pdfPageSizeAuto">Automático (navegador)</option>
-                <option value="a4" data-i18n="pdfPageSizeA4">A4</option>
-                <option value="letter" data-i18n="pdfPageSizeLetter">Carta (Letter)</option>
-                <option value="a5" data-i18n="pdfPageSizeA5">A5 (livro / tablet)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="opt-pdf-margins" data-i18n="labelPdfMargins">Margens</label>
-              <select id="opt-pdf-margins">
-                <option value="standard" data-i18n="pdfMarginsStandard">Padrão (18 mm)</option>
-                <option value="compact" data-i18n="pdfMarginsCompact">Compacta (10 mm)</option>
-                <option value="wide" data-i18n="pdfMarginsWide">Ampla (24 mm)</option>
-              </select>
-            </div>
-          </div>
-          <div class="checks-col">
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-pdf-chapter-break" checked>
-              <span data-i18n="optPdfChapterBreak">Quebrar página a cada capítulo</span>
-            </label>
-          </div>
-
-          <hr class="sub-divider">
-          <h3 class="sub-section-title" data-i18n="exportSubMarkdown">Markdown (.md)</h3>
-          <div class="checks-col">
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-md-yaml">
-              <span data-i18n="optMdYaml">Incluir metadados em YAML frontmatter (Obsidian / Logseq)</span>
-            </label>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 data-i18n="advExtractionHeading">Extração, Parser &amp; Regras</h2>
-            <button type="button" id="btn-reset-extraction" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-          </div>
-          <div class="form-grid mt-sm">
-            <div class="field">
-              <label for="opt-parser" data-i18n="labelParser">Seleção de Parser</label>
-              <select id="opt-parser">
-                <option value="auto" data-i18n="parserAutoOption">Automático (Pontuação DOM)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="opt-extraction-mode" data-i18n="labelExtractionMode">Modo de Extração</label>
-              <select id="opt-extraction-mode">
-                <option value="auto" data-i18n="extractionModeAuto">Automático</option>
-                <option value="assisted" data-i18n="extractionModeAssisted">Assistido</option>
-                <option value="manual" data-i18n="extractionModeManual">Manual</option>
-                <option value="custom" data-i18n="presetCustom">Personalizado</option>
-              </select>
-            </div>
-            <p id="smart-extractor-parser-note" class="muted sm span-2 hidden" data-i18n="smartParserNote">
-              Um adaptador dedicado está forçado acima. As opções do Universal Smart Extractor abaixo se aplicam quando o parser estiver em Automático ou Universal Smart Extractor.
-            </p>
-            <div class="field">
-              <label for="opt-first-chapter-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo (referência)</label>
-              <input id="opt-first-chapter-url" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
-            </div>
-            <div class="field">
-              <label for="opt-second-chapter-url" data-i18n="labelSmartSecondUrl">URL do 2º capítulo (opcional)</label>
-              <input id="opt-second-chapter-url" type="url" placeholder="https://.../capitulo-2" data-i18n-placeholder="placeholderSmartSecondUrl">
-            </div>
-            <div class="field span-2">
-              <label for="opt-next-selector" data-i18n="labelNextSelector">Seletor CSS do botão "Próximo" (opcional)</label>
-              <div class="input-with-picker">
-                <input id="opt-next-selector" type="text" placeholder="Ex.: a.next-chapter, .nav-next a">
-                <button type="button" id="btn-pick-next-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
-                  <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
-                </button>
-              </div>
-            </div>
-            <div class="field">
-              <label for="opt-list-selector" data-i18n="labelListSelector">Seletor CSS da lista de capítulos (opcional)</label>
-              <div class="input-with-picker">
-                <input id="opt-list-selector" type="text" placeholder="Ex.: .chapter-list a">
-                <button type="button" id="btn-pick-list-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
-                  <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
-                </button>
-              </div>
-            </div>
-            <div class="field">
-              <label for="opt-content-selector" data-i18n="labelContentSelector">Seletor CSS do conteúdo do capítulo (opcional)</label>
-              <div class="input-with-picker">
-                <input id="opt-content-selector" type="text" placeholder="Ex.: article .content">
-                <button type="button" id="btn-pick-content-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
-                  <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
-                </button>
-              </div>
-            </div>
-            <div class="field span-2">
-              <label for="opt-exclude-selector" data-i18n="labelExcludeSelector">Seletor CSS de elementos a excluir (opcional)</label>
-              <div class="input-with-picker">
-                <input id="opt-exclude-selector" type="text" placeholder="Ex.: .ads, .author-note">
-                <button type="button" id="btn-pick-exclude-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
-                  <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
-                </button>
-              </div>
-            </div>
-            <div class="field span-2">
-              <label for="opt-strip-regex" data-i18n="labelStripRegex">Filtro de texto / Regex a remover (1 por linha, opcional)</label>
-              <textarea id="opt-strip-regex" class="code-area" rows="2" spellcheck="false" data-i18n-placeholder="placeholderStripRegex" placeholder="Ex.: Traduzido por ...\n/\[Nota do Tradutor:.*?\]/gi"></textarea>
-            </div>
-            <div class="field span-2">
-              <label data-i18n="labelAutoDetectSelectors">Assistente de Seletores (Heurística)</label>
-              <div class="row-gap">
-                <button type="button" id="btn-auto-detect-selectors" class="btn ghost sm" data-i18n="btnAutoDetectSelectors">Auto-detectar seletores</button>
-                <button type="button" id="btn-test-selectors" class="btn secondary sm" data-wpb-icon="search-check">
-                  <span class="wpb-btn-label" data-i18n="btnTestSelectors">Testar seletores</span>
-                </button>
-                <button type="button" id="btn-save-domain-rule" class="btn secondary sm" data-i18n="btnSaveDomainRule">Salvar p/ Domínio</button>
-              </div>
-              <p id="selector-test-result" class="muted sm mt-sm hidden" role="status" aria-live="polite"></p>
-            </div>
-            <div class="field span-2">
-              <label data-i18n="labelDomainRules">Regras Salvas por Domínio</label>
-              <div id="domain-rules-list" class="domain-rules-list"></div>
-            </div>
-          </div>
-
-          <div class="checks-col">
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-smart-ask-ambiguous" checked>
-              <span data-i18n="optSmartAskAmbiguous">Perguntar ao usuário quando houver mais de uma lista provável</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-smart-confirm-next" checked>
-              <span data-i18n="optSmartConfirmNext">Verificar e confirmar antes de seguir o botão "Próximo Capítulo"</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-smart-include-sidebar" checked>
-              <span data-i18n="optSmartIncludeSidebar">Considerar sumários laterais (&lt;aside&gt;/&lt;nav&gt;) em documentações com mesmo prefixo</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-smart-autofill-selectors" checked>
-              <span data-i18n="optSmartAutofillSelectors">Auto-preencher seletores sugeridos no Universal Smart Extractor</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-crawl-next" checked>
-              <span data-i18n="optCrawlNext">Permitir coleta sequencial via link "Próximo Capítulo" quando não houver sumário</span>
-            </label>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 data-i18n="advNetworkOnlyHeading">Rede, SPA &amp; Resiliência</h2>
-            <button type="button" id="btn-reset-network" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-          </div>
-          <div class="form-grid mt-sm">
-            <div class="field">
-              <label for="opt-delay" data-i18n="labelDelay">Latência manual entre capítulos (ms)</label>
-              <input id="opt-delay" type="number" min="0" max="30000" step="50" value="350">
-              <small class="muted" data-i18n="delayManualHint">Funciona mesmo sem Modo Seguro (0–30000 ms). Ajustável ao vivo.</small>
-            </div>
-            <div class="field">
-              <label for="opt-retries" data-i18n="labelMaxRetries">Retentativas automáticas (HTTP 5xx/rede)</label>
-              <input id="opt-retries" type="number" min="0" max="5" step="1" value="2">
-            </div>
-            <div class="field">
-              <label for="opt-safe-rpm" data-i18n="labelSafeRpm">Máx. req/min (Modo Seguro)</label>
-              <input id="opt-safe-rpm" type="number" min="5" max="120" step="1" value="22">
-            </div>
-            <div class="field">
-              <label for="opt-safe-batch" data-i18n="labelSafeBatch">Pausa a cada N caps (Modo Seguro)</label>
-              <input id="opt-safe-batch" type="number" min="0" max="500" step="5" value="25">
-            </div>
-            <div class="field">
-              <label for="opt-render-wait-ms" data-i18n="labelRenderWaitMs">Espera após carregar página no Modo SPA (ms)</label>
-              <input id="opt-render-wait-ms" type="number" min="0" max="5000" step="100" value="950">
-            </div>
-            <div class="field">
-              <label for="opt-concurrency" data-i18n="labelConcurrency">Downloads simultâneos (ignorado no Modo Seguro)</label>
-              <input id="opt-concurrency" type="number" min="1" max="6" step="1" value="1">
-            </div>
-            <div class="field">
-              <label for="opt-request-timeout-sec" data-i18n="labelRequestTimeoutSec">Tempo limite por requisição HTTP (s)</label>
-              <input id="opt-request-timeout-sec" type="number" min="5" max="120" step="5" value="30">
-            </div>
-            <div class="field">
-              <label for="opt-spa-timeout-sec" data-i18n="labelSpaTimeoutSec">Tempo limite de carga no Modo SPA (s)</label>
-              <input id="opt-spa-timeout-sec" type="number" min="5" max="60" step="1" value="12">
-            </div>
-            <div class="field span-2">
-              <label for="opt-min-chapter-words" data-i18n="labelMinChapterWords">Mínimo de palavras por capítulo (aviso / filtro de capítulos curtos)</label>
-              <input id="opt-min-chapter-words" type="number" min="0" max="5000" step="5" value="50">
-              <small class="muted" data-i18n="minChapterWordsHint">Padrão: 50 palavras (ignorado quando o capítulo tiver imagens; 0 desativa o limite).</small>
-            </div>
-          </div>
-
-          <div class="checks-col">
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-safe-mode">
-              <span data-i18n="optSafeMode">Modo Seguro: limitar req/min, jitter aleatório e pausa entre lotes (ative e desative quando quiser)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-auto-pause-ratelimit" checked>
-              <span data-i18n="optAutoPauseRateLimit">Pausar fila automaticamente ao detectar bloqueio HTTP 429 / 503 (proteção anti-ban)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-continue-on-error" checked>
-              <span data-i18n="optContinueOnError">Continuar baixando mesmo se algum capítulo falhar (Resiliência Parcial)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-skip-404">
-              <span data-i18n="optSkip404">Pular silenciosamente capítulos com erro HTTP 404</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-skip-short-chapters">
-              <span data-i18n="optSkipShortChapters">Não incluir / pular capítulos muito curtos (abaixo do mínimo de palavras e sem imagens)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-render-with-tab">
-              <span data-i18n="optRenderWithTab">Modo SPA / JavaScript: renderizar páginas via aba em segundo plano</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-auto-fallback-tab" checked>
-              <span data-i18n="optAutoFallbackTab">Fallback automático via aba se o site retornar 403/503 ou página vazia</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-prefer-open-tab-dom" checked>
-              <span data-i18n="optPreferOpenTabDom">Ao juntar abas, ler primeiro o conteúdo já carregado na aba aberta</span>
-            </label>
-          </div>
-        </section>
-
-        <section class="card span-2" id="ai-settings-card">
-          <div class="card-header">
-            <h2 data-i18n="summaryAiSettings">Assistente de IA (Opcional)</h2>
-            <button type="button" id="btn-reset-ai" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-          </div>
-          <p class="muted sm mt-xs" data-i18n="aiSettingsNote">
-            Recurso opcional configurado pelo usuário. O WebPullBook não usa servidor próprio e não possui vínculo com o provedor escolhido; apenas um resumo estrutural da página é enviado diretamente ao endpoint informado (ou permanece local via Ollama/LM Studio).
-          </p>
-          <details id="ai-settings-details" class="more-meta mt-sm">
-            <summary data-i18n="summaryAiConfigure">Configurar provedor, modelo e chave/token</summary>
-            <label class="checkbox-row mt-sm">
-              <input type="checkbox" id="opt-ai-enabled">
-              <span data-i18n="optAiEnabled">Habilitar análise assistida por IA (provedor/chave do usuário)</span>
-            </label>
-            <div class="form-grid mt-sm">
-              <div class="field">
-                <label for="opt-ai-provider" data-i18n="labelAiProvider">Provedor de IA</label>
-                <select id="opt-ai-provider">
-                  <option value="gemini" data-i18n="aiProviderGemini">Google Gemini</option>
-                  <option value="openai" data-i18n="aiProviderOpenAi">OpenAI / ChatGPT</option>
-                  <option value="ollama" data-i18n="aiProviderOllama">Ollama (Local)</option>
-                  <option value="local-openai" data-i18n="aiProviderLocalOpenAi">LM Studio / API Local</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="opt-ai-model" data-i18n="labelAiModel">Modelo</label>
-                <input id="opt-ai-model" type="text" list="opt-ai-model-list" placeholder="gemini-3.6-flash">
-                <datalist id="opt-ai-model-list"></datalist>
-              </div>
-              <div class="field">
-                <label for="opt-ai-base-url" data-i18n="labelAiBaseUrl">URL da API (opcional)</label>
-                <input id="opt-ai-base-url" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta">
-              </div>
-              <div class="field" id="ai-key-field-wrap">
-                <label for="opt-ai-api-key" data-i18n="labelAiApiKey">Chave / Token da API</label>
-                <div class="input-with-picker">
-                  <input id="opt-ai-api-key" type="password" autocomplete="off" placeholder="AIza... / sk-...">
-                  <button type="button" id="btn-toggle-ai-key-visibility" class="btn ghost sm" data-wpb-icon="eye" data-wpb-icon-only="true" data-i18n-aria="ariaToggleKeyVisibility" data-i18n-title="ariaToggleKeyVisibility" aria-label="Mostrar/ocultar chave" title="Mostrar/ocultar chave" aria-pressed="false"></button>
+              <div class="form-grid mt-sm">
+                <div class="field">
+                  <label for="opt-parser" data-i18n="labelParser">Seleção de Parser</label>
+                  <select id="opt-parser">
+                    <option value="auto" data-i18n="parserAutoOption">Automático (Pontuação DOM)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-extraction-mode" data-i18n="labelExtractionMode">Modo de Extração</label>
+                  <select id="opt-extraction-mode">
+                    <option value="auto" data-i18n="extractionModeAuto">Automático</option>
+                    <option value="assisted" data-i18n="extractionModeAssisted">Assistido</option>
+                    <option value="manual" data-i18n="extractionModeManual">Manual</option>
+                    <option value="custom" data-i18n="presetCustom">Personalizado</option>
+                  </select>
+                </div>
+                <p id="smart-extractor-parser-note" class="muted sm span-2 hidden" data-i18n="smartParserNote">
+                  Um adaptador dedicado está forçado acima. As opções do Universal Smart Extractor abaixo se aplicam quando o parser estiver em Automático ou Universal Smart Extractor.
+                </p>
+                <div class="field">
+                  <label for="opt-first-chapter-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo (referência)</label>
+                  <input id="opt-first-chapter-url" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
+                </div>
+                <div class="field">
+                  <label for="opt-second-chapter-url" data-i18n="labelSmartSecondUrl">URL do 2º capítulo (opcional)</label>
+                  <input id="opt-second-chapter-url" type="url" placeholder="https://.../capitulo-2" data-i18n-placeholder="placeholderSmartSecondUrl">
+                </div>
+                <div class="field span-2">
+                  <label for="opt-next-selector" data-i18n="labelNextSelector">Seletor CSS do botão "Próximo" (opcional)</label>
+                  <div class="input-with-picker">
+                    <input id="opt-next-selector" type="text" placeholder="Ex.: a.next-chapter, .nav-next a">
+                    <button type="button" id="btn-pick-next-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
+                      <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="opt-list-selector" data-i18n="labelListSelector">Seletor CSS da lista de capítulos (opcional)</label>
+                  <div class="input-with-picker">
+                    <input id="opt-list-selector" type="text" placeholder="Ex.: .chapter-list a">
+                    <button type="button" id="btn-pick-list-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
+                      <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="opt-content-selector" data-i18n="labelContentSelector">Seletor CSS do conteúdo do capítulo (opcional)</label>
+                  <div class="input-with-picker">
+                    <input id="opt-content-selector" type="text" placeholder="Ex.: article .content">
+                    <button type="button" id="btn-pick-content-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
+                      <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="field span-2">
+                  <label for="opt-exclude-selector" data-i18n="labelExcludeSelector">Seletor CSS de elementos a excluir (opcional)</label>
+                  <div class="input-with-picker">
+                    <input id="opt-exclude-selector" type="text" placeholder="Ex.: .ads, .author-note">
+                    <button type="button" id="btn-pick-exclude-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
+                      <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="field span-2">
+                  <label for="opt-strip-regex" data-i18n="labelStripRegex">Filtro de texto / Regex a remover (1 por linha, opcional)</label>
+                  <textarea id="opt-strip-regex" class="code-area" rows="2" spellcheck="false" data-i18n-placeholder="placeholderStripRegex" placeholder="Ex.: Traduzido por ...\n/\[Nota do Tradutor:.*?\]/gi"></textarea>
+                </div>
+                <div class="field span-2">
+                  <label data-i18n="labelAutoDetectSelectors">Assistente de Seletores (Heurística)</label>
+                  <div class="row-gap">
+                    <button type="button" id="btn-auto-detect-selectors" class="btn ghost sm" data-i18n="btnAutoDetectSelectors">Auto-detectar seletores</button>
+                    <button type="button" id="btn-test-selectors" class="btn secondary sm" data-wpb-icon="search-check">
+                      <span class="wpb-btn-label" data-i18n="btnTestSelectors">Testar seletores</span>
+                    </button>
+                    <button type="button" id="btn-save-domain-rule" class="btn secondary sm" data-i18n="btnSaveDomainRule">Salvar p/ Domínio</button>
+                  </div>
+                  <p id="selector-test-result" class="muted sm mt-sm hidden" role="status" aria-live="polite"></p>
+                </div>
+                <div class="field span-2">
+                  <label data-i18n="labelDomainRules">Regras Salvas por Domínio</label>
+                  <div id="domain-rules-list" class="domain-rules-list"></div>
                 </div>
               </div>
-            </div>
-            <p id="ai-provider-help" class="muted sm mt-xs"></p>
-            <div class="row-gap mt-sm">
-              <button type="button" id="btn-test-ai-connection" class="btn secondary sm" data-i18n="btnTestAiConnection">Testar conexão</button>
-            </div>
-            <p id="ai-test-result" class="ai-test-result muted sm hidden mt-xs" role="status" aria-live="polite"></p>
-          </details>
-        </section>
 
-        <section class="card span-2">
-          <div class="card-header">
-            <h2 data-i18n="advImagesHeading">Imagens &amp; Capa</h2>
-            <button type="button" id="btn-reset-images" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-          </div>
-          <div class="form-grid images-grid mt-sm">
-            <div class="field">
-              <label for="opt-img-res" data-i18n="labelImgRes">Resolução máxima das imagens (px)</label>
-              <input id="opt-img-res" type="number" min="200" max="4000" step="20" value="1080">
-            </div>
-            <div class="field">
-              <label for="opt-img-fmt" data-i18n="labelImgFmt">Formato ao comprimir imagens</label>
-              <select id="opt-img-fmt">
-                <option value="jpg">JPEG</option>
-                <option value="png">PNG</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="opt-image-quality" data-i18n="labelImageQuality">Qualidade JPEG na compressão (%)</label>
-              <input id="opt-image-quality" type="number" min="40" max="98" step="5" value="85">
-            </div>
+              <div class="checks-col">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-smart-ask-ambiguous" checked>
+                  <span data-i18n="optSmartAskAmbiguous">Perguntar ao usuário quando houver mais de uma lista provável</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-smart-confirm-next" checked>
+                  <span data-i18n="optSmartConfirmNext">Verificar e confirmar antes de seguir o botão "Próximo Capítulo"</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-smart-include-sidebar" checked>
+                  <span data-i18n="optSmartIncludeSidebar">Considerar sumários laterais (&lt;aside&gt;/&lt;nav&gt;) em documentações com mesmo prefixo</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-smart-autofill-selectors" checked>
+                  <span data-i18n="optSmartAutofillSelectors">Auto-preencher seletores sugeridos no Universal Smart Extractor</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-crawl-next" checked>
+                  <span data-i18n="optCrawlNext">Permitir coleta sequencial via link "Próximo Capítulo" quando não houver sumário</span>
+                </label>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2 data-i18n="advImagesHeading">Imagens &amp; Capa</h2>
+                <button type="button" id="btn-reset-images" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+              </div>
+              <div class="form-grid images-grid mt-sm">
+                <div class="field">
+                  <label for="opt-img-res" data-i18n="labelImgRes">Resolução máxima das imagens (px)</label>
+                  <input id="opt-img-res" type="number" min="200" max="4000" step="20" value="1080">
+                </div>
+                <div class="field">
+                  <label for="opt-img-fmt" data-i18n="labelImgFmt">Formato ao comprimir imagens</label>
+                  <select id="opt-img-fmt">
+                    <option value="jpg">JPEG</option>
+                    <option value="png">PNG</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-image-quality" data-i18n="labelImageQuality">Qualidade JPEG na compressão (%)</label>
+                  <input id="opt-image-quality" type="number" min="40" max="98" step="5" value="85">
+                </div>
+              </div>
+
+              <div class="checks-col">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-cover-jpeg" checked>
+                  <span data-i18n="optCoverJpeg">Converter capa para JPEG otimizado (recomendado para maior compatibilidade)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-compress-images">
+                  <span data-i18n="optCompressImages">Redimensionar e comprimir imagens internas dos capítulos</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-skip-images">
+                  <span data-i18n="optSkipImages">Ignorar imagens dentro dos capítulos (somente texto + capa)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-use-svg">
+                  <span data-i18n="optUseSvg">Usar wrapper &lt;svg&gt; na página da capa</span>
+                </label>
+              </div>
+            </section>
           </div>
 
-          <div class="checks-col">
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-cover-jpeg" checked>
-              <span data-i18n="optCoverJpeg">Converter capa para JPEG otimizado (recomendado para maior compatibilidade)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-compress-images">
-              <span data-i18n="optCompressImages">Redimensionar e comprimir imagens internas dos capítulos</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-skip-images">
-              <span data-i18n="optSkipImages">Ignorar imagens dentro dos capítulos (somente texto + capa)</span>
-            </label>
-            <label class="checkbox-row">
-              <input type="checkbox" id="opt-use-svg">
-              <span data-i18n="optUseSvg">Usar wrapper &lt;svg&gt; na página da capa</span>
-            </label>
-          </div>
-        </section>
+          <div class="adv-col">
+            <section class="card">
+              <div class="card-header">
+                <h2 data-i18n="advExportHeading">Exportação &amp; Formatos</h2>
+                <button type="button" id="btn-reset-export" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+              </div>
 
-        <section class="card span-2">
+              <h3 class="sub-section-title" data-i18n="exportSubEpub">EPUB &amp; Estrutura do Livro</h3>
+              <div class="form-grid mt-sm">
+                <div class="field span-2">
+                  <label for="opt-max-chapters" data-i18n="labelMaxChapters">Máx. capítulos por EPUB (modo único)</label>
+                  <input id="opt-max-chapters" type="number" min="1" max="10000" value="10000">
+                </div>
+                <div class="field">
+                  <label for="opt-info-page-mode" data-i18n="labelInfoPageMode">Página de Informações (Início)</label>
+                  <select id="opt-info-page-mode">
+                    <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
+                    <option value="auto" data-i18n="frontMatterAuto">Automático (pular se já existir no livro)</option>
+                    <option value="none" data-i18n="frontMatterNone">Não gerar</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-toc-page-mode" data-i18n="labelTocPageMode">Página de Índice / Sumário</label>
+                  <select id="opt-toc-page-mode">
+                    <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
+                    <option value="auto" data-i18n="frontMatterAuto">Automático (pular se já existir no livro)</option>
+                    <option value="none" data-i18n="frontMatterNone">Não gerar</option>
+                  </select>
+                </div>
+                <div class="field span-2">
+                  <label for="opt-book-start-page" data-i18n="labelBookStartPage">Onde o livro abre inicialmente (EPUB)</label>
+                  <select id="opt-book-start-page">
+                    <option value="chapter" data-i18n="bookStartChapter">Início do texto (Capítulo 1)</option>
+                    <option value="cover" data-i18n="bookStartCover">Capa</option>
+                    <option value="info" data-i18n="bookStartInfo">Página de Informações</option>
+                    <option value="toc" data-i18n="bookStartToc">Índice / Sumário</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="checks-col">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-epub3" checked>
+                  <span data-i18n="optEpub3">Padrão EPUB 3 (recomendado para leitores modernos; desmarque para EPUB 2 clássico)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-popup-footnotes" checked>
+                  <span data-i18n="optPopupFootnotes">Converter notas de rodapé em pop-up nativo EPUB 3 (Kindle/Kobo/Apple Books)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-add-end-page" checked>
+                  <span data-i18n="optAddEndPage">Adicionar página Final do Livro (Encerramento / Colofão)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-remove-nav" checked>
+                  <span data-i18n="optRemoveNav">Remover links de Próximo / Capítulo Anterior do texto</span>
+                </label>
+              </div>
+
+              <details class="more-meta mt-sm">
+                <summary data-i18n="summaryFrontMatter">Personalizar Índice, Página de Informações e Página Final</summary>
+                <div class="form-grid mt-sm">
+                  <div class="field span-2">
+                    <label for="opt-toc-title" data-i18n="labelTocTitle">Título do Índice / Sumário</label>
+                    <input id="opt-toc-title" type="text" data-i18n-placeholder="placeholderTocTitle" placeholder="Padrão: Sumário / Table of Contents">
+                  </div>
+                  <div class="field span-2">
+                    <label for="opt-info-title" data-i18n="labelInfoTitle">Título da Página de Informações (vazio = título da obra)</label>
+                    <input id="opt-info-title" type="text" data-i18n-placeholder="placeholderInfoTitle" placeholder="Ex.: Ficha Técnica (ou vazio para usar o título da obra)">
+                  </div>
+                </div>
+                <div class="checks-col mt-sm">
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="opt-info-show-title" checked>
+                    <span data-i18n="optInfoShowTitle">Exibir título na página de Informações</span>
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="opt-info-show-author" checked>
+                    <span data-i18n="optInfoShowAuthor">Exibir autor, idioma e contagem de capítulos</span>
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="opt-info-show-genres" checked>
+                    <span data-i18n="optInfoShowGenres">Exibir gêneros / tags</span>
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="opt-info-show-source" checked>
+                    <span data-i18n="optInfoShowSource">Exibir link da fonte original</span>
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="opt-info-show-synopsis" checked>
+                    <span data-i18n="optInfoShowSynopsis">Exibir sinopse</span>
+                  </label>
+                </div>
+
+                <hr class="sub-divider">
+                <div class="form-grid mt-sm">
+                  <div class="field span-2">
+                    <label for="opt-end-title" data-i18n="labelEndTitle">Título da Página Final</label>
+                    <input id="opt-end-title" type="text" data-i18n-placeholder="placeholderEndTitle" placeholder="Padrão: Fim do Livro / End of Book">
+                  </div>
+                  <div class="field span-2">
+                    <label for="opt-end-message" data-i18n="labelEndMessage">Mensagem de encerramento</label>
+                    <textarea id="opt-end-message" rows="2" data-i18n-placeholder="placeholderEndMessage" placeholder="Padrão: Obrigado por ler! (suporta múltiplas linhas)"></textarea>
+                  </div>
+                </div>
+                <div class="checks-col mt-sm">
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="opt-end-show-summary" checked>
+                    <span data-i18n="optEndShowSummary">Exibir resumo da obra (título, autor e total de capítulos)</span>
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="opt-end-show-source" checked>
+                    <span data-i18n="optEndShowSource">Exibir link da fonte original no final</span>
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="opt-end-show-generator" checked>
+                    <span data-i18n="optEndShowGenerator">Exibir créditos e data de geração (WebPullBook)</span>
+                  </label>
+                </div>
+                <div class="end-page-preview-wrap mt-sm">
+                  <span class="muted sm" data-i18n="labelEndPagePreview">Prévia do que vai na página final</span>
+                  <div id="end-page-preview" class="end-page-preview-box" aria-live="polite"></div>
+                </div>
+              </details>
+
+              <hr class="sub-divider">
+              <h3 class="sub-section-title" data-i18n="exportSubPdf">PDF</h3>
+              <div class="form-grid mt-sm">
+                <div class="field">
+                  <label for="opt-pdf-page-size" data-i18n="labelPdfPageSize">Tamanho da página</label>
+                  <select id="opt-pdf-page-size">
+                    <option value="auto" data-i18n="pdfPageSizeAuto">Automático (navegador)</option>
+                    <option value="a4" data-i18n="pdfPageSizeA4">A4</option>
+                    <option value="letter" data-i18n="pdfPageSizeLetter">Carta (Letter)</option>
+                    <option value="a5" data-i18n="pdfPageSizeA5">A5 (livro / tablet)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-pdf-margins" data-i18n="labelPdfMargins">Margens</label>
+                  <select id="opt-pdf-margins">
+                    <option value="standard" data-i18n="pdfMarginsStandard">Padrão (18 mm)</option>
+                    <option value="compact" data-i18n="pdfMarginsCompact">Compacta (10 mm)</option>
+                    <option value="wide" data-i18n="pdfMarginsWide">Ampla (24 mm)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="checks-col">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-pdf-chapter-break" checked>
+                  <span data-i18n="optPdfChapterBreak">Quebrar página a cada capítulo</span>
+                </label>
+              </div>
+
+              <hr class="sub-divider">
+              <h3 class="sub-section-title" data-i18n="exportSubMarkdown">Markdown (.md)</h3>
+              <div class="checks-col">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-md-yaml">
+                  <span data-i18n="optMdYaml">Incluir metadados em YAML frontmatter (Obsidian / Logseq)</span>
+                </label>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2 data-i18n="advNetworkOnlyHeading">Rede, SPA &amp; Resiliência</h2>
+                <button type="button" id="btn-reset-network" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+              </div>
+              <div class="form-grid mt-sm">
+                <div class="field">
+                  <label for="opt-delay" data-i18n="labelDelay">Latência manual entre capítulos (ms)</label>
+                  <input id="opt-delay" type="number" min="0" max="30000" step="50" value="350">
+                  <small class="muted" data-i18n="delayManualHint">Funciona mesmo sem Modo Seguro (0–30000 ms). Ajustável ao vivo.</small>
+                </div>
+                <div class="field">
+                  <label for="opt-retries" data-i18n="labelMaxRetries">Retentativas automáticas (HTTP 5xx/rede)</label>
+                  <input id="opt-retries" type="number" min="0" max="5" step="1" value="2">
+                </div>
+                <div class="field">
+                  <label for="opt-safe-rpm" data-i18n="labelSafeRpm">Máx. req/min (Modo Seguro)</label>
+                  <input id="opt-safe-rpm" type="number" min="5" max="120" step="1" value="22">
+                </div>
+                <div class="field">
+                  <label for="opt-safe-batch" data-i18n="labelSafeBatch">Pausa a cada N caps (Modo Seguro)</label>
+                  <input id="opt-safe-batch" type="number" min="0" max="500" step="5" value="25">
+                </div>
+                <div class="field">
+                  <label for="opt-render-wait-ms" data-i18n="labelRenderWaitMs">Espera após carregar página no Modo SPA (ms)</label>
+                  <input id="opt-render-wait-ms" type="number" min="0" max="5000" step="100" value="950">
+                </div>
+                <div class="field">
+                  <label for="opt-concurrency" data-i18n="labelConcurrency">Downloads simultâneos (ignorado no Modo Seguro)</label>
+                  <input id="opt-concurrency" type="number" min="1" max="6" step="1" value="1">
+                </div>
+                <div class="field">
+                  <label for="opt-request-timeout-sec" data-i18n="labelRequestTimeoutSec">Tempo limite por requisição HTTP (s)</label>
+                  <input id="opt-request-timeout-sec" type="number" min="5" max="120" step="5" value="30">
+                </div>
+                <div class="field">
+                  <label for="opt-spa-timeout-sec" data-i18n="labelSpaTimeoutSec">Tempo limite de carga no Modo SPA (s)</label>
+                  <input id="opt-spa-timeout-sec" type="number" min="5" max="60" step="1" value="12">
+                </div>
+                <div class="field span-2">
+                  <label for="opt-min-chapter-words" data-i18n="labelMinChapterWords">Mínimo de palavras por capítulo (aviso / filtro de capítulos curtos)</label>
+                  <input id="opt-min-chapter-words" type="number" min="0" max="5000" step="5" value="50">
+                  <small class="muted" data-i18n="minChapterWordsHint">Padrão: 50 palavras (ignorado quando o capítulo tiver imagens; 0 desativa o limite).</small>
+                </div>
+              </div>
+
+              <div class="checks-col">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-safe-mode">
+                  <span data-i18n="optSafeMode">Modo Seguro: limitar req/min, jitter aleatório e pausa entre lotes (ative e desative quando quiser)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-auto-pause-ratelimit" checked>
+                  <span data-i18n="optAutoPauseRateLimit">Pausar fila automaticamente ao detectar bloqueio HTTP 429 / 503 (proteção anti-ban)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-continue-on-error" checked>
+                  <span data-i18n="optContinueOnError">Continuar baixando mesmo se algum capítulo falhar (Resiliência Parcial)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-skip-404">
+                  <span data-i18n="optSkip404">Pular silenciosamente capítulos com erro HTTP 404</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-skip-short-chapters">
+                  <span data-i18n="optSkipShortChapters">Não incluir / pular capítulos muito curtos (abaixo do mínimo de palavras e sem imagens)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-render-with-tab">
+                  <span data-i18n="optRenderWithTab">Modo SPA / JavaScript: renderizar páginas via aba em segundo plano</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-auto-fallback-tab" checked>
+                  <span data-i18n="optAutoFallbackTab">Fallback automático via aba se o site retornar 403/503 ou página vazia</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-prefer-open-tab-dom" checked>
+                  <span data-i18n="optPreferOpenTabDom">Ao juntar abas, ler primeiro o conteúdo já carregado na aba aberta</span>
+                </label>
+              </div>
+            </section>
+
+            <section class="card" id="ai-settings-card">
+              <div class="card-header">
+                <h2 data-i18n="summaryAiSettings">Assistente de IA (Opcional)</h2>
+                <button type="button" id="btn-reset-ai" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+              </div>
+              <p class="muted sm mt-xs" data-i18n="aiSettingsNote">
+                Recurso opcional configurado pelo usuário. O WebPullBook não usa servidor próprio e não possui vínculo com o provedor escolhido; apenas um resumo estrutural da página é enviado diretamente ao endpoint informado (ou permanece local via Ollama/LM Studio).
+              </p>
+              <details id="ai-settings-details" class="more-meta mt-sm">
+                <summary data-i18n="summaryAiConfigure">Configurar provedor, modelo e chave/token</summary>
+                <label class="checkbox-row mt-sm">
+                  <input type="checkbox" id="opt-ai-enabled">
+                  <span data-i18n="optAiEnabled">Habilitar análise assistida por IA (provedor/chave do usuário)</span>
+                </label>
+                <div class="form-grid mt-sm">
+                  <div class="field">
+                    <label for="opt-ai-provider" data-i18n="labelAiProvider">Provedor de IA</label>
+                    <select id="opt-ai-provider">
+                      <option value="gemini" data-i18n="aiProviderGemini">Google Gemini</option>
+                      <option value="openai" data-i18n="aiProviderOpenAi">OpenAI / ChatGPT</option>
+                      <option value="ollama" data-i18n="aiProviderOllama">Ollama (Local)</option>
+                      <option value="local-openai" data-i18n="aiProviderLocalOpenAi">LM Studio / API Local</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="opt-ai-model" data-i18n="labelAiModel">Modelo</label>
+                    <input id="opt-ai-model" type="text" list="opt-ai-model-list" placeholder="gemini-3.6-flash">
+                    <datalist id="opt-ai-model-list"></datalist>
+                  </div>
+                  <div class="field">
+                    <label for="opt-ai-base-url" data-i18n="labelAiBaseUrl">URL da API (opcional)</label>
+                    <input id="opt-ai-base-url" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta">
+                  </div>
+                  <div class="field" id="ai-key-field-wrap">
+                    <label for="opt-ai-api-key" data-i18n="labelAiApiKey">Chave / Token da API</label>
+                    <div class="input-with-picker">
+                      <input id="opt-ai-api-key" type="password" autocomplete="off" placeholder="AIza... / sk-...">
+                      <button type="button" id="btn-toggle-ai-key-visibility" class="btn ghost sm" data-wpb-icon="eye" data-wpb-icon-only="true" data-i18n-aria="ariaToggleKeyVisibility" data-i18n-title="ariaToggleKeyVisibility" aria-label="Mostrar/ocultar chave" title="Mostrar/ocultar chave" aria-pressed="false"></button>
+                    </div>
+                  </div>
+                </div>
+                <p id="ai-provider-help" class="muted sm mt-xs"></p>
+                <div class="row-gap mt-sm">
+                  <button type="button" id="btn-test-ai-connection" class="btn secondary sm" data-i18n="btnTestAiConnection">Testar conexão</button>
+                </div>
+                <p id="ai-test-result" class="ai-test-result muted sm hidden mt-xs" role="status" aria-live="polite"></p>
+              </details>
+            </section>
+          </div>
+        </div>
+
+        <section class="card">
           <div class="card-header">
             <h2 data-i18n="advTypoHeading">Tipografia &amp; Stylesheet (CSS do Livro)</h2>
             <button type="button" id="btn-reset-css" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
@@ -1156,7 +1162,7 @@
           </details>
         </section>
 
-        <section class="card span-2">
+        <section class="card">
           <div class="card-header">
             <div>
               <h2 data-i18n="advBackupHeading">Backup &amp; Restauração Global</h2>
@@ -1731,6 +1737,42 @@
         <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCancelModal">Cancelar</button>
         <button type="button" id="btn-confirm-new-volume" class="btn primary" data-i18n="btnConfirmNewVolume">Aplicar</button>
       </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL: DETALHES PAGINADOS DA SUGESTÃO DE IA -->
+  <dialog id="ai-preview-modal" class="wide-dialog" closedby="any" aria-labelledby="ai-preview-title">
+    <div class="dialog-header">
+      <h2 id="ai-preview-title" data-i18n="modalAiPreviewTitle">Detalhes da Sugestão da IA</h2>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p id="ai-preview-summary" class="sm"></p>
+      <div id="ai-preview-selectors" class="ai-preview-selectors mt-xs"></div>
+      <p id="ai-preview-apply-explain" class="muted sm mt-xs" data-i18n="aiApplyButtonsExplain">
+        "Aplicar e Salvar Regra p/ Domínio" aplica agora e salva estes seletores para futuras obras deste site; "Aplicar só nesta obra" usa apenas na lista atual sem salvar regra fixa.
+      </p>
+      <div class="field mt-sm">
+        <input id="ai-preview-filter" type="search" autofocus data-i18n-placeholder="placeholderAiPreviewFilter" data-i18n-aria="placeholderAiPreviewFilter" placeholder="Filtrar capítulos sugeridos por título ou URL..." aria-label="Filtrar capítulos sugeridos">
+      </div>
+      <ol id="ai-preview-list" class="ai-preview-list mt-sm"></ol>
+      <div id="ai-preview-pagination" class="ai-preview-pagination mt-sm">
+        <button type="button" id="btn-ai-preview-prev" class="btn secondary sm" data-i18n="btnAiPreviewPrev">Anterior</button>
+        <span id="ai-preview-page-info" class="muted sm"></span>
+        <div class="row-gap">
+          <select id="ai-preview-page-select" class="lang-select" data-i18n-aria="ariaAiPreviewPageSelect" aria-label="Selecionar página"></select>
+          <button type="button" id="btn-ai-preview-next" class="btn secondary sm" data-i18n="btnAiPreviewNext">Próxima</button>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog" class="row-gap">
+        <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCloseModal">Fechar</button>
+      </form>
+      <button type="button" id="btn-ai-preview-apply-once" class="btn secondary" data-i18n="btnSmartApplyAiOnce">Aplicar só nesta obra</button>
+      <button type="button" id="btn-ai-preview-apply-save" class="btn primary" data-i18n="btnSmartApplyAiSaveRule">Aplicar e Salvar Regra p/ Domínio</button>
     </div>
   </dialog>
 
