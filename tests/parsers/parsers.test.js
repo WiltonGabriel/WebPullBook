@@ -1,19 +1,20 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDomGlobals } from './helpers/dom-env.js';
-import { SNAPSHOTS, mockFetchRoutes, readFixture } from './helpers/parser-snapshot.js';
-import { BaseParser, PageDomCache } from '../src/core/parser-engine.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
+import { SNAPSHOTS, mockFetchRoutes, readFixture } from '../helpers/parser-snapshot.js';
+import { BaseParser, PageDomCache } from '../../src/core/parser-engine.js';
 import {
   ParserRegistry,
   loadSeriesWithParser,
   looksLikeSpaShell,
   parserRegistry,
   resolveParserForChapterUrl
-} from '../src/parsers/index.js';
-import { wpLightNovelParser } from '../src/parsers/wp-lightnovel.js';
-import { royalRoadParser } from '../src/parsers/royalroad.js';
-import { scribbleHubParser } from '../src/parsers/scribblehub.js';
-import { genericHtmlParser } from '../src/parsers/generic-html.js';
+} from '../../src/parsers/index.js';
+import { extractCleanHeadingText } from '../../src/core/parser/metadata-extractor.js';
+import { wpLightNovelParser } from '../../src/parsers/wp-lightnovel.js';
+import { royalRoadParser } from '../../src/parsers/royalroad.js';
+import { scribbleHubParser } from '../../src/parsers/scribblehub.js';
+import { genericHtmlParser } from '../../src/parsers/generic-html.js';
 
 let restoreDom;
 let origFetch;
@@ -509,4 +510,18 @@ test('All 8 registered parsers work cleanly across Normal, Unificar (mixed tabs)
   );
   assert.equal(batchSeriesResults[0].series.coverUrl, SNAPSHOTS['wp-lightnovel'].coverUrl);
   assert.equal(batchSeriesResults[1].series.coverUrl, SNAPSHOTS['madara-theme'].coverUrl);
+});
+
+test('extractCleanHeadingText inserts space on <br> and block children while keeping inline spans tight', () => {
+  const doc = new DOMParser().parseFromString(
+    `<html><body>
+      <h1 id="block">Eloquent JavaScript<div style="font-size:70%">4th edition (2024)</div></h1>
+      <h1 id="br">Chapter 1<br>The Beginning</h1>
+      <h1 id="inline">Re<span>:</span>Zero <a class="headerlink" href="#top">#</a></h1>
+    </body></html>`,
+    'text/html'
+  );
+  assert.equal(extractCleanHeadingText(doc.getElementById('block')), 'Eloquent JavaScript 4th edition (2024)');
+  assert.equal(extractCleanHeadingText(doc.getElementById('br')), 'Chapter 1 The Beginning');
+  assert.equal(extractCleanHeadingText(doc.getElementById('inline')), 'Re:Zero');
 });

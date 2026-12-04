@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AdaptiveRateLimiter } from '../src/core/parser-engine.js';
+import { AdaptiveRateLimiter } from '../../src/core/parser-engine.js';
 
 test('AdaptiveRateLimiter adapts concurrency, Retry-After, latency backoff, and exits cooperative wait when Safe Mode is unchecked', async () => {
   const rl = new AdaptiveRateLimiter();

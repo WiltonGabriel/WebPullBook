@@ -1,6 +1,6 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDomGlobals } from './helpers/dom-env.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
 import {
   PageDomCache,
   TabRenderPool,
@@ -14,14 +14,14 @@ import {
   isRateLimitDocument,
   isSpaDomainCircuitOpen,
   resolveSafeHttpUrl
-} from '../src/core/parser-engine.js';
+} from '../../src/core/parser-engine.js';
 import {
   applyImageRefererRule,
   applyNavigationHeaderRules,
   clearImageRefererRules,
   clearNavigationHeaderRules
-} from '../src/core/network/dnr-rules.js';
-import { genericHtmlParser } from '../src/parsers/generic-html.js';
+} from '../../src/core/network/dnr-rules.js';
+import { genericHtmlParser } from '../../src/parsers/generic-html.js';
 
 let restoreDom;
 let origFetch;

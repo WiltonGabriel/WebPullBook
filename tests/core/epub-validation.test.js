@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { installDomGlobals } from './helpers/dom-env.js';
-import { resolveEpubCheckRunner, runEpubCheck } from './helpers/epubcheck.js';
-import { loadSeriesWithParser } from '../src/parsers/index.js';
-import { exporterRegistry } from '../src/exporters/index.js';
-import { buildEpubStylesheet } from '../src/core/parser-engine.js';
-import { sanitizeChapterContent, serializeChapterXhtml } from '../src/core/sanitizer/sanitizer.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
+import { resolveEpubCheckRunner, runEpubCheck } from '../helpers/epubcheck.js';
+import { loadSeriesWithParser } from '../../src/parsers/index.js';
+import { exporterRegistry } from '../../src/exporters/index.js';
+import { buildEpubStylesheet } from '../../src/core/parser-engine.js';
+import { sanitizeChapterContent, serializeChapterXhtml } from '../../src/core/sanitizer/sanitizer.js';
 
 const FIXTURES_DIR = path.resolve('tests/fixtures');
 const PNG_1X1 = Uint8Array.from(

@@ -1,6 +1,6 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDomGlobals } from './helpers/dom-env.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
 import {
   HtmlSanitizer,
   XHTML_NS,
@@ -9,7 +9,7 @@ import {
   sanitizeChapterContent,
   serializeChapterXhtml,
   stripInvalidXmlChars
-} from '../src/core/sanitizer/sanitizer.js';
+} from '../../src/core/sanitizer/sanitizer.js';
 
 let restoreDom;
 

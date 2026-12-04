@@ -1,15 +1,15 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDomGlobals } from './helpers/dom-env.js';
-import { installIdbGlobals } from './helpers/idb-env.js';
-import { HtmlSanitizer } from '../src/core/sanitizer/sanitizer.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
+import { installIdbGlobals } from '../helpers/idb-env.js';
+import { HtmlSanitizer } from '../../src/core/sanitizer/sanitizer.js';
 import {
   DEFAULT_CACHE_TTL_DAYS,
   cacheStore,
   hydrateCachedChapter,
   serializeNodesForCache
-} from '../src/core/cache-store.js';
-import { getCacheKey, state } from '../src/workspace/state.js';
+} from '../../src/core/cache-store.js';
+import { getCacheKey, state } from '../../src/workspace/state.js';
 
 let restoreDom;
 let restoreIdb;

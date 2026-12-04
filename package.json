@@ -43,8 +43,8 @@
     "package:firefox": "node scripts/package-extension.mjs --target=firefox --out-dir=dist",
     "package:all": "node scripts/package-extension.mjs --target=all --out-dir=dist",
     "sync:website": "node scripts/sync-website.mjs",
-    "test": "node --test tests/*.test.js",
-    "test:epubcheck": "node --test tests/epub-validation.test.js",
+    "test": "node --test \"tests/*/*.test.js\"",
+    "test:epubcheck": "node --test tests/core/epub-validation.test.js",
     "test:e2e": "node tests/e2e/extension.e2e.mjs",
     "test:e2e:firefox": "node tests/e2e/firefox.e2e.mjs",
     "check": "npm run lint && npm test"

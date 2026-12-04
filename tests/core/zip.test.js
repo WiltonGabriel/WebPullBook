@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createZipBlob } from '../src/core/packaging/zip.js';
-import { readZipArchive } from './helpers/zip-reader.js';
+import { createZipBlob } from '../../src/core/packaging/zip.js';
+import { readZipArchive } from '../helpers/zip-reader.js';
 
 test('createZipBlob packs stored mimetype first and deflates larger entries cleanly', async () => {
   const repeatedText = 'Capítulo de teste com bastante repetição para acionar deflate-raw.\n'.repeat(20);

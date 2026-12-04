@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildTargetManifest, packageExtension } from '../scripts/package-extension.mjs';
-import { readZipArchive } from './helpers/zip-reader.js';
+import { buildTargetManifest, packageExtension } from '../../scripts/package-extension.mjs';
+import { readZipArchive } from '../helpers/zip-reader.js';
 
-const ROOT_MANIFEST = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+const ROOT_MANIFEST = JSON.parse(fs.readFileSync(new URL('../../manifest.json', import.meta.url), 'utf8'));
 
 test('buildTargetManifest strips Firefox keys for chrome and strips service_worker for firefox', () => {
   const chromeManifest = buildTargetManifest(ROOT_MANIFEST, 'chrome');

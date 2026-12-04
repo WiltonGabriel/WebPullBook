@@ -1,7 +1,7 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDomGlobals } from './helpers/dom-env.js';
-import { mockFetchRoutes } from './helpers/parser-snapshot.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
+import { mockFetchRoutes } from '../helpers/parser-snapshot.js';
 
 import {
   computeUrlTemplate,
@@ -21,9 +21,9 @@ import {
   parseRssAtomFeed,
   scoreUrlTemplateCoherence,
   verifyNextChapterCandidate
-} from '../src/core/parser-engine.js';
-import { genericHtmlParser } from '../src/parsers/generic-html.js';
-import { shouldRetrySeriesSpaFallback } from '../src/parsers/index.js';
+} from '../../src/core/parser-engine.js';
+import { genericHtmlParser } from '../../src/parsers/generic-html.js';
+import { shouldRetrySeriesSpaFallback } from '../../src/parsers/index.js';
 
 let restoreDom;
 let origFetch;

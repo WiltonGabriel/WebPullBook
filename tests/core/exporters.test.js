@@ -1,13 +1,13 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDomGlobals } from './helpers/dom-env.js';
-import { readZipArchive } from './helpers/zip-reader.js';
-import { HtmlSanitizer, serializeChapterXhtml } from '../src/core/sanitizer/sanitizer.js';
-import { buildEpubStylesheet } from '../src/core/parser-engine.js';
-import { fetchImageBytes, hashImageBytes, isAnimatedImage, sniffImageMime } from '../src/core/packaging/image-processor.js';
-import { assertSafeHttpUrl } from '../src/core/parser-engine.js';
-import { BaseExporter } from '../src/exporters/base-exporter.js';
-import { exporterRegistry } from '../src/exporters/index.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
+import { readZipArchive } from '../helpers/zip-reader.js';
+import { HtmlSanitizer, serializeChapterXhtml } from '../../src/core/sanitizer/sanitizer.js';
+import { buildEpubStylesheet } from '../../src/core/parser-engine.js';
+import { fetchImageBytes, hashImageBytes, isAnimatedImage, sniffImageMime } from '../../src/core/packaging/image-processor.js';
+import { assertSafeHttpUrl } from '../../src/core/parser-engine.js';
+import { BaseExporter } from '../../src/exporters/base-exporter.js';
+import { exporterRegistry } from '../../src/exporters/index.js';
 
 const PNG_1X1 = Uint8Array.from(
   atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='),

@@ -1,15 +1,15 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDomGlobals } from './helpers/dom-env.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
 import {
   SNAPSHOTS,
   assertParserSnapshot,
   mockFetchRoutes,
   readFixture
-} from './helpers/parser-snapshot.js';
-import { loadSeriesWithParser, resolveParserForChapterUrl } from '../src/parsers/index.js';
-import { mediaWikiParser } from '../src/parsers/mediawiki.js';
-import { genericHtmlParser } from '../src/parsers/generic-html.js';
+} from '../helpers/parser-snapshot.js';
+import { loadSeriesWithParser, resolveParserForChapterUrl } from '../../src/parsers/index.js';
+import { mediaWikiParser } from '../../src/parsers/mediawiki.js';
+import { genericHtmlParser } from '../../src/parsers/generic-html.js';
 
 let restoreDom;
 let origFetch;

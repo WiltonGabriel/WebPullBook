@@ -7,7 +7,7 @@ import {
   renderInlineMarkdown,
   syncGoatCounterScript,
   syncWebsite
-} from '../scripts/sync-website.mjs';
+} from '../../scripts/sync-website.mjs';
 
 const EN_HEAD = [
   '<!DOCTYPE html>',

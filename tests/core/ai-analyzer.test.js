@@ -1,13 +1,13 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDomGlobals } from './helpers/dom-env.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
 import {
   analyzePageWithAi,
   assertSafeAiEndpointUrl,
   buildAiDomDigest,
   listAiProviderModels,
   testAiProviderConnection
-} from '../src/core/parser-engine.js';
+} from '../../src/core/parser-engine.js';
 
 let restoreDom;
 

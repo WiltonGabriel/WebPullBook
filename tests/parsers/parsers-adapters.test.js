@@ -1,25 +1,25 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDomGlobals } from './helpers/dom-env.js';
+import { installDomGlobals } from '../helpers/dom-env.js';
 import {
   SNAPSHOTS,
   assertParserSnapshot,
   mockFetchRoutes,
   readFixture
-} from './helpers/parser-snapshot.js';
-import { isAntiBotChallengeDocument } from '../src/core/parser-engine.js';
+} from '../helpers/parser-snapshot.js';
+import { isAntiBotChallengeDocument } from '../../src/core/parser-engine.js';
 import {
   loadSeriesWithParser,
   parserRegistry,
   resolveParserForChapterUrl
-} from '../src/parsers/index.js';
-import { wpLightNovelParser } from '../src/parsers/wp-lightnovel.js';
-import { madaraThemeParser } from '../src/parsers/madara-theme.js';
-import { royalRoadParser } from '../src/parsers/royalroad.js';
-import { novelManiaParser } from '../src/parsers/novelmania.js';
-import { scribbleHubParser } from '../src/parsers/scribblehub.js';
-import { novelBinParser } from '../src/parsers/novelbin.js';
-import { genericHtmlParser } from '../src/parsers/generic-html.js';
+} from '../../src/parsers/index.js';
+import { wpLightNovelParser } from '../../src/parsers/wp-lightnovel.js';
+import { madaraThemeParser } from '../../src/parsers/madara-theme.js';
+import { royalRoadParser } from '../../src/parsers/royalroad.js';
+import { novelManiaParser } from '../../src/parsers/novelmania.js';
+import { scribbleHubParser } from '../../src/parsers/scribblehub.js';
+import { novelBinParser } from '../../src/parsers/novelbin.js';
+import { genericHtmlParser } from '../../src/parsers/generic-html.js';
 
 let restoreDom;
 let origFetch;
