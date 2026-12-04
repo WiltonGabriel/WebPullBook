@@ -544,6 +544,9 @@ async function runE2E() {
     // 6. Remove saved 127.0.0.1 rule and test intelligent automatic selector prefill on unknown generic HTML site
     await page.click('[data-tab="advanced"]');
     await page.click('#domain-rules-list .domain-rule-chip button:last-child');
+    await page.waitForSelector('#confirm-reset-modal[open]', { timeout: 5000 });
+    await page.click('#btn-confirm-reset-all');
+    await page.waitForSelector('#confirm-reset-modal[open]', { state: 'detached' });
     await page.waitForFunction(() => document.querySelectorAll('#domain-rules-list .domain-rule-chip').length === 0);
     await page.click('[data-tab="main"]');
     await page.fill('#starting-url', `http://127.0.0.1:${port}/generic-novel/`);

@@ -479,3 +479,97 @@ test('AI result card renders start/end preview, button explanation, and paginate
   assert.ok(globalThis.document.querySelector('#tab-advanced .adv-columns'));
   assert.equal(globalThis.document.querySelectorAll('#tab-advanced .adv-col').length, 2);
 });
+
+test('AI Refine button appears when an AI result exists and sends previousPlan with live step progress', async () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  wireSmartAssistantEvents();
+
+  state.chapters = [];
+  state.smartDiagnostics = null;
+  state.aiRunning = false;
+  state.options.smartFirstChapterUrl = '';
+
+  const refineBtn = globalThis.document.getElementById('btn-smart-ai-refine');
+  assert.equal(refineBtn.classList.contains('hidden'), true);
+
+  state.options.aiConsentAccepted = true;
+  state.options.aiEnabled = true;
+  state.options.aiProvider = 'ollama';
+  syncOptionsToUi();
+
+  globalThis.document.getElementById('starting-url').value = 'https://refine.example/book';
+  state.metadata.startingUrl = 'https://refine.example/book';
+
+  const indexDoc = new globalThis.DOMParser().parseFromString(
+    '<!doctype html><html><body><ul class="toc"><li><a href="/c/1">Ch 1</a></li><li><a href="/c/2">Ch 2</a></li></ul></body></html>',
+    'text/html'
+  );
+  state.pageDomCache.set('https://refine.example/book', indexDoc);
+
+  state.aiAssistantOpen = true;
+  state.aiResult = {
+    ok: true,
+    stepsUsed: 2,
+    plan: {
+      strategy: 'css_links',
+      listSelector: '.toc a',
+      titleExcludeSelector: '.date',
+      urlExcludeRegex: '/pdf/'
+    },
+    validation: {
+      valid: true,
+      chapters: [
+        { url: 'https://refine.example/c/1', displayTitle: 'Ch 1' },
+        { url: 'https://refine.example/c/2', displayTitle: 'Ch 2' }
+      ],
+      contentChars: 0,
+      filteredNoiseCount: 0,
+      reorderedToAscending: false
+    }
+  };
+
+  renderSmartAssistant();
+  assert.equal(refineBtn.classList.contains('hidden'), false);
+  assert.match(globalThis.document.getElementById('ai-result-area').textContent, /2 etapas/);
+
+  let seenPrompt = '';
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    seenPrompt = body.messages[1].content;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        message: {
+          content: JSON.stringify({
+            supported: true,
+            needsDedicatedParser: false,
+            strategy: 'css_links',
+            listSelector: '.toc a',
+            excludeSelector: '.translator-note',
+            explanation: 'Refined with excludeSelector.'
+          })
+        }
+      }),
+      text: async () => '{}'
+    };
+  };
+
+  try {
+    globalThis.document.getElementById('smart-ai-hint').value = 'Remova .translator-note';
+    refineBtn.click();
+    const deadline = Date.now() + 2000;
+    while (state.aiRunning && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    await new Promise((r) => setTimeout(r, 10));
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+
+  assert.match(seenPrompt, /Previous plan to refine/);
+  assert.equal(state.aiResult.ok, true);
+  assert.equal(state.aiResult.plan.excludeSelector, '.translator-note');
+});

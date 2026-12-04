@@ -30,7 +30,14 @@ import {
 } from '../../src/workspace/settings/options-storage.js';
 import { wireSettingsIoEvents } from '../../src/workspace/settings/settings-io.js';
 import { applyI18nToDom } from '../../src/workspace/i18n.js';
-import { sanitizeDomainRules } from '../../src/workspace/settings/domain-rules-ui.js';
+import {
+  applyDomainRuleForUrl,
+  handleSaveDomainRule,
+  loadDomainRules,
+  sanitizeDomainRules,
+  toggleDomainRuleEnabled
+} from '../../src/workspace/settings/domain-rules-ui.js';
+import { openDomainRulesModal, wireDomainRulesModalEvents } from '../../src/workspace/settings/domain-rules-modal.js';
 import {
   applyStaticIcons,
   createIcon,
@@ -375,4 +382,94 @@ test('Timeout options clamp cleanly and AI key visibility toggle switches input 
   toggleBtn.click();
   assert.equal(keyInput.type, 'password');
   assert.equal(toggleBtn.getAttribute('aria-pressed'), 'false');
+});
+
+test('Domain Rules v2 support pause/resume, strategic active bar, native-parser conflict guard, and full CRUD modal', async () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  const EventCtor = globalThis.document.defaultView.Event;
+  const rulesDialog = globalThis.document.getElementById('domain-rules-modal');
+  rulesDialog.showModal = () => rulesDialog.setAttribute('open', '');
+  rulesDialog.close = (val) => {
+    rulesDialog.returnValue = val || '';
+    rulesDialog.removeAttribute('open');
+  };
+
+  let confirmArgs = null;
+  const confirmModal = globalThis.document.getElementById('confirm-reset-modal');
+  confirmModal.showModal = () => confirmModal.setAttribute('open', '');
+  confirmModal.close = () => confirmModal.removeAttribute('open');
+
+  const stored = {
+    wpbDomainRules: {
+      'legacy.example': {
+        domain: 'legacy.example',
+        listSelector: '.legacy-list a',
+        contentSelector: '.legacy-body'
+      }
+    }
+  };
+  globalThis.chrome = {
+    storage: {
+      local: {
+        get: async (key) => ({ [key]: stored[key] }),
+        set: async (obj) => Object.assign(stored, obj)
+      }
+    }
+  };
+
+  wireSettingsIoEvents({ applyLanguageChoice: () => {} });
+  wireDomainRulesModalEvents({ onReloadCurrentSeries: () => {} });
+  await loadDomainRules();
+
+  // v1 -> v2 migration defaults
+  assert.equal(state.domainRules['legacy.example'].enabled, true);
+  assert.equal(state.domainRules['legacy.example'].source, 'manual');
+  assert.equal(state.domainRules['legacy.example'].chapterOrder, 'auto');
+
+  globalThis.document.getElementById('starting-url').value = 'https://legacy.example/book/1';
+  state.metadata.startingUrl = 'https://legacy.example/book/1';
+  assert.equal(applyDomainRuleForUrl('https://legacy.example/book/1'), true);
+
+  const activeBar = globalThis.document.getElementById('active-domain-rule-bar');
+  assert.equal(activeBar.classList.contains('hidden'), false);
+  assert.match(activeBar.textContent, /legacy\.example/);
+  assert.match(activeBar.textContent, /Regra ativa/);
+
+  // Pausing rule disables auto-apply without deleting saved rule
+  await toggleDomainRuleEnabled('legacy.example');
+  assert.equal(state.domainRules['legacy.example'].enabled, false);
+  assert.equal(globalThis.document.getElementById('opt-list-selector').value, '');
+  assert.equal(applyDomainRuleForUrl('https://legacy.example/book/1'), false);
+  assert.match(activeBar.textContent, /Regra pausada/);
+
+  // Native-parser conflict triggers confirmation modal before saving custom rule
+  state.activeParser = { id: 'wp-lightnovel', name: 'WordPress Novel Theme (Auto)' };
+  globalThis.document.getElementById('opt-list-selector').value = 'div.custom ul a';
+  const immediateSave = await handleSaveDomainRule({ source: 'ai' });
+  assert.equal(immediateSave, false);
+  confirmArgs = globalThis.document.getElementById('confirm-reset-desc').textContent;
+  assert.match(confirmArgs, /WordPress Novel Theme/);
+  globalThis.document.getElementById('btn-confirm-reset-all').click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(state.domainRules['legacy.example'].listSelector, 'div.custom ul a');
+  assert.equal(state.domainRules['legacy.example'].source, 'ai');
+
+  // CRUD Modal create & search
+  openDomainRulesModal({ createNew: true });
+  assert.equal(rulesDialog.hasAttribute('open'), true);
+  globalThis.document.getElementById('rule-edit-domain').value = 'new-v2.example';
+  globalThis.document.getElementById('rule-edit-list').value = '.v2-list li';
+  globalThis.document.getElementById('rule-edit-url-exclude').value = '/pdf/';
+  globalThis.document.getElementById('rule-edit-title-exclude').value = '.epl-date';
+  globalThis.document.getElementById('btn-save-domain-rule-modal').click();
+  await new Promise((r) => setTimeout(r, 20));
+
+  assert.equal(state.domainRules['new-v2.example'].titleExcludeSelector, '.epl-date');
+  assert.equal(state.domainRules['new-v2.example'].urlExcludeRegex, '/pdf/');
+
+  const searchInput = globalThis.document.getElementById('domain-rules-search');
+  searchInput.value = 'new-v2';
+  searchInput.dispatchEvent(new EventCtor('input', { bubbles: true }));
+  assert.equal(globalThis.document.querySelectorAll('#domain-rules-manager-list .domain-rule-row-card').length, 1);
 });

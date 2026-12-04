@@ -1,0 +1,160 @@
+import test, { afterEach, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { installDomGlobals } from '../helpers/dom-env.js';
+import {
+  BaseParser,
+  extractChaptersWithDeclarativeRule,
+  extractMetadataWithDeclarativeRule,
+  serializeSurgicalHtmlSnippet
+} from '../../src/core/parser-engine.js';
+
+let restoreDom;
+
+beforeEach(() => {
+  restoreDom = installDomGlobals();
+});
+
+afterEach(() => {
+  restoreDom?.();
+});
+
+function parseHtml(html) {
+  return new globalThis.DOMParser().parseFromString(html, 'text/html');
+}
+
+test('extractChaptersWithDeclarativeRule filters secondary /pdf/ links, strips dates via titleExcludeSelector, and respects chapterOrder', () => {
+  const doc = parseHtml(`<!doctype html><html><body>
+    <div class="bixbox bxcl">
+      <ul>
+        <li>
+          <a href="/war-queen-capitulo-2/">
+            <span class="epl-num">Vol. 1 Cap. 2</span>
+            <span class="epl-title">Prólogo: Parte 2</span>
+            <span class="epl-date">junho 21, 2026</span>
+          </a>
+          <a href="/war-queen-capitulo-2/pdf/"></a>
+        </li>
+        <li>
+          <a href="/war-queen-capitulo-1/">
+            <span class="epl-num">Vol. 1 Cap. 1</span>
+            <span class="epl-title">Prólogo: Parte 1</span>
+            <span class="epl-date">junho 21, 2026</span>
+          </a>
+          <a href="/war-queen-capitulo-1/pdf/"></a>
+        </li>
+      </ul>
+    </div>
+  </body></html>`);
+
+  const res = extractChaptersWithDeclarativeRule(doc, 'https://novel.example/series/war-queen', {
+    listSelector: 'div.bixbox.bxcl ul li',
+    titleSelector: '.epl-num, .epl-title',
+    titleExcludeSelector: '.epl-date',
+    urlExcludeRegex: '/pdf/',
+    chapterOrder: 'auto',
+    sameOriginOnly: true
+  });
+
+  assert.equal(res.reorderedToAscending, true);
+  assert.deepEqual(
+    res.chapters.map((c) => ({ title: c.displayTitle, url: c.url })),
+    [
+      { title: 'Vol. 1 Cap. 1 Prólogo: Parte 1', url: 'https://novel.example/war-queen-capitulo-1/' },
+      { title: 'Vol. 1 Cap. 2 Prólogo: Parte 2', url: 'https://novel.example/war-queen-capitulo-2/' }
+    ]
+  );
+
+  // Explicit 'asc' preserves page DOM order even when descending on page
+  const resAsc = extractChaptersWithDeclarativeRule(doc, 'https://novel.example/series/war-queen', {
+    listSelector: 'div.bixbox.bxcl ul a[href]',
+    titleExcludeSelector: '.epl-date',
+    chapterOrder: 'asc'
+  });
+  assert.equal(resAsc.filteredNoiseCount, 2);
+  assert.equal(resAsc.chapters.length, 2);
+  assert.equal(resAsc.chapters[0].url, 'https://novel.example/war-queen-capitulo-2/');
+  assert.equal(resAsc.chapters[0].displayTitle.includes('junho 21'), false);
+});
+
+test('extractMetadataWithDeclarativeRule and BaseParser apply declarative metadata and chapterTitle overrides', async () => {
+  const indexDoc = parseHtml(`<!doctype html><html><head><title>Ignored Document Title</title></head><body>
+    <div class="hero">
+      <h1 class="custom-book-title">Crônicas Declarativas</h1>
+      <span class="custom-author">Autora Teste</span>
+      <div class="cover-box"><img data-src="/img/cover-hd.jpg" alt="Cover"></div>
+      <div class="synopsis-box"><p>Uma sinopse limpa extraída por regra declarativa.</p></div>
+    </div>
+    <ul class="chap-items">
+      <li><a href="/cap-1">Cap. 1 <time>2026-06-21</time></a></li>
+      <li><a href="/cap-2">Cap. 2 <time>2026-06-22</time></a></li>
+    </ul>
+  </body></html>`);
+
+  const meta = extractMetadataWithDeclarativeRule(indexDoc, 'https://site.example/book', {
+    bookTitleSelector: '.custom-book-title',
+    authorSelector: '.custom-author',
+    coverSelector: '.cover-box img',
+    synopsisSelector: '.synopsis-box'
+  });
+  assert.equal(meta.title, 'Crônicas Declarativas');
+  assert.equal(meta.author, 'Autora Teste');
+  assert.equal(meta.coverUrl, 'https://site.example/img/cover-hd.jpg');
+  assert.match(meta.synopsis, /sinopse limpa/i);
+
+  const parser = new BaseParser({ id: 'test-declarative', name: 'Test Declarative' });
+  const series = await parser.loadSeries(
+    'https://site.example/book',
+    {
+      customListSelector: '.chap-items li a',
+      customTitleExcludeSelector: 'time',
+      customBookTitleSelector: '.custom-book-title',
+      customAuthorSelector: '.custom-author',
+      customCoverSelector: '.cover-box img',
+      customSynopsisSelector: '.synopsis-box'
+    },
+    null,
+    indexDoc
+  );
+
+  assert.equal(series.title, 'Crônicas Declarativas');
+  assert.equal(series.author, 'Autora Teste');
+  assert.equal(series.coverUrl, 'https://site.example/img/cover-hd.jpg');
+  assert.deepEqual(
+    series.chapters.map((c) => c.displayTitle),
+    ['Cap. 1', 'Cap. 2']
+  );
+
+  const chapterDoc = parseHtml(`<!doctype html><html><body>
+    <h1>Título Genérico</h1>
+    <h2 class="real-ch-title">Capítulo 1 — O Despertar</h2>
+    <div class="custom-prose"><p>Conteúdo longo de teste.</p></div>
+  </body></html>`);
+  const chOut = parser.extractChapter(chapterDoc, series.chapters[0], {
+    customContentSelector: '.custom-prose',
+    customChapterTitleSelector: '.real-ch-title'
+  });
+  assert.equal(chOut.chapterTitle, 'Capítulo 1 — O Despertar');
+  assert.equal(chOut.contentRoot.className, 'custom-prose');
+});
+
+test('serializeSurgicalHtmlSnippet removes scripts/styles/svg, preserves structure attrs, and respects maxChars', () => {
+  const doc = parseHtml(`<!doctype html><html><body>
+    <li class="row-item" data-chap="1">
+      <script>alert('secret')</script>
+      <svg><path d="M0 0"></path></svg>
+      <a href="/read/1" class="chap-link" style="color:red" onclick="evil()">Capítulo 1</a>
+      <span class="epl-date">junho 21, 2026</span>
+      <a href="/read/1/pdf/" class="pdf-btn"></a>
+    </li>
+  </body></html>`);
+
+  const snippet = serializeSurgicalHtmlSnippet(doc.querySelector('li.row-item'), { maxChars: 420 });
+  assert.equal(snippet.includes('<script'), false);
+  assert.equal(snippet.includes('alert('), false);
+  assert.equal(snippet.includes('<svg'), false);
+  assert.equal(snippet.includes('onclick'), false);
+  assert.equal(snippet.includes('style='), false);
+  assert.match(snippet, /class="epl-date"/);
+  assert.match(snippet, /href="\/read\/1\/pdf\/"/);
+  assert.equal(snippet.length <= 420, true);
+});

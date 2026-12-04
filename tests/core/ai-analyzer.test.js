@@ -460,3 +460,130 @@ test('buildAiDomDigest flags multi-link rows, action links, and last samples; va
   assert.equal(res.validation.firstChapterTitle, 'Vol. 1 Cap. 1');
   assert.equal(res.validation.lastChapterTitle, 'Vol. 1 Cap. 3');
 });
+
+test('Agentic AI loop inspects HTML, detects trailing dates in test_rule, submits Declarative Rule v2, and supports Refine with previousPlan', async () => {
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <main>
+      <div class="bixbox bxcl">
+        <ul>
+          <li>
+            <a href="/novel-cap-2/">
+              <span class="epl-num">Cap. 2</span>
+              <span class="epl-title">A Floresta</span>
+              <span class="epl-date">junho 21, 2026</span>
+            </a>
+            <a href="/novel-cap-2/pdf/"></a>
+          </li>
+          <li>
+            <a href="/novel-cap-1/">
+              <span class="epl-num">Cap. 1</span>
+              <span class="epl-title">O Portal</span>
+              <span class="epl-date">junho 21, 2026</span>
+            </a>
+            <a href="/novel-cap-1/pdf/"></a>
+          </li>
+        </ul>
+      </div>
+    </main>
+  </body></html>`);
+
+  const digest = buildAiDomDigest({
+    indexDoc,
+    indexUrl: 'https://novel.example/series/portal'
+  });
+  assert.match(digest.index.linkClusters[0].sampleFirstHtml || '', /class="epl-date"/);
+
+  const progressEvents = [];
+  const geminiBodies = [];
+  let turn = 0;
+  const agenticReplies = [
+    {
+      action: 'inspect_html',
+      target: 'index',
+      selector: 'div.bixbox.bxcl ul li',
+      limit: 2
+    },
+    {
+      action: 'test_rule',
+      rule: {
+        listSelector: 'div.bixbox.bxcl ul li',
+        urlExcludeRegex: '/pdf/',
+        titleExcludeSelector: ''
+      }
+    },
+    {
+      action: 'submit_rule',
+      plan: {
+        supported: true,
+        needsDedicatedParser: false,
+        strategy: 'css_links',
+        listSelector: 'div.bixbox.bxcl ul li',
+        urlExcludeRegex: '/pdf/',
+        titleSelector: '.epl-num, .epl-title',
+        titleExcludeSelector: '.epl-date',
+        chapterOrder: 'auto',
+        explanation: 'Exclui links /pdf/ e datas .epl-date.'
+      }
+    }
+  ];
+
+  const res = await analyzePageWithAi({
+    provider: 'gemini',
+    apiKey: 'AIzaTestKey',
+    indexDoc,
+    indexUrl: 'https://novel.example/series/portal',
+    onProgress: (info) => progressEvents.push(info),
+    fetchImpl: async (_url, init) => {
+      geminiBodies.push(JSON.parse(init.body));
+      return jsonResponse({
+        candidates: [{ content: { parts: [{ text: JSON.stringify(agenticReplies[turn++]) }] } }]
+      });
+    }
+  });
+
+  assert.equal(turn, 3);
+  assert.equal(res.ok, true);
+  assert.equal(res.stepsUsed, 3);
+  assert.equal(res.toolTrace.length, 2);
+  assert.equal(progressEvents.some((e) => e.action === 'inspect_html'), true);
+  assert.equal(progressEvents.some((e) => e.action === 'test_rule'), true);
+
+  // Turn 2 received HTML from inspect_html; Turn 3 received test_rule suspiciousTitles with junho 21, 2026
+  assert.equal(geminiBodies[1].contents[1].role, 'model');
+  assert.match(geminiBodies[1].contents[2].parts[0].text, /epl-date/);
+  assert.match(geminiBodies[2].contents[4].parts[0].text, /suspiciousTitles/);
+  assert.match(geminiBodies[2].contents[4].parts[0].text, /junho 21, 2026/);
+
+  assert.deepEqual(
+    res.validation.chapters.map((c) => ({ title: c.displayTitle, url: c.url })),
+    [
+      { title: 'Cap. 1 O Portal', url: 'https://novel.example/novel-cap-1/' },
+      { title: 'Cap. 2 A Floresta', url: 'https://novel.example/novel-cap-2/' }
+    ]
+  );
+
+  // Iterative refinement passes previousPlan cleanly
+  let refinePromptSeen = '';
+  const refined = await analyzePageWithAi({
+    provider: 'ollama',
+    indexDoc,
+    indexUrl: 'https://novel.example/series/portal',
+    previousPlan: res.plan,
+    userHint: 'Mantenha apenas Cap. 1 e 2',
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      refinePromptSeen = body.messages[1].content;
+      return jsonResponse({
+        message: {
+          content: JSON.stringify({
+            ...res.plan,
+            excludeSelector: '.translator-note'
+          })
+        }
+      });
+    }
+  });
+  assert.match(refinePromptSeen, /Previous plan to refine/);
+  assert.equal(refined.ok, true);
+  assert.equal(refined.plan.excludeSelector, '.translator-note');
+});

@@ -4,6 +4,19 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [Unreleased]
+
+### Declarative Parser Rules v2 & Domain Rules Manager
+- **Declarative Rule Engine v2 (`src/core/parser/declarative-rule.js`, `src/core/parser/base-parser.js`):** Added URL include/exclude regex filters (`urlIncludeRegex`, `urlExcludeRegex`), automatic secondary-action link filtering (excluding auxiliary `/pdf/`, `/download/`, or comment links unless explicitly matched), item-level title/title-exclude selectors (`titleSelector`, `titleExcludeSelector` for stripping trailing dates/badges), explicit chapter ordering (`auto`, `asc`, `desc`), optional metadata/chapter-title overrides (`bookTitleSelector`, `authorSelector`, `coverSelector`, `synopsisSelector`, `chapterTitleSelector`), rule pause/resume toggles (`enabled`), and rule origin tracking (`manual`, `ai`, `imported`) with full v1 backwards compatibility.
+- **Strategic Active Domain Rule Bar, Native-Parser Guard & Full CRUD Modal (`src/workspace/settings/domain-rules-ui.js`, `src/workspace/settings/domain-rules-modal.js`):** Added `#active-domain-rule-bar` inside **Book Metadata** showing active/paused status, rule origin, native-parser override warning, and quick **Edit / Pause-Activate / Delete** controls; added a confirmation guard before saving a domain rule that overrides an active dedicated parser; and added `#domain-rules-modal` to list, search, create, edit v2 fields, toggle, delete with confirmation, and export/import single JSON rules or bundles.
+
+### Agentic AI Assistant v2
+- **Surgical DOM Digests & Read-Only Tool Loop (`src/core/ai/ai-digest.js`, `src/core/ai/ai-tools.js`, `src/core/ai/ai-client.js`, `src/core/ai/ai-analyzer.js`):** Enriched DOM digests with pruned structural HTML skeletons (`sampleFirstHtml`, `sampleLastHtml`, `sampleHtml`, `metadataHints`) and added read-only local DOM tools (`inspect_html`, `test_rule`) in a bounded multi-turn loop across Gemini, OpenAI-compatible, and Ollama providers so the assistant detects trailing dates or auxiliary action links and self-corrects before submitting a rule.
+- **Live Step Progress & Iterative Refinement (`src/workspace/assistant/ai-assistant-ui.js`, `src/workspace/assistant/ai-preview-modal.js`):** Added step-by-step live status feedback (`#ai-progress-status`), a **Refine with AI** action (`#btn-smart-ai-refine`) passing the previous plan alongside user hints, and Declarative Rule v2 badges in `#ai-preview-modal`.
+
+### Architecture, Test Organization & Fixes
+- **Final SRP Splits, Root Doc Cleanup, Suite Split & Heading Spacing (`src/core/`, `src/workspace/`, `docs/CHROMEWEBSTORE.md`, `tests/`):** Extracted `options-previews-ui.js` and `epub-frontmatter-templates.js`, moved `CHROMEWEBSTORE.md` to `docs/CHROMEWEBSTORE.md`, reorganized tests into `tests/{core,parsers,workspace,tooling}/` (splitting `workspace.test.js` into 4 domain suites with shared `tests/helpers/workspace-env.js`), and fixed `extractCleanHeadingText()` spacing across `<br>` and block-level child elements inside headings.
+
 ## [1.11.0] - 2026-12-04 (Beta)
 
 ### Universal Smart Extractor, Visual Picker & MediaWiki Support

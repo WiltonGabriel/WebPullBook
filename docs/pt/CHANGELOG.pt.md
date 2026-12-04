@@ -4,6 +4,19 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [Não lançado]
+
+### Regras Declarativas de Parser v2 & Gerenciador de Regras por Domínio
+- **Motor de Regras Declarativas v2 (`src/core/parser/declarative-rule.js`, `src/core/parser/base-parser.js`):** adicionados filtros regex de inclusão/exclusão de URL (`urlIncludeRegex`, `urlExcludeRegex`), filtragem automática de links auxiliares secundários (`/pdf/`, `/download/`, comentários), seletores de título/exclusão por item (`titleSelector`, `titleExcludeSelector` para remover datas e selos acoplados), ordenação configurável (`auto`, `asc`, `desc`), seletores opcionais de metadados da obra e título de capítulo (`bookTitleSelector`, `authorSelector`, `coverSelector`, `synopsisSelector`, `chapterTitleSelector`), estado ativo/pausado (`enabled`) e origem da regra (`manual`, `ai`, `imported`) com retrocompatibilidade total das regras v1.
+- **Barra Estratégica na Obra, Alerta de Conflito Nativo & CRUD Completo (`src/workspace/settings/domain-rules-ui.js`, `src/workspace/settings/domain-rules-modal.js`):** adicionada a barra `#active-domain-rule-bar` em **Metadados da Obra** com status (ativa/pausada), origem, aviso quando há conflito com parser nativo e ações rápidas (**Editar / Pausar-Ativar / Excluir**); adicionado diálogo de confirmação ao tentar salvar regra sobre um domínio já atendido por parser dedicado; e criado o modal `#domain-rules-modal` para listar, buscar, criar, editar todos os campos v2, pausar/ativar, excluir com confirmação e importar/exportar receitas JSON individuais ou em lote.
+
+### Assistente de IA Agêntico v2
+- **Digest HTML Cirúrgico & Loop de Ferramentas Read-Only (`src/core/ai/ai-digest.js`, `src/core/ai/ai-tools.js`, `src/core/ai/ai-client.js`, `src/core/ai/ai-analyzer.js`):** digest enriquecido com esqueletos HTML podados dos itens/capítulos (`sampleFirstHtml`, `sampleLastHtml`, `sampleHtml`, `metadataHints`) e ferramentas locais read-only (`inspect_html`, `test_rule`) em loop limitado de múltiplos turnos para Gemini, OpenAI-compatível e Ollama detectarem datas no título ou sublinks auxiliares e corrigirem a regra antes de enviar a sugestão.
+- **Progresso por Etapa & Refinamento Iterativo (`src/workspace/assistant/ai-assistant-ui.js`, `src/workspace/assistant/ai-preview-modal.js`):** exibição ao vivo de cada etapa (`#ai-progress-status`), botão **Refinar com IA** (`#btn-smart-ai-refine`) reenviando o plano anterior com a nova dica do usuário e badges dos filtros Declarativos v2 no modal `#ai-preview-modal`.
+
+### Arquitetura, Suíte de Testes & Correções
+- **Cortes Finais de SRP, Raiz Limpa, Organização de Testes & Espaçamento de Títulos (`src/core/`, `src/workspace/`, `docs/CHROMEWEBSTORE.md`, `tests/`):** extração de `options-previews-ui.js` e `epub-frontmatter-templates.js`, movimentação de `CHROMEWEBSTORE.md` para `docs/CHROMEWEBSTORE.md`, organização de `tests/{core,parsers,workspace,tooling}/` (dividindo `workspace.test.js` em 4 suítes com `tests/helpers/workspace-env.js`) e correção de espaços em `extractCleanHeadingText()` para `<br>` e elementos de bloco internos.
+
 ## [1.11.0] - 2026-12-04 (Beta)
 
 ### Universal Smart Extractor, Seletor Visual & Suporte MediaWiki
