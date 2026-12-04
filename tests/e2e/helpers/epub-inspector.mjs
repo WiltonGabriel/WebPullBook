@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { readZipArchive } from '../../helpers/zip-reader.js';
 import { runEpubCheck } from '../../helpers/epubcheck.js';
-import { sniffImageMime } from '../../../src/core/image-processor.js';
+import { sniffImageMime } from '../../../src/core/packaging/image-processor.js';
 
 const FORBIDDEN_XHTML_TAGS = ['script', 'style', 'iframe', 'frame', 'object', 'embed', 'form', 'input', 'textarea'];
 const WATERMARK_LEAK_RX =
