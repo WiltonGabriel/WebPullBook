@@ -12,15 +12,27 @@ import {
 const HEADING_PERMALINK_SELECTOR =
   '.sr-only, .visually-hidden, [aria-hidden="true"], a.headerlink, a.header-anchor, a.anchor-link, a.anchorjs-link, a.hash-link, a.permalink';
 
+const HEADING_BLOCK_CHILD_SELECTOR = 'div, p, li, section, header, footer, h1, h2, h3, h4, h5, h6';
+
 export function extractCleanHeadingText(el) {
   if (!el) return '';
   const clone = el.cloneNode(true);
+  const ownerDoc = clone.ownerDocument || globalThis.document;
   for (const noise of clone.querySelectorAll(HEADING_PERMALINK_SELECTOR)) {
     noise.remove();
   }
   for (const a of clone.querySelectorAll('a')) {
     if (/^[¶§#]+$/.test(normalizeSpaces(a.textContent))) {
       a.remove();
+    }
+  }
+  if (ownerDoc?.createTextNode) {
+    for (const br of clone.querySelectorAll('br')) {
+      br.replaceWith(ownerDoc.createTextNode(' '));
+    }
+    for (const block of clone.querySelectorAll(HEADING_BLOCK_CHILD_SELECTOR)) {
+      block.before(ownerDoc.createTextNode(' '));
+      block.after(ownerDoc.createTextNode(' '));
     }
   }
   return normalizeSpaces(clone.textContent).replace(/\s*¶+$/, '').trim();

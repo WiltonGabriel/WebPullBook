@@ -20,13 +20,12 @@ WebPullBook/
 ├── _locales/                 # Manifest localization (en, pt_BR)
 ├── AGENTS.md                 # AI agent rules, architecture & guardrails (this file)
 ├── CHANGELOG.md              # English release history (parsed by scripts/extract-release-notes.mjs)
-├── CHROMEWEBSTORE.md         # Store listing copy, permissions justification & privacy disclosures
 ├── CONTRIBUTING.md           # Contributor setup, 5-stage pipeline & parser authoring guide
 ├── LICENSE                   # Project license
 ├── README.md / README.pt.md  # Primary repository documentation (EN / PT-BR mirrors)
 ├── manifest.json             # Cross-browser MV3 declaration (Chrome + Firefox gecko)
 ├── package.json              # Scripts & devDependencies (jsdom, fake-indexeddb, @biomejs/biome, addons-linter, playwright)
-├── docs/                     # COMPATIBILITY.md, PRIVACY.md, SMART_EXTRACTOR.md, READER_PRESETS*.md, SEO guide & docs/pt/ mirrors
+├── docs/                     # COMPATIBILITY.md, CHROMEWEBSTORE.md, PRIVACY.md, SMART_EXTRACTOR.md, READER_PRESETS*.md, SEO guide & docs/pt/ mirrors
 ├── icons/                    # Extension icons (SVG + PNG)
 ├── scripts/                  # check.mjs (lint), sync-website.mjs, verify-website.mjs, extract-release-notes.mjs
 ├── src/
@@ -51,7 +50,7 @@ Always inspect the target source file before editing. Key boundaries and invaria
   - `parser/` (`base-parser.js`, `metadata-extractor.js`, `parser-helpers.js`, `selector-utils.js`): Template Method extraction (`extractJsonLdMetadata`, `extractCommonMetadata`, `collectAllChapters`, `downloadAndParseChapter`), automatic native-adapter fallback when `customListSelector` yields `0` chapters, priority CSS selectors (`queryFirstSelector`), and shared URL/text/JSON-slice helpers.
   - `network/` (`net-fetcher.js` facade over `http-client.js` & `tab-renderer.js`, plus `dnr-rules.js` & `rate-limiter.js`): Charset-accurate HTTP (`decodeHtmlBytes` / `fetchWithRetry`), `PageDomCache` keyed by origin/path/search, `assertSafeHttpUrl()`, active-tab capture (`readOpenTabDocument`), reusable SPA background worker (`TabRenderPool`), anti-bot circuit breaker (`isSpaDomainCircuitOpen`), serialized DNR rules (`100..119` navigation, ref-counted `120..129` image `Referer`—never touch Firefox rule ID `1`), and `AdaptiveRateLimiter`.
   - `sanitizer/` (`sanitizer.js` + `br-normalizer.js` + `media.js` + `xhtml-serializer.js`): Whitelist XHTML sanitizer (strips scripts, handlers, ads, hidden decoy CSS classes, invalid XML 1.0 chars; normalizes `<br />` prose into `<p>...</p>` while keeping short poems/letters; decodes `__cf_email__`; resolves lazy images/`srcset`; deduplicates headings; prunes dangling `#fragment` links) and strict XHTML 1.1 / XHTML5 serializer (`normalizeXhtmlForEpub2` + EPUB 3 `<aside epub:type="footnote">`).
-  - `packaging/` (`image-processor.js`, `epub-builder.js`, `epub-templates.js`, `epub-css.js`, `zip.js`): Strict raster magic-byte MIME sniffing, credentialed -> anonymous -> DNR `Referer` image fallback, animated GIF/APNG/WebP detection, white-background JPEG canvas flattening, content-hash deduplication, separated EPUB 3 technical `OEBPS/nav.xhtml` + clickable `OEBPS/text/toc.xhtml` in `<spine>`, `infoPageMode`/`tocPageMode`/`bookStartPage` controls, `detectFrontMatterChapterKind`, path-validated ZIP32 `CompressionStream` archive, and internal hyperlink rewriting.
+  - `packaging/` (`image-processor.js`, `epub-builder.js`, `epub-templates.js`, `epub-frontmatter-templates.js`, `epub-css.js`, `zip.js`): Strict raster magic-byte MIME sniffing, credentialed -> anonymous -> DNR `Referer` image fallback, animated GIF/APNG/WebP detection, white-background JPEG canvas flattening, content-hash deduplication, separated EPUB 3 technical `OEBPS/nav.xhtml` + clickable `OEBPS/text/toc.xhtml` in `<spine>`, `infoPageMode`/`tocPageMode`/`bookStartPage` controls, `detectFrontMatterChapterKind`, path-validated ZIP32 `CompressionStream` archive, and internal hyperlink rewriting.
   - `smart/` (`smart-extractor.js` facade over `url-heuristics.js`, `structured-sources.js`, `seed-inference.js`, `list-discovery.js`, `navigation.js`, and `content.js`): Multi-strategy chapter discovery (`discoverListCandidates`, URL template fingerprinting, taxonomy/wiki-utility/inline-prose link rejection, `<select>`, JSON-LD `ItemList`, CTA seed, RSS/Atom parsing), non-link JS row discovery & seed merging, 1-URL & 2-URL LCA inference, numeric range generation, 1-hop Next-chapter verification, `findSmartContentRoot`, and `detectRepeatedChapterBoilerplate`.
   - `ai/` (`ai-analyzer.js` facade over `ai-digest.js` & `ai-client.js`): Optional user-configured BYOK (`gemini`, `openai`) and local loopback (`ollama`, `local-openai`) structural analyzer (`buildAiDomDigest` with multi-link row & action-link detection, `assertSafeAiEndpointUrl`, `AI_CAPABILITY_SYSTEM_PROMPT`, `validateAiExtractionPlan` with secondary-action noise filtering and descending-to-ascending order normalization + 1 retry + `recommendReport` fallback, and `testAiProviderConnection`).
   - `cache-store.js` (`WebPullBookCache` IndexedDB with 7-day TTL, 64 MB cap, `<parsererror>` guard & `imageFallbacks`) and `text-utils.js` (`buildOutputPath`, `toHighResCoverUrl`, volume helpers).
@@ -63,7 +62,7 @@ Always inspect the target source file before editing. Key boundaries and invaria
   - `book/`: `series-loader.js` (load/reset), `selector-tester-ui.js` (auto-detect & test selectors), `chapters-ui.js` (table/filters/undo/cache hydration), `volumes-ui.js` (volume grouping/chips/redetect/new volume modal), `chapter-modals.js` (preview/edit/merge), `volume-modals.js`, `cover-ui.js`, `cover-editor.js` (canvas/modal interactions), and `cover-geometry.js` (pure crop/zoom/aspect math).
   - `export/`: `export-runner.js`, `batch-queue-ui.js`, `download-storage.js`, `directory-handle.js`.
   - `library/`: `library-ui.js`, `library-view.js`, `cache-sessions-ui.js`.
-  - `settings/`: `options-storage.js` + `options-ui.js`, `domain-rules-ui.js`, `settings-io.js`.
+  - `settings/`: `options-storage.js` + `options-ui.js` + `options-previews-ui.js`, `domain-rules-ui.js`, `settings-io.js`.
   - `tabs/`: `tab-picker.js` facade over `merge-tabs-ui.js` + `visual-picker.js`.
   - `ui/`: `logger.js` facade over `confirm-modal.js` + `log-stream.js` + `notifications-ui.js`.
 
@@ -78,9 +77,9 @@ Do **not** edit synced targets directly or duplicate dynamic lists across files.
 | Compatibility tables & summary (`website/{,pt/}compatibility.html`, `index.html`) | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | `sync-website.mjs`, `verify-website.mjs` | Edit `docs/COMPATIBILITY.md` only; never invent domain names/URLs. |
 | Export Profiles tables (`website/{,pt/}features.html`) | [docs/READER_PRESETS.md](docs/READER_PRESETS.md), [docs/pt/READER_PRESETS.pt.md](docs/pt/READER_PRESETS.pt.md), `READER_PRESETS` ([state.js](src/workspace/state.js)) | `sync-website.mjs`, `verify-website.mjs`, `check.mjs` | Keep presets, both MD docs, and `locales/*.js` keys aligned. |
 | Extension version, store & repo URLs, sitemap & robots (`website/**/*.html`, `sitemap.xml`, `robots.txt`, JSON-LD) | [manifest.json](manifest.json), [package.json](package.json), [website/site.config.json](website/site.config.json) | `sync-website.mjs`, `verify-website.mjs`, `check.mjs` | Match `manifest.json` & `package.json` versions; tag official site links with `data-wpb-link`. |
-| Parser adapter inventory & regression fixtures | [src/parsers/index.js](src/parsers/index.js), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#parser-regression-fixtures) | `tests/parsers.test.js` | Do **not** duplicate per-adapter file lists in `README*.md` or `CONTRIBUTING*.md`. |
+| Parser adapter inventory & regression fixtures | [src/parsers/index.js](src/parsers/index.js), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#parser-regression-fixtures) | `tests/parsers/parsers.test.js` | Do **not** duplicate per-adapter file lists in `README*.md` or `CONTRIBUTING*.md`. |
 | UI localization strings & DOM element IDs | [pt.js](src/workspace/locales/pt.js), [en.js](src/workspace/locales/en.js), `_locales/*/messages.json` | `check.mjs` | Keep exact key parity and verify every `$(id)` exists in `workspace.html`. |
-| Primary vs. manual docs (`AGENTS.md`, `CHANGELOG*.md`, `CONTRIBUTING*.md`, `CHROMEWEBSTORE.md`, `docs/pt/`) | Manual edits (validated for links & hygiene) | `check.mjs`, `extract-release-notes.mjs` | Primary repo docs & commits are **English only**; `docs/pt/` holds optional PT-BR mirrors. |
+| Primary vs. manual docs (`AGENTS.md`, `CHANGELOG*.md`, `CONTRIBUTING*.md`, `docs/CHROMEWEBSTORE.md`, `docs/pt/`) | Manual edits (validated for links & hygiene) | `check.mjs`, `extract-release-notes.mjs` | Primary repo docs & commits are **English only**; `docs/pt/` holds optional PT-BR mirrors. |
 
 ### Prohibited Anti-Patterns
 
@@ -111,7 +110,7 @@ Do **not** edit synced targets directly or duplicate dynamic lists across files.
 | `node scripts/sync-website.mjs` | None | Syncs `website/` compatibility/preset tables, `[data-wpb-link]` hrefs, JSON-LD, versions, and git `<lastmod>` from docs/manifest/`site.config.json` (pass `--check` for non-mutating CI drift checks). Must remain idempotent across consecutive runs. |
 | `node scripts/verify-website.mjs` | None | Validates 14 bilingual pages plus `404.html`, heading order, links, images, canonicals, `hreflang`, OG/Twitter, JSON-LD, `[data-wpb-link]` parity, unique `sitemap.xml` URLs, version parity, and `robots.txt`. |
 | `node scripts/check.mjs` | None | Manifest/package version parity, `_locales/` validation, Firefox MV3 keys, JS syntax (`node --check` incl. `website/assets/js/site.js`), MV3 CSP, EPUB media-type, relative Markdown links, PT/EN i18n & DOM ID parity, LF/whitespace hygiene, `sync-website.mjs --check`, and `verify-website.mjs`. |
-| `node --test tests/*.test.js` | `npm ci` (`jsdom`, `fake-indexeddb`; EPUBCheck optional unless `REQUIRE_EPUBCHECK=1`) | Split unit & regression suites (`cache-store`, `epub-validation`, `exporters`, `net-fetcher`, `parsers`, `rate-limiter`, `sanitizer`, `text-utils`, `website-analytics`, `workspace`, `zip`). |
+| `node --test "tests/*/*.test.js"` | `npm ci` (`jsdom`, `fake-indexeddb`; EPUBCheck optional unless `REQUIRE_EPUBCHECK=1`) | Split unit & regression suites organized in `tests/{core,parsers,workspace,tooling}/`. |
 | `npm run lint:biome` | `npm ci` (`@biomejs/biome`) | Targeted static JS analysis (unused vars/imports, undeclared globals, scope/dead-code checks) with formatter disabled. |
 | `npm run lint:amo` | `npm ci` (`addons-linter`) + `zip` | Builds compressed extension ZIP (`manifest.json _locales icons src LICENSE README.md README.pt.md`) and validates with Mozilla `addons-linter`. |
 | `npm run test:e2e` | `Playwright + Chromium` | Real Chromium unpacked extension E2E covering loading, `sourceTabId` live DOM capture, SPA `TabRenderPool` fallback, selection, preview/edit, presets, library, domain rules, EPUB build, and Merge Tabs. |
@@ -125,5 +124,5 @@ Do **not** edit synced targets directly or duplicate dynamic lists across files.
 3. **Implement within scope:** Preserve error guards, accessibility attributes, and PT/EN parity in `src/workspace/locales/` and `website/`.
 4. **Verify locally before committing:**
    - Run `node scripts/sync-website.mjs` twice (confirming zero diff on the 2nd run if `website/`/`docs/` changed).
-   - Run `node scripts/verify-website.mjs`, `node scripts/check.mjs`, and `REQUIRE_EPUBCHECK=1 node --test tests/*.test.js` cleanly with 0 failures and 0 skips.
+   - Run `node scripts/verify-website.mjs`, `node scripts/check.mjs`, and `REQUIRE_EPUBCHECK=1 npm test` cleanly with 0 failures and 0 skips.
 5. **Check CI after push:** Verify `CI Validation` (including Playwright E2E and `addons-linter`), `Pages` (when docs/site change), and `CodeQL` report `success`.

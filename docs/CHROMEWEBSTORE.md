@@ -240,7 +240,7 @@ Encontrou algum problema ou deseja sugerir melhoria? Abra uma issue em https://g
 
 ## Packaging Verification
 
-The unified repository supports both browsers without duplicate source code. [scripts/package-extension.mjs](scripts/package-extension.mjs) and [.github/workflows/release.yml](.github/workflows/release.yml) generate two store-clean archives from the same codebase:
+The unified repository supports both browsers without duplicate source code. [scripts/package-extension.mjs](../scripts/package-extension.mjs) and [.github/workflows/release.yml](../.github/workflows/release.yml) generate two store-clean archives from the same codebase:
 
 ```bash
 npm run package:chrome   # -> dist/WebPullBook-v<version>-chrome.zip  (strips background.scripts & browser_specific_settings; omits README*.md)

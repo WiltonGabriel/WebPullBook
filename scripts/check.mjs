@@ -147,7 +147,6 @@ const mdFiles = [
   'CONTRIBUTING.md',
   'CHANGELOG.md',
   'AGENTS.md',
-  'CHROMEWEBSTORE.md',
   '.github/SECURITY.md',
   ...walk('docs').filter((f) => f.endsWith('.md'))
 ];

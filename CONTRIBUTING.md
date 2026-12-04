@@ -62,7 +62,7 @@ Key module files:
   - `smart/`: `smart-extractor.js` (facade over `url-heuristics.js`, `structured-sources.js`, `seed-inference.js`, `list-discovery.js`, `navigation.js`, and `content.js`).
   - `ai/`: `ai-analyzer.js` (facade over `ai-digest.js` & `ai-client.js`).
   - `sanitizer/`: `sanitizer.js`, `br-normalizer.js`, `media.js`, `xhtml-serializer.js`.
-  - `packaging/`: `epub-css.js`, `epub-templates.js`, `epub-builder.js`, `image-processor.js`, `zip.js`.
+  - `packaging/`: `epub-css.js`, `epub-templates.js`, `epub-frontmatter-templates.js`, `epub-builder.js`, `image-processor.js`, `zip.js`.
 - [src/exporters/](src/exporters/index.js) — `BaseExporter` and `ExporterRegistry` (`epub`, `pdf`, `html`, `md`, `txt`).
 - [src/parsers/](src/parsers/index.js) — `ParserRegistry`, multi-domain chapter parser resolution (`resolveParserForChapterUrl`), `GenericHtmlParser`, and the registered structural adapters inventoried in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#parser-regression-fixtures).
 - [src/workspace/](src/workspace/workspace.html) — Modular MV3 workspace organized by domain (`theme-init.js`, `state.js`, `icons.js`, `i18n.js` + `locales/`, `workspace.js`):
@@ -70,7 +70,7 @@ Key module files:
   - `book/`: `series-loader.js`, `selector-tester-ui.js`, `chapters-ui.js`, `volumes-ui.js`, `chapter-modals.js`, `volume-modals.js`, `cover-ui.js`, `cover-editor.js`, `cover-geometry.js`.
   - `export/`: `export-runner.js`, `batch-queue-ui.js`, `download-storage.js`, `directory-handle.js`.
   - `library/`: `library-ui.js`, `library-view.js`, `cache-sessions-ui.js`.
-  - `settings/`: `options-storage.js`, `options-ui.js`, `domain-rules-ui.js`, `settings-io.js`.
+  - `settings/`: `options-storage.js`, `options-ui.js`, `options-previews-ui.js`, `domain-rules-ui.js`, `settings-io.js`.
   - `tabs/`: `tab-picker.js` (facade over `merge-tabs-ui.js` & `visual-picker.js`).
   - `ui/`: `logger.js` (facade over `confirm-modal.js`, `log-stream.js`, and `notifications-ui.js`).
 - **Export Profiles ([docs/READER_PRESETS.md](docs/READER_PRESETS.md) & `READER_PRESETS` in [state.js](src/workspace/state.js)):** Profiles intentionally use four fixed, function-first, format-independent presets (`standard`, `compact`, `textonly`, `compat`, plus `custom`) that never override `outputFormat`. Do **not** add brand- or model-named presets (e.g., per-reader SKUs); improve shared exporters/sanitizer/typography instead, or only propose profile changes when there is a distinct cross-format functional need (updating `READER_PRESETS`, both `docs/READER_PRESETS.md` & `docs/pt/READER_PRESETS.pt.md`, `preset*` keys in [locales/pt.js](src/workspace/locales/pt.js) and [locales/en.js](src/workspace/locales/en.js), and running `npm run sync:website`).
@@ -129,7 +129,7 @@ Before writing a new site-specific parser (or adding site-specific logic to an e
 3. **Add anonymized fixtures & regression snapshots:**
    - Save anonymized HTML fixtures (using fictional domains like `example.org`) under `tests/fixtures/<adapter>-index.html` and `tests/fixtures/<adapter>-chapter.html`.
    - Add expected metadata and chapter output (`url`, `displayTitle`, `volume`) to [tests/fixtures/snapshots.json](tests/fixtures/snapshots.json).
-   - Add a regression test in [tests/parsers.test.js](tests/parsers.test.js) and document the pattern in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) (remembering to respect the 4 compatibility tiers and never include real URLs or raw domain names).
+   - Add a regression test in [tests/parsers/parsers.test.js](tests/parsers/parsers.test.js) and document the pattern in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) (remembering to respect the 4 compatibility tiers and never include real URLs or raw domain names).
 4. **Validate everything** with `npm run check` (and `npm run sync:website` if you updated `docs/COMPATIBILITY.md`).
 
 ## Automated Testing & Quality Checks

@@ -126,12 +126,11 @@ WebPullBook/
 ├── _locales/           # Browser extension manifest localization (en, pt_BR)
 ├── AGENTS.md           # Instructions, architectural rules & guardrails for AI coding agents
 ├── CHANGELOG.md        # Release history (parsed by scripts/extract-release-notes.mjs)
-├── CHROMEWEBSTORE.md   # Store listing readiness, permissions justification & privacy disclosures
 ├── CONTRIBUTING.md     # Development setup, pipeline overview & parser authoring guide
 ├── LICENSE             # Project license
 ├── README.md / README.pt.md  # Repository overview (EN / PT-BR)
 ├── manifest.json       # Cross-browser Manifest V3 declaration (Chrome + Firefox gecko)
-├── docs/               # COMPATIBILITY.md, PRIVACY.md, SMART_EXTRACTOR.md, READER_PRESETS*.md & docs/pt/ mirrors
+├── docs/               # COMPATIBILITY.md, CHROMEWEBSTORE.md, PRIVACY.md, SMART_EXTRACTOR.md, READER_PRESETS*.md & docs/pt/ mirrors
 ├── icons/              # Extension toolbar and store icons (SVG + PNG)
 ├── scripts/            # Linter (check.mjs), website sync/verifier & release notes extractor
 ├── src/

@@ -126,12 +126,11 @@ WebPullBook/
 ├── _locales/           # Localização do manifesto da extensão (en, pt_BR)
 ├── AGENTS.md           # Regras de arquitetura, segurança e guardrails para agentes de IA
 ├── CHANGELOG.md        # Histórico oficial de versões (lido por scripts/extract-release-notes.mjs)
-├── CHROMEWEBSTORE.md   # Preparação para lojas, justificativa de permissões e privacidade
 ├── CONTRIBUTING.md     # Guia de desenvolvimento e criação de parsers (EN + espelho docs/pt/)
 ├── LICENSE             # Licença do projeto
 ├── README.md / README.pt.md  # Visão geral do repositório (EN / PT-BR)
 ├── manifest.json       # Manifesto multi-navegador MV3 (Chrome + Firefox gecko)
-├── docs/               # COMPATIBILITY.md, PRIVACY*.md, SMART_EXTRACTOR*.md, READER_PRESETS*.md e espelhos docs/pt/
+├── docs/               # COMPATIBILITY.md, CHROMEWEBSTORE.md, PRIVACY*.md, SMART_EXTRACTOR*.md, READER_PRESETS*.md e docs/pt/
 ├── icons/              # Ícones da extensão e lojas (SVG + PNG)
 ├── scripts/            # Linter (check.mjs), sincronização/validação do site e extrator de release notes
 ├── src/
