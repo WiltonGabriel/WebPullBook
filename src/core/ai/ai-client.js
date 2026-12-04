@@ -258,6 +258,7 @@ export async function callAiProvider({
   model = '',
   systemPrompt = '',
   userPrompt = '',
+  messages = null,
   signal,
   fetchImpl = globalThis.fetch
 }) {
@@ -289,12 +290,25 @@ export async function callAiProvider({
     const headers = { 'Content-Type': 'application/json' };
     let bodyObj = null;
 
+    const chatMessages =
+      Array.isArray(messages) && messages.length > 0
+        ? messages
+            .filter((m) => m && typeof m.content === 'string' && m.content.trim())
+            .map((m) => ({
+              role: m.role === 'assistant' ? 'assistant' : 'user',
+              content: m.content
+            }))
+        : [{ role: 'user', content: userPrompt }];
+
     if (cfg.id === 'gemini') {
       url = `${endpointBase}/models/${encodeURIComponent(resolvedModel)}:generateContent`;
       headers['x-goog-api-key'] = trimmedKey;
       bodyObj = {
         systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        contents: chatMessages.map((m) => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: m.content }]
+        })),
         generationConfig: {
           responseMimeType: 'application/json',
           temperature: 0.1
@@ -307,10 +321,7 @@ export async function callAiProvider({
         stream: false,
         format: 'json',
         options: { temperature: 0.1 },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ]
+        messages: [{ role: 'system', content: systemPrompt }, ...chatMessages]
       };
     } else {
       // openai or local-openai (LM Studio / OpenAI-compatible)
@@ -321,10 +332,7 @@ export async function callAiProvider({
       bodyObj = {
         model: resolvedModel,
         temperature: 0.1,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ]
+        messages: [{ role: 'system', content: systemPrompt }, ...chatMessages]
       };
       if (cfg.id === 'openai') {
         bodyObj.response_format = { type: 'json_object' };

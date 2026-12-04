@@ -3,17 +3,17 @@
  */
 import { HtmlSanitizer, extractHiddenClassesFromStyles, serializeChapterXhtml } from '../sanitizer/sanitizer.js';
 import {
+  extractChapterWithDeclarativeRule,
+  extractChaptersWithDeclarativeRule,
+  extractMetadataWithDeclarativeRule
+} from './declarative-rule.js';
+import {
   extractCleanHeadingText,
   extractCommonMetadata,
   extractDlMetadata,
   extractJsonLdMetadata
 } from './metadata-extractor.js';
-import {
-  extractVolumeLabel,
-  normalizeSpaces,
-  normalizeUrl,
-  resolveSafeHttpUrl
-} from '../text-utils.js';
+import { normalizeSpaces, normalizeUrl, resolveSafeHttpUrl } from '../text-utils.js';
 import {
   canUseTabScripting,
   fetchDocumentWithOptions,
@@ -153,36 +153,18 @@ export class BaseParser {
   }
 
   /**
-   * Shared custom CSS list-selector extraction so manual overrides work across every adapter.
+   * Shared custom CSS list-selector extraction (with Declarative Rule v2 filters & title cleanup)
+   * so manual and AI overrides work consistently across every adapter.
    */
-  collectChaptersByCustomSelector(doc, targetUrl, selector) {
-    let links = [];
-    try {
-      links = Array.from(doc.querySelectorAll(selector));
-    } catch {
-      return [];
-    }
-    const seen = new Set();
-    const out = [];
-    for (const el of links) {
-      const a = el.tagName.toLowerCase() === 'a' ? el : el.querySelector('a[href]');
-      if (!a) continue;
-      const absUrl = resolveSafeHttpUrl(a.getAttribute('href'), targetUrl);
-      if (!absUrl) continue;
-      if (seen.has(absUrl)) continue;
-      seen.add(absUrl);
-      const text = normalizeSpaces(a.textContent) || absUrl;
-      out.push({
-        url: absUrl,
-        numText: '',
-        titleText: text,
-        dateText: '',
-        displayTitle: text,
-        volume: extractVolumeLabel('', text, absUrl),
-        included: true
-      });
-    }
-    return out;
+  collectChaptersByCustomSelector(doc, targetUrl, selector, options = {}) {
+    return extractChaptersWithDeclarativeRule(doc, targetUrl, {
+      listSelector: selector,
+      urlIncludeRegex: options.customUrlIncludeRegex,
+      urlExcludeRegex: options.customUrlExcludeRegex,
+      titleSelector: options.customTitleSelector,
+      titleExcludeSelector: options.customTitleExcludeSelector,
+      chapterOrder: options.customChapterOrder || 'auto'
+    }).chapters;
   }
 
   findNextPageUrl(doc, currentUrl) {
@@ -221,7 +203,7 @@ export class BaseParser {
         if (pageCount === 0) {
           onLog?.(`[PARSER] Usando seletor CSS customizado de lista: "${activeListSelector}"`, 'debug');
         }
-        pageItems = this.collectChaptersByCustomSelector(pageDoc, pageUrl, activeListSelector);
+        pageItems = this.collectChaptersByCustomSelector(pageDoc, pageUrl, activeListSelector, options);
         if (pageItems.length === 0 && pageCount === 0) {
           const nativeItems = this.collectChapterNodes(pageDoc, pageUrl, options, {
             pageIndex: pageCount,
@@ -355,7 +337,13 @@ export class BaseParser {
 
     const baseMeta = this.extractCommonMetadata(indexDoc, targetUrl);
     const siteMeta = this.extractSiteMetadata(indexDoc, targetUrl);
-    const metadata = { ...baseMeta, ...siteMeta };
+    const declarativeMeta = extractMetadataWithDeclarativeRule(indexDoc, targetUrl, {
+      bookTitleSelector: options.customBookTitleSelector,
+      authorSelector: options.customAuthorSelector,
+      coverSelector: options.customCoverSelector,
+      synopsisSelector: options.customSynopsisSelector
+    });
+    const metadata = { ...baseMeta, ...siteMeta, ...declarativeMeta };
 
     const chapters = allChapters.map((ch, idx) => ({
       ...ch,
@@ -410,8 +398,15 @@ export class BaseParser {
       contentRoot = this.findChapterContentRoot(doc);
     }
 
-    const { chapterTitle, subtitle } = this.extractChapterHeading(doc, chapter);
-    return { contentRoot, chapterTitle, subtitle };
+    const heading = this.extractChapterHeading(doc, chapter);
+    const declarativeChapter = extractChapterWithDeclarativeRule(doc, chapter, {
+      chapterTitleSelector: options.customChapterTitleSelector
+    });
+    const chapterTitle =
+      options.customChapterTitleSelector && declarativeChapter.chapterTitle
+        ? declarativeChapter.chapterTitle
+        : heading.chapterTitle;
+    return { contentRoot, chapterTitle, subtitle: heading.subtitle };
   }
 
   async downloadChapter(chapter, options = {}, signal) {

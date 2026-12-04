@@ -8,8 +8,13 @@ import {
   NON_CHAPTER_FILE_EXT_RX,
   buildAiDomDigest
 } from './ai-digest.js';
+import { executeAiToolCall } from './ai-tools.js';
 import {
-  computeUrlTemplate,
+  compileOptionalRegex,
+  extractChaptersWithDeclarativeRule,
+  extractMetadataWithDeclarativeRule
+} from '../parser/declarative-rule.js';
+import {
   extractSelectChapters,
   findNextChapterCandidate,
   inferChaptersFromNonLinkRowsAndSeed,
@@ -27,6 +32,7 @@ import {
 } from '../text-utils.js';
 
 export { buildAiDomDigest } from './ai-digest.js';
+export { detectSuspiciousChapterTitles, executeAiToolCall } from './ai-tools.js';
 export {
   AI_PROVIDERS,
   assertSafeAiEndpointUrl,
@@ -44,7 +50,11 @@ WebPullBook CAN execute ONLY these extraction mechanisms:
 3. "url_template": A URL pattern on the index origin containing "{N}" plus integer "minChapter" and "maxChapter" (2..2000 chapters).
 4. "select_dropdown": A <select> dropdown with <option value="..."> URLs.
 5. "next_crawl": Sequential crawling from "firstChapterUrl" using a CSS selector or standard link for the "Next Chapter" button ("nextSelector").
-Additionally, for chapter reading pages, WebPullBook supports CSS selectors "contentSelector" (prose/image root) and "excludeSelector" (ads/notes to strip), plus "requiresTabRender": true when JavaScript must execute in a tab first.
+Additionally, WebPullBook supports Declarative Rule v2 selectors and regex filters so you can separate dates, badges, and action links from chapter titles/URLs:
+- "urlIncludeRegex" / "urlExcludeRegex": JS regex strings (without surrounding slashes) filtering extracted chapter URLs (for example urlExcludeRegex: "\\/(?:pdf|epub|comments?)\\/").
+- "titleSelector" / "titleExcludeSelector": CSS selectors inside each list item to keep only the chapter title or strip trailing dates/badges (for example titleExcludeSelector: ".epl-date, time, .new-badge").
+- "chapterOrder": "auto" | "asc" | "desc" (default "auto" sorts chapters ascending automatically).
+- Optional metadata & reading overrides: "bookTitleSelector", "authorSelector", "coverSelector", "synopsisSelector", "chapterTitleSelector", "contentSelector", "excludeSelector", "stripPatterns", plus "requiresTabRender": true when JavaScript must render the page in a tab first.
 
 WebPullBook CANNOT handle automatically:
 - Interactive JS-only buttons with unpredictable/random UUID/slug URLs and no "Start Reading" or URL pattern.
@@ -52,24 +62,37 @@ WebPullBook CANNOT handle automatically:
 - Paginated internal GraphQL/REST APIs requiring proprietary tokens or multi-click infinite scroll without predictable chapter URLs.
 
 Selector precision rules (CRITICAL):
-- Target ONLY the primary chapter reading links. NEVER include secondary download/export/action/icon links such as /pdf/, /epub/, /download/, /print/, comment links, or empty-text icon <a> tags inside list rows.
-- Inspect linkClusters metadata carefully: check "multiLinkRows", "emptyTextCount", "actionLinkCount", "distinctTemplates", "primaryLinkSelectorHint", "samples" (top of DOM), and "sampleLast" (bottom of DOM).
-- When each row contains multiple <a> elements (for example chapter link + PDF download icon), write a narrow "listSelector" such as "... li > a:first-of-type", a specific anchor class, or ":not([href*=\"/pdf\"])" rather than a broad container "ul a[href]".
-- Chapter order: WebPullBook automatically normalizes chapter lists into ascending reading order (Chapter 1 first); focus on choosing the cleanest chapter-only "listSelector" and "contentSelector".
+- Target ONLY primary reading links. NEVER include secondary download/export/action/icon links such as /pdf/, /epub/, /download/, /print/, comment links, or empty-text icon <a> tags inside list rows (use narrow "listSelector" like "... li > a:first-of-type" or set "urlExcludeRegex").
+- Inspect "sampleFirstHtml", "sampleLastHtml", "sampleHtml", "multiLinkRows", "emptyTextCount", "actionLinkCount", and "primaryLinkSelectorHint" carefully! If a row puts a date inside <a> (e.g. <span class="epl-date">junho 21, 2026</span>), set "titleExcludeSelector" (or "titleSelector") so dates are NOT included in chapter titles.
 - If "existingExtraction.isDedicatedParser" is true in the digest, a native adapter is already active; do not propose a noisier or broader selector than what already works.
 
-Response rules:
-- Respond ONLY with a single JSON object (no prose outside JSON).
-- Use the exact fields:
+Read-only DOM tools (OPTIONAL — max 4 steps total):
+Before submitting your final rule, you MAY call a read-only local DOM tool by returning ONE JSON object:
+- Inspect real HTML of matching nodes:
+  {"action": "inspect_html", "target": "index" | "chapter", "selector": "CSS selector", "limit": 2}
+- Dry-run your rule v2 on the live index & chapter DOM (returns chapterCount, first3, last3, suspiciousTitles, metadata, chapterPreview):
+  {"action": "test_rule", "rule": { ...v2 rule fields... }}
+- Submit your final plan (either wrapped as {"action": "submit_rule", "plan": { ... }} OR directly as the flat JSON plan object):
   {
     "supported": boolean,
     "needsDedicatedParser": boolean,
     "unsupportedReason": string,
     "strategy": "css_links" | "nonlink_rows_with_seed" | "url_template" | "select_dropdown" | "next_crawl" | "unsupported",
     "listSelector": string,
+    "urlIncludeRegex": string,
+    "urlExcludeRegex": string,
+    "titleSelector": string,
+    "titleExcludeSelector": string,
+    "chapterOrder": "auto" | "asc" | "desc",
+    "bookTitleSelector": string,
+    "authorSelector": string,
+    "coverSelector": string,
+    "synopsisSelector": string,
+    "chapterTitleSelector": string,
     "contentSelector": string,
     "excludeSelector": string,
     "nextSelector": string,
+    "stripPatterns": string,
     "firstChapterUrl": string,
     "urlTemplate": string,
     "minChapter": number | null,
@@ -78,10 +101,15 @@ Response rules:
     "explanation": string,
     "issueSummary": string
   }
+- Respond ONLY with a single JSON object (no prose outside JSON).
 - If the site requires tools WebPullBook does not have, DO NOT invent broken selectors. Set "supported": false, "needsDedicatedParser": true, "strategy": "unsupported", explain why in "unsupportedReason" and "explanation", and write a concise technical "issueSummary" recommending the user report the site via GitHub Issues.`;
 
 function normalizeAiPlan(raw) {
-  const src = raw && typeof raw === 'object' ? raw : {};
+  const unwrapped =
+    raw && typeof raw === 'object' && (raw.action === 'submit_rule' || raw.action === 'final')
+      ? raw.plan || raw.rule || raw
+      : raw;
+  const src = unwrapped && typeof unwrapped === 'object' ? unwrapped : {};
   const validStrategies = new Set([
     'css_links',
     'nonlink_rows_with_seed',
@@ -90,17 +118,33 @@ function normalizeAiPlan(raw) {
     'next_crawl',
     'unsupported'
   ]);
-  const strategy = validStrategies.has(src.strategy) ? src.strategy : 'unsupported';
+  const strategy = validStrategies.has(src.strategy)
+    ? src.strategy
+    : src.listSelector && !src.needsDedicatedParser && src.supported !== false
+      ? 'css_links'
+      : 'unsupported';
   const needsDedicatedParser = Boolean(src.needsDedicatedParser) || src.supported === false || strategy === 'unsupported';
+  const order = ['auto', 'asc', 'desc'].includes(src.chapterOrder) ? src.chapterOrder : 'auto';
   return {
     supported: !needsDedicatedParser && src.supported !== false,
     needsDedicatedParser,
     unsupportedReason: normalizeSpaces(src.unsupportedReason || '').slice(0, 240),
     strategy: needsDedicatedParser ? 'unsupported' : strategy,
     listSelector: String(src.listSelector || '').trim().slice(0, 240),
+    urlIncludeRegex: String(src.urlIncludeRegex || '').trim().slice(0, 240),
+    urlExcludeRegex: String(src.urlExcludeRegex || '').trim().slice(0, 240),
+    titleSelector: String(src.titleSelector || '').trim().slice(0, 240),
+    titleExcludeSelector: String(src.titleExcludeSelector || '').trim().slice(0, 240),
+    chapterOrder: order,
+    bookTitleSelector: String(src.bookTitleSelector || '').trim().slice(0, 240),
+    authorSelector: String(src.authorSelector || '').trim().slice(0, 240),
+    coverSelector: String(src.coverSelector || '').trim().slice(0, 240),
+    synopsisSelector: String(src.synopsisSelector || '').trim().slice(0, 240),
+    chapterTitleSelector: String(src.chapterTitleSelector || '').trim().slice(0, 240),
     contentSelector: String(src.contentSelector || '').trim().slice(0, 240),
     excludeSelector: String(src.excludeSelector || '').trim().slice(0, 240),
     nextSelector: String(src.nextSelector || '').trim().slice(0, 240),
+    stripPatterns: String(src.stripPatterns || '').trim().slice(0, 400),
     firstChapterUrl: String(src.firstChapterUrl || '').trim().slice(0, 300),
     urlTemplate: String(src.urlTemplate || '').trim().slice(0, 300),
     minChapter: Number.isFinite(Number(src.minChapter)) ? Math.trunc(Number(src.minChapter)) : null,
@@ -113,47 +157,6 @@ function normalizeAiPlan(raw) {
 
 function isActionNoisePathname(pathname) {
   return NON_CHAPTER_ACTION_PATH_RX.test(pathname || '') || NON_CHAPTER_FILE_EXT_RX.test(pathname || '');
-}
-
-function filterDominantTemplateSubActions(links) {
-  if (links.length < 4) return { kept: links, droppedCount: 0 };
-  const byTpl = new Map();
-  for (const link of links) {
-    const tpl = computeUrlTemplate(link.url)?.template || '';
-    if (!tpl) continue;
-    if (!byTpl.has(tpl)) byTpl.set(tpl, []);
-    byTpl.get(tpl).push(link);
-  }
-  if (byTpl.size < 2) return { kept: links, droppedCount: 0 };
-
-  const ranked = Array.from(byTpl.entries()).sort((a, b) => b[1].length - a[1].length);
-  const [domTpl, domLinks] = ranked[0];
-  if (domLinks.length < 2 || domLinks.length / links.length < 0.4) {
-    return { kept: links, droppedCount: 0 };
-  }
-
-  const domUrls = new Set(domLinks.map((l) => l.url.replace(/\/+$/, '')));
-  const isChildAction = (url) => {
-    const clean = url.replace(/\/+$/, '');
-    for (const parent of domUrls) {
-      if (clean.length > parent.length && clean.startsWith(`${parent}/`)) {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  let droppedCount = 0;
-  const kept = links.filter((link) => {
-    const tpl = computeUrlTemplate(link.url)?.template || '';
-    if (tpl === domTpl) return true;
-    if (isChildAction(link.url)) {
-      droppedCount++;
-      return false;
-    }
-    return true;
-  });
-  return { kept: kept.length >= 2 ? kept : links, droppedCount: kept.length >= 2 ? droppedCount : 0 };
 }
 
 function normalizeChaptersAscending(rawChapters) {
@@ -181,6 +184,8 @@ export function validateAiExtractionPlan(
   let filteredNoiseCount = 0;
   let reorderedToAscending = false;
 
+  let metadata = {};
+
   if (plan.contentSelector && indexDoc) {
     try {
       const targetDoc = chapterDoc || indexDoc;
@@ -201,6 +206,28 @@ export function validateAiExtractionPlan(
     } catch {
       errors.push(`Invalid CSS syntax in excludeSelector: "${plan.excludeSelector}"`);
     }
+  }
+
+  for (const [fieldName, sel] of [
+    ['titleSelector', plan.titleSelector],
+    ['titleExcludeSelector', plan.titleExcludeSelector],
+    ['bookTitleSelector', plan.bookTitleSelector],
+    ['authorSelector', plan.authorSelector],
+    ['coverSelector', plan.coverSelector],
+    ['synopsisSelector', plan.synopsisSelector],
+    ['chapterTitleSelector', plan.chapterTitleSelector]
+  ]) {
+    if (!sel || !indexDoc) continue;
+    try {
+      const targetDoc = fieldName === 'chapterTitleSelector' && chapterDoc ? chapterDoc : indexDoc;
+      targetDoc.querySelectorAll(sel);
+    } catch {
+      errors.push(`Invalid CSS syntax in ${fieldName}: "${sel}"`);
+    }
+  }
+
+  if (indexDoc) {
+    metadata = extractMetadataWithDeclarativeRule(indexDoc, indexUrl, plan);
   }
 
   if (plan.needsDedicatedParser || plan.strategy === 'unsupported') {
@@ -238,18 +265,21 @@ export function validateAiExtractionPlan(
         errors.push(`Invalid CSS syntax in listSelector: "${plan.listSelector}"`);
       }
       if (errors.length === 0) {
-        const seen = new Set();
-        const candidateLinks = [];
+        // Count raw secondary/empty links when no url regex explicitly excludes them
+        const urlExcludeRx = compileOptionalRegex(plan.urlExcludeRegex);
+        const urlIncludeRx = compileOptionalRegex(plan.urlIncludeRegex);
+        const seenRaw = new Set();
         const normIndex = normalizeUrl(indexUrl);
-        let actionNoiseCount = 0;
         let rawMatchedLinks = 0;
+        let unfilteredNoiseCount = 0;
 
         for (const el of matchedEls) {
-          const anchor = el.matches?.('a[href], [data-href], [data-url]')
-            ? el
-            : el.querySelector?.('a[href], [data-href], [data-url]');
-          if (!anchor) continue;
-          const rawHref = anchor.getAttribute('href') || anchor.getAttribute('data-href') || anchor.getAttribute('data-url');
+          const anchors = el.matches?.('a[href], [data-href], [data-url]')
+            ? [el]
+            : Array.from(el.querySelectorAll?.('a[href], [data-href], [data-url]') || []);
+          const a = anchors[0];
+          if (!a) continue;
+          const rawHref = a.getAttribute('href') || a.getAttribute('data-href') || a.getAttribute('data-url');
           const abs = resolveSafeHttpUrl(rawHref, indexUrl);
           if (!abs) continue;
           let parsedUrl;
@@ -260,66 +290,55 @@ export function validateAiExtractionPlan(
             continue;
           }
           const norm = normalizeUrl(abs);
-          if (!norm || norm === normIndex || seen.has(norm)) continue;
-          seen.add(norm);
+          if (!norm || norm === normIndex || seenRaw.has(norm)) continue;
+          seenRaw.add(norm);
           rawMatchedLinks++;
 
-          if (isActionNoisePathname(parsedUrl.pathname)) {
-            actionNoiseCount++;
-            filteredNoiseCount++;
-            continue;
+          const excludedByRx =
+            (urlExcludeRx && ((urlExcludeRx.lastIndex = 0), urlExcludeRx.test(norm))) ||
+            (urlIncludeRx && ((urlIncludeRx.lastIndex = 0), !urlIncludeRx.test(norm)));
+          if (excludedByRx) continue;
+
+          const visibleText = normalizeSpaces(a.textContent || '');
+          if (isActionNoisePathname(parsedUrl.pathname) || !visibleText) {
+            unfilteredNoiseCount++;
           }
-
-          const visibleText = normalizeSpaces(anchor.textContent || '');
-          const labelAttr = normalizeSpaces(anchor.getAttribute?.('aria-label') || anchor.getAttribute?.('title') || '');
-          candidateLinks.push({
-            url: norm,
-            text: visibleText || labelAttr || norm,
-            hasVisibleText: visibleText.length > 0,
-            el: anchor
-          });
         }
 
-        const titledLinks = candidateLinks.filter((l) => l.hasVisibleText);
-        let emptyTextCount = 0;
-        let links = candidateLinks;
-        if (titledLinks.length >= 2 && titledLinks.length < candidateLinks.length) {
-          emptyTextCount = candidateLinks.length - titledLinks.length;
-          filteredNoiseCount += emptyTextCount;
-          links = titledLinks;
-        }
+        const decl = extractChaptersWithDeclarativeRule(indexDoc, indexUrl, {
+          ...plan,
+          sameOriginOnly: true
+        });
+        const cleanChapters = decl.chapters.filter((ch) => {
+          try {
+            return !isTaxonomyUrl(new URL(ch.url));
+          } catch {
+            return true;
+          }
+        });
+        filteredNoiseCount = decl.filteredNoiseCount;
 
-        const tplClean = filterDominantTemplateSubActions(links);
-        links = tplClean.kept;
-        filteredNoiseCount += tplClean.droppedCount;
-        actionNoiseCount += tplClean.droppedCount;
-
-        const totalNoise = actionNoiseCount + emptyTextCount;
-        if (strictNoiseCheck && rawMatchedLinks >= 4 && totalNoise >= 2 && totalNoise / rawMatchedLinks >= 0.25) {
+        const linksForCheck = cleanChapters.map((c) => ({ url: c.url, text: c.displayTitle }));
+        if (
+          strictNoiseCheck &&
+          rawMatchedLinks >= 4 &&
+          unfilteredNoiseCount >= 2 &&
+          unfilteredNoiseCount / rawMatchedLinks >= 0.25
+        ) {
           errors.push(
-            `listSelector "${plan.listSelector}" matched ${totalNoise} secondary download/empty-icon link(s) alongside chapters; narrow the CSS selector (for example using > a:first-of-type or excluding /pdf/) to match only reading chapter links.`
+            `listSelector "${plan.listSelector}" matched ${unfilteredNoiseCount} secondary download/empty-icon link(s) alongside chapters; narrow the CSS selector (for example using > a:first-of-type) or set urlExcludeRegex.`
           );
-        } else if (links.length < 2) {
-          errors.push(`listSelector "${plan.listSelector}" yielded only ${links.length} valid chapter link(s).`);
+        } else if (cleanChapters.length < 2) {
+          errors.push(`listSelector "${plan.listSelector}" yielded only ${cleanChapters.length} valid chapter link(s).`);
         } else if (
-          isMenuLikeLinkCluster(links) ||
-          isGenreOrTagCluster(links) ||
-          isRelatedSeriesCardCluster(links, indexUrl)
+          isMenuLikeLinkCluster(linksForCheck) ||
+          isGenreOrTagCluster(linksForCheck) ||
+          isRelatedSeriesCardCluster(linksForCheck, indexUrl)
         ) {
           errors.push(`listSelector "${plan.listSelector}" matched menu, genre badges, or related-series cards instead of chapters.`);
         } else {
-          const built = links.map((l) => ({
-            url: l.url,
-            numText: '',
-            titleText: l.text,
-            dateText: '',
-            displayTitle: l.text,
-            volume: extractVolumeLabel('', l.text, l.url),
-            included: true
-          }));
-          const normalizedOrder = normalizeChaptersAscending(built);
-          chapters = normalizedOrder.chapters;
-          reorderedToAscending = normalizedOrder.reorderedToAscending;
+          chapters = cleanChapters;
+          reorderedToAscending = decl.reorderedToAscending;
         }
       }
     }
@@ -419,15 +438,15 @@ export function validateAiExtractionPlan(
     filteredNoiseCount,
     reorderedToAscending,
     contentChars,
+    metadata,
     errors,
     plan
   };
 }
 
 /**
- * Sends a compact DOM digest to the configured AI provider, validates suggested
- * selectors against the live DOM, performs at most 1 self-correction retry on error,
- * and recommends GitHub issue reporting if WebPullBook lacks support for the site.
+ * Runs an optional agentic DOM-inspection + local rule-testing loop (max 4 steps)
+ * before validating the submitted Declarative Rule v2 against live DOM nodes.
  */
 export async function analyzePageWithAi({
   provider = 'gemini',
@@ -440,6 +459,9 @@ export async function analyzePageWithAi({
   chapterUrl = '',
   userHint = '',
   existingExtraction = null,
+  previousPlan = null,
+  maxSteps = 4,
+  onProgress = null,
   signal,
   fetchImpl = globalThis.fetch
 }) {
@@ -451,54 +473,105 @@ export async function analyzePageWithAi({
     userHint,
     existingExtraction
   });
-  const initialPrompt = `Analyze this WebPullBook page digest and return only the JSON plan:\n${JSON.stringify(digest)}`;
 
-  const firstRaw = await callAiProvider({
-    provider,
-    apiKey,
-    baseUrl,
-    model,
-    systemPrompt: AI_CAPABILITY_SYSTEM_PROMPT,
-    userPrompt: initialPrompt,
-    signal,
-    fetchImpl
-  });
+  const maxLoopSteps = Math.max(1, Math.min(6, Number(maxSteps) || 4));
+  const initialParts = ['Analyze this WebPullBook page digest and either call a read-only tool (inspect_html / test_rule) or return the final JSON extraction rule:'];
+  if (previousPlan && typeof previousPlan === 'object') {
+    initialParts.push(`Previous plan to refine:\n${JSON.stringify(previousPlan)}`);
+  }
+  initialParts.push(`Page digest:\n${JSON.stringify(digest)}`);
+  const initialPrompt = initialParts.join('\n');
 
-  let validation = validateAiExtractionPlan(firstRaw, {
-    indexDoc,
-    indexUrl,
-    chapterDoc,
-    chapterUrl,
-    strictNoiseCheck: true
-  });
+  const messages = [{ role: 'user', content: initialPrompt }];
+  const toolTrace = [];
+  let validation = null;
   let retried = false;
+  let stepsUsed = 0;
 
-  if (!validation.valid && !validation.plan.needsDedicatedParser) {
-    retried = true;
-    const retryPrompt = [
-      'Your previous JSON plan failed local DOM validation in WebPullBook with these errors:',
-      ...validation.errors.map((e) => `- ${e}`),
-      'Either return a corrected JSON plan matching ONLY clean primary reading chapter elements present in the digest, or set supported:false, needsDedicatedParser:true, strategy:"unsupported" with issueSummary.',
-      `Original digest:\n${JSON.stringify(digest)}`
-    ].join('\n');
+  for (let step = 1; step <= maxLoopSteps; step++) {
+    stepsUsed = step;
+    onProgress?.({ step, maxSteps: maxLoopSteps, action: step === 1 ? 'analyze' : 'iterate', detail: '' });
 
-    const secondRaw = await callAiProvider({
+    const useDirectSingleTurnRetry =
+      retried && toolTrace.length === 0 && messages.length === 2 && messages[1].role === 'user';
+
+    const raw = await callAiProvider({
       provider,
       apiKey,
       baseUrl,
       model,
       systemPrompt: AI_CAPABILITY_SYSTEM_PROMPT,
-      userPrompt: retryPrompt,
+      ...(useDirectSingleTurnRetry
+        ? { userPrompt: messages[1].content }
+        : { userPrompt: initialPrompt, messages }),
       signal,
       fetchImpl
     });
-    validation = validateAiExtractionPlan(secondRaw, {
+
+    const action = String(raw?.action || '').trim();
+    if (action === 'inspect_html' || action === 'test_rule') {
+      const toolOut = executeAiToolCall(raw, { indexDoc, indexUrl, chapterDoc, chapterUrl });
+      toolTrace.push({ step, action, ok: Boolean(toolOut.ok) });
+      onProgress?.({
+        step,
+        maxSteps: maxLoopSteps,
+        action,
+        detail: action === 'inspect_html' ? raw?.selector || raw?.args?.selector || '' : `${toolOut.chapterCount || 0}`
+      });
+
+      messages.push({ role: 'assistant', content: JSON.stringify(raw) });
+      const isFinalTurn = step + 1 >= maxLoopSteps;
+      messages.push({
+        role: 'user',
+        content: [
+          `Tool "${action}" result:\n${JSON.stringify(toolOut)}`,
+          isFinalTurn
+            ? 'This is the final step: return your final extraction rule now ({"action":"submit_rule","plan":{...}} or flat JSON).'
+            : 'Call another tool if needed (e.g. test_rule after adjusting selectors/regexes) or submit your final rule.'
+        ].join('\n')
+      });
+      continue;
+    }
+
+    validation = validateAiExtractionPlan(raw, {
       indexDoc,
       indexUrl,
       chapterDoc,
       chapterUrl,
-      strictNoiseCheck: false
+      strictNoiseCheck: !retried
     });
+
+    if (validation.valid || validation.plan.needsDedicatedParser || step >= maxLoopSteps) {
+      break;
+    }
+
+    retried = true;
+    const retryPrompt = [
+      'Your previous JSON plan failed local DOM validation in WebPullBook with these errors:',
+      ...validation.errors.map((e) => `- ${e}`),
+      'Either return a corrected JSON plan matching ONLY clean primary reading chapter elements present in the digest (consider narrow listSelector, urlExcludeRegex, or titleExcludeSelector), or set supported:false, needsDedicatedParser:true, strategy:"unsupported" with issueSummary.',
+      `Original digest:\n${JSON.stringify(digest)}`
+    ].join('\n');
+
+    if (toolTrace.length === 0) {
+      // Preserve single-retry message contract expected by existing direct-plan callers/tests
+      messages.splice(0, messages.length, { role: 'user', content: retryPrompt });
+    } else {
+      messages.push({ role: 'assistant', content: JSON.stringify(raw) });
+      messages.push({ role: 'user', content: retryPrompt });
+    }
+  }
+
+  if (!validation) {
+    validation = validateAiExtractionPlan(
+      {
+        supported: false,
+        needsDedicatedParser: true,
+        strategy: 'unsupported',
+        unsupportedReason: 'AI step limit reached without submitting a final extraction plan.'
+      },
+      { indexDoc, indexUrl, chapterDoc, chapterUrl, strictNoiseCheck: false }
+    );
   }
 
   const recommendReport = validation.plan.needsDedicatedParser || !validation.valid;
@@ -508,6 +581,8 @@ export async function analyzePageWithAi({
     digest,
     plan: validation.plan,
     validation,
-    retried
+    retried,
+    stepsUsed,
+    toolTrace
   };
 }

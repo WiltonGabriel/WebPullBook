@@ -39,6 +39,14 @@ export {
 export { AdaptiveRateLimiter } from './network/rate-limiter.js';
 export { BaseParser, downloadAndParseChapter } from './parser/base-parser.js';
 export {
+  NON_CHAPTER_ACTION_PATH_RX,
+  NON_CHAPTER_FILE_EXT_RX,
+  extractChaptersWithDeclarativeRule,
+  extractMetadataWithDeclarativeRule,
+  isSecondaryActionUrl,
+  serializeSurgicalHtmlSnippet
+} from './parser/declarative-rule.js';
+export {
   extractJsonArraySlice,
   extractUniqueTexts,
   extractWindowJsonArray,
@@ -77,6 +85,7 @@ export {
   analyzePageWithAi,
   assertSafeAiEndpointUrl,
   buildAiDomDigest,
+  executeAiToolCall,
   listAiProviderModels,
   testAiProviderConnection,
   validateAiExtractionPlan

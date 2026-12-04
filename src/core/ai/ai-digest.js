@@ -1,6 +1,12 @@
 /**
  * Privacy-safe DOM structural digest generation for optional AI page analysis.
  */
+import {
+  NON_CHAPTER_ACTION_PATH_RX,
+  NON_CHAPTER_FILE_EXT_RX,
+  isSecondaryActionUrl,
+  serializeSurgicalHtmlSnippet
+} from '../parser/declarative-rule.js';
 import { buildReadableSelector } from '../parser/selector-utils.js';
 import {
   computeUrlTemplate,
@@ -10,20 +16,7 @@ import {
 } from '../smart/smart-extractor.js';
 import { normalizeSpaces, resolveSafeHttpUrl } from '../text-utils.js';
 
-export const NON_CHAPTER_ACTION_PATH_RX =
-  /\/(?:pdf|epub|mobi|azw3?|fb2|cbz|cbr|zip|rar|download|downloads|print|print_version|printable_version|comments?|share|bookmark|favorite|report)(?:\/|$)/i;
-
-export const NON_CHAPTER_FILE_EXT_RX =
-  /\.(?:pdf|epub|mobi|azw3?|zip|rar|7z|doc|docx|txt|mp3|mp4|jpg|jpeg|png|webp|gif|svg)$/i;
-
-function isSecondaryActionUrl(absUrl) {
-  try {
-    const pathname = new URL(absUrl).pathname || '';
-    return NON_CHAPTER_ACTION_PATH_RX.test(pathname) || NON_CHAPTER_FILE_EXT_RX.test(pathname);
-  } catch {
-    return false;
-  }
-}
+export { NON_CHAPTER_ACTION_PATH_RX, NON_CHAPTER_FILE_EXT_RX };
 
 function summarizeLinkClusters(doc, indexUrl) {
   if (!doc?.querySelectorAll) return [];
@@ -120,6 +113,8 @@ function summarizeLinkClusters(doc, indexUrl) {
       href: l.href,
       ...(l.classes ? { classes: l.classes } : {})
     });
+    const rowForLink = (item) =>
+      item?.el?.closest?.('li, tr, .chapter-item, .eph-num, .wp-manga-chapter') || item?.el?.parentElement || item?.el;
     const samples = links.slice(0, 2).map(toSample);
     const sampleLast = links.length > 3 ? links.slice(-2).map(toSample) : [];
 
@@ -136,7 +131,9 @@ function summarizeLinkClusters(doc, indexUrl) {
       isRelatedRegion: isRelatedOrRecommendedContainer(el),
       hasImages: Boolean(el.querySelector('img')),
       samples,
-      ...(sampleLast.length > 0 ? { sampleLast } : {})
+      ...(sampleLast.length > 0 ? { sampleLast } : {}),
+      _firstRowEl: rowForLink(links[0]),
+      _lastRowEl: links.length > 3 ? rowForLink(links[links.length - 1]) : null
     });
     if (results.length >= 16) break;
   }
@@ -148,7 +145,29 @@ function summarizeLinkClusters(doc, indexUrl) {
       if (aDiff !== bDiff) return bDiff - aDiff;
       return b.count - a.count;
     })
-    .slice(0, 8);
+    .slice(0, 8)
+    .map((cluster, idx) => {
+      const { _firstRowEl, _lastRowEl, ...clean } = cluster;
+      if (idx < 4 && !clean.isRelatedRegion && _firstRowEl) {
+        const firstHtml = serializeSurgicalHtmlSnippet(_firstRowEl, {
+          maxDepth: 3,
+          maxChildren: 6,
+          maxTextLen: 60,
+          maxChars: 550
+        });
+        if (firstHtml) clean.sampleFirstHtml = firstHtml;
+        if (_lastRowEl && _lastRowEl !== _firstRowEl) {
+          const lastHtml = serializeSurgicalHtmlSnippet(_lastRowEl, {
+            maxDepth: 3,
+            maxChildren: 6,
+            maxTextLen: 60,
+            maxChars: 450
+          });
+          if (lastHtml) clean.sampleLastHtml = lastHtml;
+        }
+      }
+      return clean;
+    });
 }
 
 function summarizeProseCandidates(doc) {
@@ -175,7 +194,17 @@ function summarizeProseCandidates(doc) {
       images: el.querySelectorAll('img').length,
       linkDensity: Number((linkChars / Math.max(1, text.length)).toFixed(2)),
       heuristicWinner: isHeuristicWinner,
-      excerpt: text.slice(0, 110)
+      excerpt: text.slice(0, 110),
+      ...(list.length < 2
+        ? {
+            sampleHtml: serializeSurgicalHtmlSnippet(el, {
+              maxDepth: 3,
+              maxChildren: 8,
+              maxTextLen: 70,
+              maxChars: 600
+            })
+          }
+        : {})
     });
   };
 
@@ -248,11 +277,20 @@ export function buildAiDomDigest({
     }
   }
 
+  const h1El = indexDoc?.querySelector?.('h1') || null;
+  const coverHintEl =
+    indexDoc?.querySelector?.('.thumb img, .cover img, .book-cover img, img[class*="cover"], img[itemprop="image"]') ||
+    null;
+
   return {
     index: {
       url: safeIndexUrl,
       title: normalizeSpaces(indexDoc?.title || '').slice(0, 120),
-      h1: normalizeSpaces(indexDoc?.querySelector?.('h1')?.textContent || '').slice(0, 120),
+      h1: normalizeSpaces(h1El?.textContent || '').slice(0, 120),
+      metadataHints: {
+        h1Selector: h1El ? buildReadableSelector(h1El, indexDoc) : '',
+        coverSelector: coverHintEl ? buildReadableSelector(coverHintEl, indexDoc) : ''
+      },
       hasMain: Boolean(indexDoc?.querySelector?.('main')),
       hasArticle: Boolean(indexDoc?.querySelector?.('article')),
       linkClusters: indexDoc && safeIndexUrl ? summarizeLinkClusters(indexDoc, safeIndexUrl) : [],
