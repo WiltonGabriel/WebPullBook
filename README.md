@@ -22,23 +22,16 @@ Repository: https://github.com/WiltonGabriel/WebPullBook
 
 ## Overview
 
-Reading long serialized works, documentation, or multi-part articles in browser tabs is often inconvenient offline or on E-Ink devices, and printing chapter-by-chapter PDFs introduces broken line wraps and pagination clutter. WebPullBook fetches and sanitizes HTML directly inside your browser (with no developer backend servers) and packages reflowable ebooks with cover art, nested Table of Contents, and standard EPUB series metadata.
+WebPullBook fetches, cleans, and packages web chapters directly inside your browser—with no developer backend or telemetry—producing e-books with cover art, volume grouping, clean paragraphs, and standard EPUB/Print typography.
 
-### Common Use Cases
+### Key Highlights
 
-- **Web Novels, Light Novels & Fanfiction:** Save multi-chapter series grouped by volume in EPUB 3 or EPUB 2 (*Send to Kindle*, Kobo, PocketBook, Calibre).
-- **Wikis, Articles, Blogs & Docs:** Extract structured wiki articles and subpage book indexes (with editorial/navbox cleanup and footnote preservation), or open multiple tabs and use **Merge Tabs** in **Merge** mode (single anthology or separate books with individual metadata/covers) or **Batch** mode (queue each tab as an independent multi-chapter book).
-- **Dynamic Sites / Sequential Chapters:** Use automatic **"Next Chapter"** link crawling or **SPA / JavaScript Tab Mode** when sites render dynamically or lack a table-of-contents page.
-
-### Key Features
-
-- **Automatic Extraction, MediaWiki Support, Guided Assistant & SPA Mode:** Captures the live DOM from the active tab, detects chapters and volumes across structural adapters (including a **MediaWiki** adapter for articles and subpage books) and the **Universal Smart Extractor** (modular `smart-*.js` heuristics with URL template fingerprinting, `<select>`/JSON-LD/sidebar support, inline-prose and wiki utility link filtering, JS non-link chapter row detection, 1-hop Next-chapter verification, and configurable **Extraction Modes** `Automatic`/`Assisted`/`Manual`/`Custom`), shows a dedicated **1st-chapter URL** field below *More metadata*, offers an inline **Extraction Assistant** (quick disambiguation polls, interactive **Select on page** with **Pause picking** for popups/ads and **Done** / **Cancel** controls, plus optional user-configured AI structural analysis via Google Gemini, OpenAI-compatible APIs, Ollama, or LM Studio with saved per-domain rules), converts `<br />`-separated loose prose into `<p>...</p>` paragraphs, and handles **SPA / JavaScript Tab Mode** with anti-bot pause guards.
-- **Multi-Format Export Profiles & Book Structure:** Four function-first, format-independent profiles (**Standard**, **Compact**, **Text Only**, and **Compatibility**, plus **Custom**) that apply across EPUB, PDF, HTML, Markdown, and TXT without overriding your selected format ([guide](docs/READER_PRESETS.md)). Includes a separated clickable **Table of Contents** (`OEBPS/text/toc.xhtml` + EPUB 3 `nav.xhtml`), configurable **Book Start Page** (`chapter`, `cover`, `info`, `toc`), automatic detection of site-authored leading Info/TOC chapters, **Information Page**, customizable **End-of-Book Page** with pre-filled defaults & live preview, and **EPUB 3 Pop-up Footnotes**.
-- **Chapter Preview, Responsive Cover Editor & Image Pipeline:** Preview and edit chapters inline before packing, merge selected chapters, pick text/exclusions directly from Preview, upload local artwork, click **Reload Cover**, or adjust artwork in the responsive **Cover Editor** (crop handles, `30%`–`300%` zoom with wheel/pinch, pan, zoom-out background fill, rotate/flip on PC & Android). Automatic default covers generate cleanly when no cover is detected, and inline images pass magic-byte MIME detection, content-hash deduplication, and fallbacks.
-- **Volume/Range Selection, Chapter Editing, Clear Series & Merge Tabs (`Merge` & `Batch`):** Toggle all volumes at once, change a row's volume inline with **Volume `<select>`** (or `+ New volume...`), delete single rows or confirm **Remove unchecked** with 1-step **Undo**, add/remove/reorder/fix links in **Edit URLs**, reset the active workspace cleanly with **Clear Series**, select ranges with **`Ctrl+Click`** and **`Shift+Click`**, combine open browser tabs via **Merge** (single anthology or separate books with per-book metadata/cover), or queue multiple tabs in **Batch** mode with per-tab parser detection (`resolveParserForChapterUrl` & DOM scoring) and bulk export/library save.
-- **Adaptive Safe Mode, Short-Chapter Filter, Real Phased Progress & Local Cache:** Toggle **Safe Mode** during exports (adapts pacing to server latency and honors `Retry-After`), set **manual chapter latency (0–30000 ms)** and optional **Skip very short chapters** (disabled by default, configurable 50-word minimum, preserving chapters with images) in **Settings**, track real multi-phase export progress (chapters, cover, images, packaging, saving), dismiss top notices and reports (with confirmation on errors/warnings), resume interrupted downloads from **7-day IndexedDB cache**, and rely on confirmation modals before clearing cache, logs, or library items.
-- **Library & Batch Updates:** Track ongoing series (unified or grouped by site) and download unread chapters across tracked works with **Download Updates**.
-- **Custom Folders, Diagnostic Logs & 4 Themes:** Choose an output folder and subfolder template (`%Root%/%Author%/%Title%`), get a discreet hint if browser policy overrides silent Save-As, inspect filterable execution logs, and switch between **Light**, **Dark**, **Sepia**, and **Midnight** themes across Chrome, Firefox 128+, and Firefox for Android 142+.
+- **Smart Extraction & Tab Capture:** Dedicated structural adapters (including **MediaWiki**) plus the **Universal Smart Extractor** (URL pattern inference, Next-chapter crawling, **SPA / Tab Mode**, and **Select on page** visual picking).
+- **Declarative Domain Rules & Optional AI:** Built-in **AI Assistant** (Gemini, OpenAI-compatible HTTPS, Ollama, or LM Studio) and full **Domain Rules** manager (pause/activate, title/URL cleanup filters, and shareable JSON recipes).
+- **Multi-Format Export Profiles:** Four format-independent profiles (**Standard**, **Compact**, **Text Only**, **Compatibility**) across **EPUB 2/3**, **Print-to-PDF**, **Single-File HTML**, **Markdown**, and **TXT**.
+- **Built-in Cover Editor & Image Pipeline:** Crop, zoom (`30%`–`300%`), pan, rotate, flip, or auto-generate covers; inline images run through magic-byte sniffing, deduplication, and fallbacks.
+- **Volume Control & Tab Merging (`Merge` / `Batch`):** Bulk volume editing, **Edit URLs**, confirmed **Remove unchecked** + **Undo**, **Clear Series**, and **Merge Tabs** (combine tabs or queue independent books in **Batch**).
+- **Safe Mode, Library & Offline Cache:** Adaptive **Safe Mode**, **7-day IndexedDB resume cache**, **Library** update tracking, filterable logs, and **4 themes** across Chrome, Firefox 128+, and Firefox for Android 142+.
 
 ### Visual Preview
 
@@ -71,7 +64,7 @@ The four-tier compatibility table (**Verified & Tested**, **Added / Not Official
 
 ## Getting Started
 
-> **Release Status (`v1.10.0-beta`):** WebPullBook is published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) for Firefox 128+ (and includes Firefox for Android 142+ support in `manifest.json`). Chrome Web Store submission is prepared; Chrome, Edge, and Brave users can install the official Chrome release package from [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
+> **Release Status (`v1.11.0-beta`):** Published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) for Firefox 128+ (with Firefox for Android 142+ support in `manifest.json`). Chrome, Edge, and Brave users can load the official Chrome ZIP package from [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
 
 ### Installation (Mozilla Firefox)
 
@@ -93,28 +86,19 @@ No build step or package manager is required.
 
 ### Basic Usage
 
-1. Navigate to a book's table of contents (or any chapter page) in your browser.
-2. Click the **WebPullBook** toolbar icon to open the workspace tab—metadata, volumes, and chapters load from the active tab.
-3. Choose **1 File per Volume** or **Single File**, pick your **Export Profile** (**Standard**, **Compact**, **Text Only**, or **Compatibility**) and output format (**EPUB**, **PDF**, **HTML**, **MD**, or **TXT**), and adjust chapter selection or cover cropping if needed.
-4. Click **Pack EPUB** (or press `Ctrl+Enter`). Output files save under `Downloads/WebPullBook/<Title>/` by default—or in any custom folder and subfolder layout configured under **Settings → Files & Destination** (with EPUB/Navigation, PDF page/margin/chapter-break, and Markdown YAML options under **Settings → Export & Formats**).
-5. To track future chapter releases, click **Save to Library**.
+1. Open a book's index or chapter page in your browser and click the **WebPullBook** toolbar icon.
+2. Choose **By Volume** or **Single File**, pick your **Export Profile** and format (**EPUB**, **PDF**, **HTML**, **MD**, **TXT**), and adjust selection or cover crop if needed.
+3. Click **Pack EPUB** (or press `Ctrl+Enter`). Output saves to `Downloads/WebPullBook/<Title>/` by default (configurable in **Settings**).
+4. Click **Save to Library** if you want to check for new chapters later.
 
-### Customizing Unfamiliar Websites Without Code
+### Unfamiliar Websites Without Code
 
-When you load an unknown site, the **Universal Smart Extractor** checks whether **SPA / JavaScript Mode** is needed, shows a dedicated **1st-chapter URL** field below *More metadata* so you can supply a starting chapter reference (plus the inline **Extraction Assistant** with live **Select on page** highlighting, optional user-configured **AI analysis** via Google Gemini, OpenAI-compatible APIs, Ollama, or LM Studio with GitHub issue fallback, and **Next Chapter** confirmation), and lets you choose **Automatic**, **Assisted**, **Manual**, or **Custom** extraction modes. To override or refine manually in **Settings**, use **Pick** directly on the page or click **Auto-detect selectors**:
-
-```text
-Parser Selection:                    Universal Smart Extractor
-Extraction Mode:                     Automatic | Assisted | Manual | Custom
-Chapter list CSS selector:           .chapter-list a
-Chapter content CSS selector:        article .chapter-body
-Excluded elements CSS selector:      .ads, .translator-note
-```
+When a site has no dedicated adapter, the **Universal Smart Extractor** offers **SPA / Tab Mode**, **1st-chapter URL** seeding, interactive **Select on page** highlighting, the optional **AI Assistant**, and persistent **Domain Rules** in **Settings** (`Automatic`, `Assisted`, `Manual`, or `Custom`). See [docs/SMART_EXTRACTOR.md](docs/SMART_EXTRACTOR.md).
 
 ### Output Formats
 
-- **EPUB 2 / EPUB 3 (`.epub`):** Standard OCF archive (`META-INF/container.xml`, `content.opf`, `toc.ncx`, `nav.xhtml`, and strict XHTML chapters) with cover art and series/volume metadata for e-readers, mobile apps, and desktop viewers.
-- **PDF (`.pdf`), Single-File HTML (`.html`), Markdown (`.md`), and Plain Text (`.txt`):** Print-ready PDFs via the browser's native Print / Save-as-PDF dialog, self-contained offline HTML reader pages, note-ready Markdown (with optional YAML frontmatter), or minimal plain text.
+- **EPUB 2 / EPUB 3 (`.epub`):** Standard OCF archive with cover, clickable TOC, volume metadata, and optional pop-up footnotes.
+- **PDF (`.pdf`), HTML (`.html`), Markdown (`.md`), TXT (`.txt`):** Print-ready PDF via browser print dialog, self-contained HTML, note-ready Markdown (optional YAML frontmatter), or plain text.
 
 ---
 
@@ -159,9 +143,9 @@ For the full pipeline walkthrough, module summary, and step-by-step parser & pro
 
 ## Frequently Asked Questions (FAQ)
 
-- **Does it work with Kindle, Kobo, and mobile readers?** Yes. Pick one of the four function-first **Export Profiles**: **Compatibility** (EPUB 2 with 1200px JPEG images for Amazon *Send to Kindle* and older EPUB 2 hardware), **Compact** (EPUB 3 with 1200px JPEG compression for Kobo, Kindle via Calibre USB, PocketBook, and lighter HTML/PDF exports), **Standard** (EPUB 3 with original media resolution for phones, tablets, and desktop apps), or **Text Only** (no inline images). See [docs/READER_PRESETS.md](docs/READER_PRESETS.md).
-- **How does WebPullBook handle my data and network requests?** WebPullBook has no developer servers, no analytics, and no telemetry. HTML parsing, XHTML sanitization, image processing, and ZIP/EPUB packaging happen locally inside your browser, and settings/library/cache stay stored on your device (`chrome.storage.local` and `IndexedDB`). Your browser makes direct HTTP/HTTPS requests to the websites and image CDNs you choose to download from (using your active browser session cookies when needed, with anonymous fallback on CDN errors). If you explicitly enable and trigger the optional **AI Assistant**, a compact structural DOM summary goes directly from your browser to your own chosen API provider or local Ollama/LM Studio endpoint (keys remain local and are stripped from config exports). See [docs/PRIVACY.md](docs/PRIVACY.md) and the full [Privacy Policy](https://wiltongabriel.github.io/WebPullBook/privacy.html).
-- **What if a website fails to load chapters automatically?** WebPullBook tries automatic SPA rendering and heuristic selector detection automatically; see [docs/SMART_EXTRACTOR.md](docs/SMART_EXTRACTOR.md) for 1st-chapter URL seeding, **Select on page** (with **Pause picking** for popups/ads), Extraction Modes, optional AI structural analysis, and Domain Rules—or open an issue using our site-support template.
+- **Does it work with Kindle, Kobo, and mobile readers?** Yes—pick **Compatibility** (EPUB 2 for *Send to Kindle* / older readers), **Compact** (EPUB 3 compressed JPEG for Kobo / Calibre / PocketBook), **Standard** (original resolution), or **Text Only** ([guide](docs/READER_PRESETS.md)).
+- **How are my data and requests handled?** No developer servers, analytics, or telemetry. Parsing, sanitization, and packaging run locally in your browser; only your configured AI endpoint receives a compact DOM digest if you click **Analyze with AI** ([Privacy](docs/PRIVACY.md)).
+- **What if a site doesn't load automatically?** Enable **SPA Mode**, use **Select on page**, try the **1st-chapter URL** seed or **AI Assistant**, or open an issue ([Smart Extractor guide](docs/SMART_EXTRACTOR.md)).
 
 ---
 

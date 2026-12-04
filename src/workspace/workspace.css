@@ -501,11 +501,11 @@ body {
 .mode-fieldset {
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 0.65rem;
-  margin: 0.9rem 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  padding: 0.5rem 0.55rem 0.55rem;
+  margin: 0.85rem 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
 }
 
 .mode-fieldset legend {
@@ -517,26 +517,23 @@ body {
 
 .radio-card {
   display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
-  padding: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  padding: 0.46rem 0.55rem;
+  border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .radio-card:has(input:checked) {
   background: var(--surface-2);
+  border-color: var(--accent);
 }
 
 .radio-card strong {
   display: block;
-  font-size: 0.88rem;
-}
-
-.radio-card small {
-  display: block;
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: 0.84rem;
 }
 
 .pack-actions {

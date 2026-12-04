@@ -28,14 +28,12 @@ export const PT_MESSAGES = {
   formatMd: 'Markdown',
   formatTxt: 'Texto Puro',
   legendPackMode: 'Modo de Saída',
-  modeByVolumeTitle: '1 Arquivo por Volume',
-  modeByVolumeDesc: 'Gera um arquivo separado para cada volume selecionado',
+  modeByVolumeTitle: 'Por Volume',
   modeSingleTitle: 'Arquivo Único',
-  modeSingleDesc: 'Todos os capítulos selecionados em 1 livro (com sumário por volume)',
   btnPackEpub: 'Empacotar EPUB',
   btnExportFmt: 'Exportar {ext}',
   safeModeQuickTitle: 'Modo Seguro',
-  safeModeQuickDesc: 'Adapta o ritmo à saúde do servidor (1x sequencial, pausas naturais e Retry-After). Ative ou desative ao vivo.',
+  safeModeQuickDesc: 'Reduz a velocidade para evitar bloqueios. Pode alternar durante o download.',
   btnRetryFailed: 'Tentar Falhos ({count})',
   btnPause: 'Pausar',
   btnResume: 'Retomar',
@@ -43,8 +41,6 @@ export const PT_MESSAGES = {
   progressPreparing: 'Preparando...',
   progressPaused: 'Pausado — clique em Retomar',
   progressDone: 'Concluído!',
-  readerHint:
-    'Os livros são exportados em EPUB 2/3 (com capa, sumário e metadados de volume), PDF pronto para impressão, HTML único offline, Markdown ou TXT.',
   metaHeading: 'Metadados da Obra',
   btnSaveLibrary: 'Salvar na Biblioteca',
   parserBadge: 'Parser: {name}',
@@ -933,5 +929,6 @@ export const PT_MESSAGES = {
   aiProgressStepAnalyze: 'Etapa {step}/{maxSteps}: analisando estrutura da página...',
   aiProgressStepInspect: 'Etapa {step}/{maxSteps}: inspecionando HTML ({detail})...',
   aiProgressStepTest: 'Etapa {step}/{maxSteps}: testando regra localmente ({detail} caps)...',
-  aiProgressStepIterate: 'Etapa {step}/{maxSteps}: refinando seletores e filtros...'
+  aiProgressStepIterate: 'Etapa {step}/{maxSteps}: refinando seletores e filtros...',
+  aiCancelledMsg: 'Análise com IA cancelada.'
 };

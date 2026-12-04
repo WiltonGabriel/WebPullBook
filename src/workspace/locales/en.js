@@ -28,14 +28,12 @@ export const EN_MESSAGES = {
   formatMd: 'Markdown',
   formatTxt: 'Plain Text',
   legendPackMode: 'Export Mode',
-  modeByVolumeTitle: '1 File per Volume',
-  modeByVolumeDesc: 'Generates a separate file for each selected volume',
+  modeByVolumeTitle: 'By Volume',
   modeSingleTitle: 'Single File',
-  modeSingleDesc: 'All selected chapters in 1 book (with nested volume TOC)',
   btnPackEpub: 'Pack EPUB',
   btnExportFmt: 'Export {ext}',
   safeModeQuickTitle: 'Safe Mode',
-  safeModeQuickDesc: 'Adapts pacing to server health (1x sequential, natural rests, Retry-After). Toggle live anytime.',
+  safeModeQuickDesc: 'Slows downloads to avoid site blocks. Toggle anytime.',
   btnRetryFailed: 'Retry Failed ({count})',
   btnPause: 'Pause',
   btnResume: 'Resume',
@@ -43,8 +41,6 @@ export const EN_MESSAGES = {
   progressPreparing: 'Preparing...',
   progressPaused: 'Paused — click Resume',
   progressDone: 'Done!',
-  readerHint:
-    'Books are exported as standard EPUB 2/3 (with cover, TOC, and volume metadata), print-ready PDF, offline single-file HTML, Markdown, or TXT.',
   metaHeading: 'Book Metadata',
   btnSaveLibrary: 'Save to Library',
   parserBadge: 'Parser: {name}',
@@ -933,5 +929,6 @@ export const EN_MESSAGES = {
   aiProgressStepAnalyze: 'Step {step}/{maxSteps}: analyzing page structure...',
   aiProgressStepInspect: 'Step {step}/{maxSteps}: inspecting HTML ({detail})...',
   aiProgressStepTest: 'Step {step}/{maxSteps}: dry-running rule ({detail} ch)...',
-  aiProgressStepIterate: 'Step {step}/{maxSteps}: refining selectors and filters...'
+  aiProgressStepIterate: 'Step {step}/{maxSteps}: refining selectors and filters...',
+  aiCancelledMsg: 'AI analysis cancelled.'
 };

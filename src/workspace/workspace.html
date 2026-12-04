@@ -146,21 +146,15 @@
               </select>
             </div>
 
-            <fieldset class="mode-fieldset">
+            <fieldset class="mode-fieldset mode-segmented">
               <legend data-i18n="legendPackMode">Modo de Saída</legend>
               <label class="radio-card">
                 <input type="radio" name="pack-mode" value="by-volume" checked>
-                <span>
-                  <strong data-i18n="modeByVolumeTitle">1 Arquivo por Volume</strong>
-                  <small data-i18n="modeByVolumeDesc">Gera um arquivo separado para cada volume selecionado</small>
-                </span>
+                <strong data-i18n="modeByVolumeTitle">Por Volume</strong>
               </label>
               <label class="radio-card">
                 <input type="radio" name="pack-mode" value="single">
-                <span>
-                  <strong data-i18n="modeSingleTitle">Arquivo Único</strong>
-                  <small data-i18n="modeSingleDesc">Todos os capítulos selecionados em 1 livro (com sumário por volume)</small>
-                </span>
+                <strong data-i18n="modeSingleTitle">Arquivo Único</strong>
               </label>
             </fieldset>
 
@@ -168,7 +162,7 @@
               <input type="checkbox" id="opt-safe-mode-quick">
               <span>
                 <strong data-i18n="safeModeQuickTitle">Modo Seguro</strong>
-                <small data-i18n="safeModeQuickDesc">Adapta o ritmo à saúde do servidor (1x sequencial, pausas naturais e Retry-After). Ative ou desative ao vivo.</small>
+                <small data-i18n="safeModeQuickDesc">Reduz a velocidade para evitar bloqueios. Pode alternar durante o download.</small>
               </span>
             </label>
 
@@ -191,10 +185,6 @@
               <progress id="progress-bar" max="100" value="0"></progress>
               <p id="progress-detail" class="muted sm"></p>
             </div>
-
-            <p class="hint sm" data-i18n="readerHint">
-              Os livros são exportados em EPUB 2/3 (com capa, sumário e metadados de volume), PDF pronto para impressão, HTML único offline, Markdown ou TXT.
-            </p>
           </div>
         </aside>
 
@@ -357,6 +347,7 @@
                 <span class="wpb-btn-label" data-i18n="btnSmartAiAnalyze">Analisar com IA</span>
               </button>
               <button type="button" id="btn-smart-ai-refine" class="btn ghost sm hidden" data-i18n="btnSmartAiRefine">Refinar com IA</button>
+              <button type="button" id="btn-smart-ai-cancel" class="btn danger sm hidden" data-i18n="btnCancel">Cancelar</button>
             </div>
             <p id="ai-progress-status" class="muted sm mt-xs hidden" role="status" aria-live="polite"></p>
             <div id="smart-ai-notice" class="smart-ai-notice hidden mt-sm" role="alert">
