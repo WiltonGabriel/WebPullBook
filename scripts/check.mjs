@@ -133,10 +133,10 @@ for (const htmlPath of htmlFiles) {
 console.log(`[OK] MV3 CSP check (${htmlFiles.length} HTML files)`);
 
 // 4. EPUB container media-type check
-const epubBuilderPath = path.join('src', 'core', 'epub-builder.js');
+const epubBuilderPath = path.join('src', 'core', 'packaging', 'epub-builder.js');
 const epubBuilderJs = fs.readFileSync(epubBuilderPath, 'utf8');
 if (!epubBuilderJs.includes('application/oebps-package+xml')) {
-  fail('src/core/epub-builder.js must declare media-type="application/oebps-package+xml"');
+  fail('src/core/packaging/epub-builder.js must declare media-type="application/oebps-package+xml"');
 }
 console.log('[OK] EPUB container media-type check');
 

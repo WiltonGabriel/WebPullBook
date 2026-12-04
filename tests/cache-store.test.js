@@ -2,7 +2,7 @@ import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDomGlobals } from './helpers/dom-env.js';
 import { installIdbGlobals } from './helpers/idb-env.js';
-import { HtmlSanitizer } from '../src/core/sanitizer.js';
+import { HtmlSanitizer } from '../src/core/sanitizer/sanitizer.js';
 import {
   DEFAULT_CACHE_TTL_DAYS,
   cacheStore,

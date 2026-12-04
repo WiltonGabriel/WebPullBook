@@ -23,7 +23,7 @@ import {
   setLogFilter,
   showBanner,
   updateLogBadges
-} from './logger.js';
+} from './ui/logger.js';
 import {
   applyReaderPreset,
   applyThemeChoice,
@@ -39,9 +39,9 @@ import {
   updatePackButtonLabel,
   updateReaderPresetWarning,
   updateResetSeriesButtonState
-} from './options-storage.js';
-import { updatePathPreview, updateSaveLocationUi } from './directory-handle.js';
-import { loadDomainRules, renderDomainRules, sanitizeDomainRules } from './domain-rules-ui.js';
+} from './settings/options-storage.js';
+import { updatePathPreview, updateSaveLocationUi } from './export/directory-handle.js';
+import { loadDomainRules, renderDomainRules, sanitizeDomainRules } from './settings/domain-rules-ui.js';
 import {
   confirmNewVolumeModal,
   getVisibleChapters,
@@ -52,37 +52,37 @@ import {
   renderChaptersTable,
   renderVolumeChips,
   toggleAllVolumesSelection
-} from './chapters-ui.js';
-import { renderSmartAssistant, wireSmartAssistantEvents } from './smart-assistant-ui.js';
+} from './book/chapters-ui.js';
+import { renderSmartAssistant, wireSmartAssistantEvents } from './assistant/smart-assistant-ui.js';
 import {
   generateDefaultCoverDataUrl,
   handleGenerateCover,
   handleReloadCover,
   handleUploadCoverFile
-} from './cover-ui.js';
-import { openCoverEditorModal } from './cover-editor.js';
+} from './book/cover-ui.js';
+import { openCoverEditorModal } from './book/cover-editor.js';
 import {
   applyMergeSelectedChapters,
   handleSavePreviewEdit,
   openChapterPreview,
   openMergeChaptersModal,
   setPreviewEditMode
-} from './chapter-modals.js';
-import { handleLoadSeries, handleResetSeries, setLoadingOverlay } from './series-loader.js';
-import { handlePackEpub } from './export-runner.js';
+} from './book/chapter-modals.js';
+import { handleLoadSeries, handleResetSeries, setLoadingOverlay } from './book/series-loader.js';
+import { handlePackEpub } from './export/export-runner.js';
 import {
   downloadBlobToChrome,
   handlePickSaveFolder,
   handleUseDownloadsFolder
-} from './download-storage.js';
+} from './export/download-storage.js';
 import {
   handleCheckAllLibrary,
   handleDownloadLibraryUpdates,
   renderLibrary,
   saveCurrentSeriesToLibrary,
   updateLibraryAfterExport
-} from './library-ui.js';
-import { renderCacheSessions } from './cache-sessions-ui.js';
+} from './library/library-ui.js';
+import { renderCacheSessions } from './library/cache-sessions-ui.js';
 import {
   applyMergedTabsSelection,
   getMergeCandidates,
@@ -91,15 +91,15 @@ import {
   queryMergeableTabs,
   renderMergeTabsList,
   setMergeCandidates
-} from './tab-picker.js';
+} from './tabs/tab-picker.js';
 import {
   clearBatchQueue,
   handlePackBatchQueue,
   handleSaveQueueToLibrary,
   renderBatchQueueBar
-} from './batch-queue-ui.js';
-import { wireVolumeAndUrlModalEvents } from './volume-modals.js';
-import { wireSettingsIoEvents } from './settings-io.js';
+} from './export/batch-queue-ui.js';
+import { wireVolumeAndUrlModalEvents } from './book/volume-modals.js';
+import { wireSettingsIoEvents } from './settings/settings-io.js';
 
 let pendingInitialLoad = null;
 

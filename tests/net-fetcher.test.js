@@ -20,7 +20,7 @@ import {
   applyNavigationHeaderRules,
   clearImageRefererRules,
   clearNavigationHeaderRules
-} from '../src/core/dnr-rules.js';
+} from '../src/core/network/dnr-rules.js';
 import { genericHtmlParser } from '../src/parsers/generic-html.js';
 
 let restoreDom;

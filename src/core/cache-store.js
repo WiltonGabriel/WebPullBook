@@ -1,4 +1,4 @@
-import { XHTML_NS, serializeChapterXhtml } from './sanitizer.js';
+import { XHTML_NS, serializeChapterXhtml } from './sanitizer/sanitizer.js';
 
 const DB_NAME = 'WebPullBookCache';
 const DB_VERSION = 1;

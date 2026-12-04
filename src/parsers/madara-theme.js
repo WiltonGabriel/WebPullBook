@@ -12,7 +12,7 @@ import {
   resolveSafeHttpUrl,
   toHighResCoverUrl
 } from '../core/parser-engine.js';
-import { normalizeGroupedChaptersAscending } from '../core/parser-helpers.js';
+import { normalizeGroupedChaptersAscending } from '../core/parser/parser-helpers.js';
 
 /**
  * Adapter for serialized fiction platforms built on Madara-style WordPress layouts

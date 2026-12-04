@@ -1,7 +1,7 @@
 import { BaseExporter } from './base-exporter.js';
-import { escapeXml } from '../core/sanitizer.js';
-import { fetchImageBytes, isAnimatedImage, tryConvertImage } from '../core/image-processor.js';
-import { getBookLocaleLabels, normalizeBcp47Language, resolveFrontMatterModes } from '../core/epub-templates.js';
+import { escapeXml } from '../core/sanitizer/sanitizer.js';
+import { fetchImageBytes, isAnimatedImage, tryConvertImage } from '../core/packaging/image-processor.js';
+import { getBookLocaleLabels, normalizeBcp47Language, resolveFrontMatterModes } from '../core/packaging/epub-templates.js';
 import { toHighResCoverUrl } from '../core/parser-engine.js';
 
 function bytesToBase64(bytes) {

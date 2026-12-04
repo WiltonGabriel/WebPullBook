@@ -203,7 +203,7 @@ async function runFirefoxE2E() {
     await ff.click('#btn-confirm-reset-all');
     await ff.waitFor(`return !document.querySelector('#confirm-reset-modal')?.open;`, 5000);
     const parserBadgeAfterReset = await ff.execAsync(`
-      const { syncMetadataToUi } = await import('/src/workspace/options-storage.js');
+      const { syncMetadataToUi } = await import('/src/workspace/settings/options-storage.js');
       syncMetadataToUi();
       return document.querySelector('#parser-badge')?.textContent || '';
     `);

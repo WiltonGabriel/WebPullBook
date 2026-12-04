@@ -3,7 +3,7 @@
 > **English:** Veja [SMART_EXTRACTOR.md](../SMART_EXTRACTOR.md) para a documentação original em inglês.  
 > **Página no Site:** [Funcionalidades — Seção 3](https://wiltongabriel.github.io/WebPullBook/pt/features.html#smart-extractor)
 
-O **Universal Smart Extractor** (fachada `src/core/smart-extractor.js` sobre os módulos `src/core/smart-*.js` + `src/parsers/generic-html.js`) extrai páginas e obras de sites sem adaptador dedicado, combinando heurísticas locais, Modos de Extração configuráveis, pista pela URL do 1º capítulo, seletor visual interativo e análise opcional por IA (`src/core/ai-analyzer.js`).
+O **Universal Smart Extractor** (fachada `src/core/smart/smart-extractor.js` sobre os módulos `src/core/smart/*.js` + `src/parsers/generic-html.js`) extrai páginas e obras de sites sem adaptador dedicado, combinando heurísticas locais, Modos de Extração configuráveis, pista pela URL do 1º capítulo, seletor visual interativo e análise opcional por IA (`src/core/ai/ai-analyzer.js`).
 
 ---
 
@@ -42,7 +42,7 @@ Com o Universal Smart Extractor ativo, `#smart-seed-section` aparece logo abaixo
 
 ## 3. Seletor Visual na Página (`Selecionar na página` / `Apontar`)
 
-Acionado pelo Assistente ou por **Configurações -> Extração, Parser & Regras** (`src/workspace/tab-picker.js`):
+Acionado pelo Assistente ou por **Configurações -> Extração, Parser & Regras** (`src/workspace/tabs/tab-picker.js`):
 
 - **Pausar Seleção (`Pausar seleção` / atalho `P` / `Alt+Clique`):** Libera cliques normais na página para fechar pop-ups, banners de cookies, avisos de anúncio ou expandir abas fechadas; clique em **Retomar seleção** ou pressione `P` novamente para continuar.
 - **Teste Ao Vivo & Detecção de Texto Repetido:** Clicar em **Testar seletores** direto no Assistente testa os seletores em uma amostra real e compara capítulos via `detectRepeatedChapterBoilerplate` (executado também após exportações) para sugerir em 1 clique a inclusão de avisos/rodapés repetidos no **Filtro de texto / Regex**.
@@ -52,7 +52,7 @@ Acionado pelo Assistente ou por **Configurações -> Extração, Parser & Regras
 
 ---
 
-## 4. Análise Opcional com IA Embutida (`src/core/ai-analyzer.js`)
+## 4. Análise Opcional com IA Embutida (`src/core/ai/ai-analyzer.js`)
 
 Quando as heurísticas locais não bastarem, ative em **Configurações -> Assistente de IA (Opcional)** e use **Analisar com IA** no Assistente:
 

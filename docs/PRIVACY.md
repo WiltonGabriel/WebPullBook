@@ -30,7 +30,7 @@ This document details what executes inside the browser in **WebPullBook**, how o
 
 ---
 
-## 3. Optional AI Assistant (`src/core/ai-analyzer.js`)
+## 3. Optional AI Assistant (`src/core/ai/ai-analyzer.js`)
 
 The **AI Assistant** embedded inside the **Universal Smart Extractor** (`generic-html`) is **disabled by default** and runs **only** when explicitly configured and triggered by the user.
 

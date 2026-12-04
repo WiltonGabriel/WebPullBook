@@ -1,5 +1,5 @@
 import { BaseExporter } from './base-exporter.js';
-import { getBookLocaleLabels } from '../core/epub-templates.js';
+import { getBookLocaleLabels } from '../core/packaging/epub-templates.js';
 
 export class TxtExporter extends BaseExporter {
   constructor() {

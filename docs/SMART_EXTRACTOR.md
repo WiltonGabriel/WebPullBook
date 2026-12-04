@@ -3,7 +3,7 @@
 > **Português:** Veja [SMART_EXTRACTOR.pt.md](pt/SMART_EXTRACTOR.pt.md) para a versão em português brasileiro.  
 > **Website Reference:** [Features — Section 3](https://wiltongabriel.github.io/WebPullBook/features.html#smart-extractor)
 
-The **Universal Smart Extractor** (`src/core/smart-extractor.js` facade over `src/core/smart-*.js` + `src/parsers/generic-html.js`) handles unfamiliar websites that do not match a dedicated structural adapter. It combines deterministic local heuristics, configurable Extraction Modes, 1st-chapter URL seeding, an interactive on-page selector, and an optional AI analysis step (`src/core/ai-analyzer.js`).
+The **Universal Smart Extractor** (`src/core/smart/smart-extractor.js` facade over `src/core/smart/*.js` + `src/parsers/generic-html.js`) handles unfamiliar websites that do not match a dedicated structural adapter. It combines deterministic local heuristics, configurable Extraction Modes, 1st-chapter URL seeding, an interactive on-page selector, and an optional AI analysis step (`src/core/ai/ai-analyzer.js`).
 
 ---
 
@@ -43,7 +43,7 @@ Whenever the Universal Smart Extractor is active, `#smart-seed-section` appears 
 
 ## 3. Interactive Visual Selector (`Select on page` / `Pick`)
 
-Launched from the Assistant or **Settings -> Extraction, Parser & Rules** (`src/workspace/tab-picker.js`):
+Launched from the Assistant or **Settings -> Extraction, Parser & Rules** (`src/workspace/tabs/tab-picker.js`):
 
 - **Pause Picking (`Pausar seleção` / shortcut `P` / `Alt+Click`):** Temporarily lets mouse clicks pass directly to the webpage so you can close ad modals, anti-adblock overlays, cookie prompts, or expand collapsed chapter lists—then click **Resume picking** (`Retomar seleção`) or press `P` again.
 - **Inline Test & Repeated Boilerplate Detection:** Clicking **Test selectors** inside the Extraction Assistant validates your list/content/exclusion rules on a live chapter sample and compares sampled chapters via `detectRepeatedChapterBoilerplate` (also run automatically after exports) to suggest one-click additions to your **Text / Regex strip filter** when identical headers/footers repeat across chapters.
@@ -53,7 +53,7 @@ Launched from the Assistant or **Settings -> Extraction, Parser & Rules** (`src/
 
 ---
 
-## 4. Embedded Optional AI Analysis (`src/core/ai-analyzer.js`)
+## 4. Embedded Optional AI Analysis (`src/core/ai/ai-analyzer.js`)
 
 For layouts where local heuristics still fall short, users can opt in via **Settings -> AI Assistant (Optional)** and click **Analyze with AI** inside the Extraction Assistant:
 

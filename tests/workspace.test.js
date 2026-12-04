@@ -17,7 +17,7 @@ import {
   computeCoverImageCenter,
   computeFitScale,
   resizeCropFromCorner
-} from '../src/workspace/cover-editor.js';
+} from '../src/workspace/book/cover-editor.js';
 import {
   applyExtractionMode,
   applyThemeChoice,
@@ -32,14 +32,14 @@ import {
   syncOptionsToUi,
   updateAiProviderFieldsUi,
   updateEndPagePreview
-} from '../src/workspace/options-storage.js';
+} from '../src/workspace/settings/options-storage.js';
 import {
   assignChapterVolume,
   deleteChapterAtIndex,
   handleRemoveUncheckedChapters,
   handleUndoRemoveChapters,
   renderAllChapterViews
-} from '../src/workspace/chapters-ui.js';
+} from '../src/workspace/book/chapters-ui.js';
 import {
   buildGitHubParserIssueUrl,
   handleSmartAnalyzeWithAi,
@@ -47,31 +47,31 @@ import {
   renderSmartAssistant,
   resolveReportAutoPrefill,
   wireSmartAssistantEvents
-} from '../src/workspace/smart-assistant-ui.js';
-import { wireVolumeAndUrlModalEvents } from '../src/workspace/volume-modals.js';
+} from '../src/workspace/assistant/smart-assistant-ui.js';
+import { wireVolumeAndUrlModalEvents } from '../src/workspace/book/volume-modals.js';
 import { genericHtmlParser } from '../src/parsers/generic-html.js';
 import { novelBinParser } from '../src/parsers/novelbin.js';
-import { clearBatchQueue, loadTabsIntoBatchQueue, saveActiveBookToQueue, selectBatchQueueItem } from '../src/workspace/batch-queue-ui.js';
-import { wireSettingsIoEvents } from '../src/workspace/settings-io.js';
-import { computeExportProgressPct, evaluateShortChapter } from '../src/workspace/export-runner.js';
-import { findSmartContentRoot } from '../src/core/smart-extractor.js';
-import { resetCurrentSeriesWorkspace } from '../src/workspace/series-loader.js';
-import { injectWebPullBookPicker, registerPickerMessageListener } from '../src/workspace/tab-picker.js';
+import { clearBatchQueue, loadTabsIntoBatchQueue, saveActiveBookToQueue, selectBatchQueueItem } from '../src/workspace/export/batch-queue-ui.js';
+import { wireSettingsIoEvents } from '../src/workspace/settings/settings-io.js';
+import { computeExportProgressPct, evaluateShortChapter } from '../src/workspace/export/export-runner.js';
+import { findSmartContentRoot } from '../src/core/smart/smart-extractor.js';
+import { resetCurrentSeriesWorkspace } from '../src/workspace/book/series-loader.js';
+import { injectWebPullBookPicker, registerPickerMessageListener } from '../src/workspace/tabs/tab-picker.js';
 import { SNAPSHOTS, mockFetchRoutes, readFixture } from './helpers/parser-snapshot.js';
 import { applyI18nToDom } from '../src/workspace/i18n.js';
-import { sanitizeDomainRules } from '../src/workspace/domain-rules-ui.js';
+import { sanitizeDomainRules } from '../src/workspace/settings/domain-rules-ui.js';
 import {
   downloadBlobToChrome,
   handlePickSaveFolder,
   saveBookOutput,
   writeBlobToDirectoryHandle
-} from '../src/workspace/download-storage.js';
-import { hideToast, initConfirmModal, renderExportReport, showBanner, showToast } from '../src/workspace/logger.js';
+} from '../src/workspace/export/download-storage.js';
+import { hideToast, initConfirmModal, renderExportReport, showBanner, showToast } from '../src/workspace/ui/logger.js';
 import {
   isDirectAnchorDownloadOnly,
   updatePathPreview,
   updateSaveLocationUi
-} from '../src/workspace/directory-handle.js';
+} from '../src/workspace/export/directory-handle.js';
 import {
   applyStaticIcons,
   createIcon,

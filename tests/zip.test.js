@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createZipBlob } from '../src/core/zip.js';
+import { createZipBlob } from '../src/core/packaging/zip.js';
 import { readZipArchive } from './helpers/zip-reader.js';
 
 test('createZipBlob packs stored mimetype first and deflates larger entries cleanly', async () => {

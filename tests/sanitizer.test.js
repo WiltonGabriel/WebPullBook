@@ -9,7 +9,7 @@ import {
   sanitizeChapterContent,
   serializeChapterXhtml,
   stripInvalidXmlChars
-} from '../src/core/sanitizer.js';
+} from '../src/core/sanitizer/sanitizer.js';
 
 let restoreDom;
 

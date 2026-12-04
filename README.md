@@ -6,7 +6,7 @@
 [![Chrome & Firefox](https://img.shields.io/badge/Browsers-Chrome%20%7C%20Edge%20%7C%20Firefox%20128%2B-2563eb?style=flat-square)](#-getting-started)
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-Available-FF7139?style=flat-square)](https://addons.mozilla.org/firefox/addon/webpullbook/)
 [![Version](https://img.shields.io/badge/Version-1.10.0--beta-0ea5e9?style=flat-square)](https://github.com/WiltonGabriel/WebPullBook/releases)
-[![Dependencies](https://img.shields.io/badge/Dependencies-Zero-16a34a?style=flat-square)](src/core/zip.js)
+[![Dependencies](https://img.shields.io/badge/Dependencies-Zero-16a34a?style=flat-square)](src/core/packaging/zip.js)
 [![License: AGPLv3](https://img.shields.io/badge/License-AGPLv3-f59e0b?style=flat-square)](LICENSE)
 [![CI Validation](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml/badge.svg)](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml)
 
@@ -175,6 +175,6 @@ WebPullBook was created and is maintained by **Wilton Gabriel** ([@WiltonGabriel
 Contributions to **parser development**—whether improving the shared generic extractor or adding new structural parser adapters—are the most impactful way to expand WebPullBook across the web:
 
 - **Develop and add new parser adapters (`src/parsers/`):** When a web novel platform, CMS, or documentation engine uses paginated JSON APIs, AJAX chapter lists, or custom DOM layouts that generic heuristics cannot cover, create a new `BaseParser` subclass in [src/parsers/](src/parsers/index.js) and register it with anonymized HTML test fixtures in [tests/fixtures/](tests/fixtures/snapshots.json). See the step-by-step parser guide in [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-parser-adapter) or on the [Contributing page](https://wiltongabriel.github.io/WebPullBook/contributing.html).
-- **Improve generic DOM extraction heuristics (`src/core/` & `src/parsers/generic-html.js`):** Enhance [`BaseParser`](src/core/base-parser.js), [`GenericHtmlParser`](src/parsers/generic-html.js), or [`HtmlSanitizer`](src/core/sanitizer.js) so arbitrary websites, blogs, and mirror domains work out of the box without site-specific rules.
+- **Improve generic DOM extraction heuristics (`src/core/` & `src/parsers/generic-html.js`):** Enhance [`BaseParser`](src/core/parser/base-parser.js), [`GenericHtmlParser`](src/parsers/generic-html.js), or [`HtmlSanitizer`](src/core/sanitizer/sanitizer.js) so arbitrary websites, blogs, and mirror domains work out of the box without site-specific rules.
 - **Test websites & expand compatibility:** Test sites with WebPullBook and open a PR updating [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) (which automatically updates the official website's compatibility tables).
 - **Report layouts or bugs with execution logs:** Open an issue in [Issues](https://github.com/WiltonGabriel/WebPullBook/issues) using the *New Site Layout / Adapter Support* or *Bug Report* template and attach the log file saved via **Logs → Download Log**.

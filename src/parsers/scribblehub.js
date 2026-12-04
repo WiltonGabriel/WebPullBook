@@ -13,7 +13,7 @@ import {
   toHighResCoverUrl,
   waitForTabComplete
 } from '../core/parser-engine.js';
-import { applyNavigationHeaderRules } from '../core/dnr-rules.js';
+import { applyNavigationHeaderRules } from '../core/network/dnr-rules.js';
 
 /**
  * Adapter for Scribble Hub serialized web fiction

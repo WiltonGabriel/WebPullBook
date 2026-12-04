@@ -1,5 +1,5 @@
 import { BaseExporter } from './base-exporter.js';
-import { buildEpubBlob } from '../core/epub-builder.js';
+import { buildEpubBlob } from '../core/packaging/epub-builder.js';
 
 export class EpubExporter extends BaseExporter {
   constructor() {
