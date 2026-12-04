@@ -13,9 +13,13 @@ import {
   switchTab,
   t
 } from '../state.js';
-import { openConfirmModal, showBanner } from '../ui/logger.js';
+import { appendLog, openConfirmModal, showBanner } from '../ui/logger.js';
 import { readOptionsFromUi, sanitizeCoverPreviewUrl, syncMetadataToUi } from '../settings/options-storage.js';
-import { applyDomainRuleForUrl } from '../settings/domain-rules-ui.js';
+import {
+  applyDomainRuleForUrl,
+  clearDomainRuleInputs,
+  renderActiveDomainRuleBar
+} from '../settings/domain-rules-ui.js';
 import {
   getVolumeGroups,
   populateRangeSelects,
@@ -124,6 +128,7 @@ export async function renderCacheSessions() {
             renderChaptersTable();
           }
           await renderCacheSessions();
+          appendLog(`[CACHE] Cache local removido: "${seriesTitle}" (${sess.cachedCount || 0} capítulos).`, 'info');
           showBanner(t('msgSeriesCacheCleared', { title: seriesTitle }), 'info');
         }
       });
@@ -153,10 +158,7 @@ export async function restoreCachedSession(sess, onlyCached = false) {
   state.activeParser = getParserById(sess.parserId) || genericHtmlParser;
   state.seriesRequiresTab = Boolean(sess.metadata?.requiresTabRender);
   state.pageDomCache.clear();
-  $('opt-list-selector').value = '';
-  $('opt-content-selector').value = '';
-  $('opt-exclude-selector').value = '';
-  $('opt-strip-regex').value = '';
+  clearDomainRuleInputs(null);
   state.appliedRuleDomain = '';
   state.autoFilledSelectors = null;
   applyDomainRuleForUrl(sess.metadata?.startingUrl || '');
@@ -204,5 +206,10 @@ export async function restoreCachedSession(sess, onlyCached = false) {
   syncMetadataToUi();
   populateRangeSelects();
   renderAllChapterViews();
+  renderActiveDomainRuleBar();
+  appendLog(
+    `[CACHE] Sessão restaurada: "${state.metadata.title}" (${cachedHitCount}/${state.chapters.length} capítulo(s) em cache).`,
+    'info'
+  );
   showBanner(t('msgSessionRestored', { title: state.metadata.title, cached: cachedHitCount }), 'success');
 }

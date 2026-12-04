@@ -587,3 +587,75 @@ test('Agentic AI loop inspects HTML, detects trailing dates in test_rule, submit
   assert.equal(refined.ok, true);
   assert.equal(refined.plan.excludeSelector, '.translator-note');
 });
+
+test('analyzePageWithAi maps request timeouts cleanly, supports AbortController cancel, and emits [AI] debug logs', async () => {
+  const indexDoc = parseHtml('<!doctype html><html><body><ul class="toc"><li><a href="/1">1</a></li><li><a href="/2">2</a></li></ul></body></html>');
+
+  await assert.rejects(
+    () =>
+      analyzePageWithAi({
+        provider: 'gemini',
+        apiKey: 'AIzaTestKey',
+        model: 'gemini-3.6-flash',
+        indexDoc,
+        indexUrl: 'https://slow.example/book',
+        timeoutMs: 120,
+        fetchImpl: (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener('abort', () => {
+              const e = new Error('signal is aborted without reason');
+              e.name = 'AbortError';
+              reject(e);
+            });
+          })
+      }),
+    /timed out after \d+s waiting for "gemini-3\.6-flash"/i
+  );
+
+  const ac = new AbortController();
+  setTimeout(() => ac.abort(), 30);
+  let cancelErr = null;
+  try {
+    await analyzePageWithAi({
+      provider: 'gemini',
+      apiKey: 'AIzaTestKey',
+      indexDoc,
+      indexUrl: 'https://slow.example/book',
+      signal: ac.signal,
+      fetchImpl: (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () => {
+            const e = new Error('signal is aborted without reason');
+            e.name = 'AbortError';
+            reject(e);
+          });
+        })
+    });
+  } catch (err) {
+    cancelErr = err;
+  }
+  assert.ok(cancelErr);
+  assert.equal(cancelErr.name, 'AbortError');
+  assert.equal(cancelErr.isUserCancel, true);
+
+  const logs = [];
+  await analyzePageWithAi({
+    provider: 'ollama',
+    indexDoc,
+    indexUrl: 'https://fast.example/book',
+    onLog: (msg, level) => logs.push({ msg, level }),
+    fetchImpl: async () =>
+      jsonResponse({
+        message: {
+          content: JSON.stringify({
+            supported: true,
+            needsDedicatedParser: false,
+            strategy: 'css_links',
+            listSelector: '.toc a'
+          })
+        }
+      })
+  });
+  assert.equal(logs.some((l) => /\[AI\] Digest:/.test(l.msg) && l.level === 'debug'), true);
+  assert.equal(logs.some((l) => /\[AI\] Etapa 1\/\d+:/.test(l.msg) && l.level === 'debug'), true);
+});

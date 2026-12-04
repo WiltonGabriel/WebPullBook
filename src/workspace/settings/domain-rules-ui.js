@@ -140,6 +140,30 @@ export function clearDomainRuleInputs(rule = null) {
   }
 }
 
+export function buildOptionsFromDomainRule(rule) {
+  if (!rule || typeof rule !== 'object' || rule.enabled === false) {
+    return { renderWithTab: false };
+  }
+  return {
+    customListSelector: rule.listSelector || '',
+    customUrlIncludeRegex: rule.urlIncludeRegex || '',
+    customUrlExcludeRegex: rule.urlExcludeRegex || '',
+    customTitleSelector: rule.titleSelector || '',
+    customTitleExcludeSelector: rule.titleExcludeSelector || '',
+    customChapterOrder: ALLOWED_ORDERS.has(rule.chapterOrder) ? rule.chapterOrder : 'auto',
+    customBookTitleSelector: rule.bookTitleSelector || '',
+    customAuthorSelector: rule.authorSelector || '',
+    customCoverSelector: rule.coverSelector || '',
+    customSynopsisSelector: rule.synopsisSelector || '',
+    customChapterTitleSelector: rule.chapterTitleSelector || '',
+    customContentSelector: rule.contentSelector || '',
+    customExcludeSelector: rule.excludeSelector || '',
+    customNextSelector: rule.nextSelector || '',
+    customStripPatterns: rule.stripPatterns || '',
+    renderWithTab: typeof rule.renderWithTab === 'boolean' ? rule.renderWithTab : false
+  };
+}
+
 export function applyDomainRuleToInputs(domain) {
   if (!domain || FORBIDDEN_RULE_KEYS.has(domain) || !Object.hasOwn(state.domainRules || {}, domain)) {
     return false;

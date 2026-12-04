@@ -39,7 +39,8 @@ export const AI_PROVIDERS = {
 };
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
-const DEFAULT_AI_TIMEOUT_MS = 30000;
+const DEFAULT_AI_TIMEOUT_MS = 75000;
+const AI_CONNECT_TEST_TIMEOUT_MS = 30000;
 
 /**
  * Validates and normalizes the configured AI endpoint URL.
@@ -139,12 +140,66 @@ function sortOpenAiModels(models) {
 }
 
 /**
+ * Creates a request AbortController with an explicit timeout tracker and parent-signal forwarding.
+ */
+function createAiRequestTimeout(timeoutMs, parentSignal) {
+  const resolvedTimeoutMs = Number.isFinite(Number(timeoutMs))
+    ? Math.max(100, Math.trunc(Number(timeoutMs)))
+    : DEFAULT_AI_TIMEOUT_MS;
+  const controller = new AbortController();
+  let timedOut = false;
+  const onParentAbort = () => controller.abort(parentSignal?.reason);
+  if (parentSignal) {
+    if (parentSignal.aborted) controller.abort(parentSignal.reason);
+    else parentSignal.addEventListener('abort', onParentAbort, { once: true });
+  }
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, resolvedTimeoutMs);
+
+  return {
+    signal: controller.signal,
+    resolvedTimeoutMs,
+    didTimeout: () => timedOut,
+    cleanup() {
+      clearTimeout(timer);
+      if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
+    }
+  };
+}
+
+function mapAiFetchError(err, { cfg, resolvedModel = '', endpointBase, parentSignal, didTimeout, resolvedTimeoutMs }) {
+  if (parentSignal?.aborted) {
+    const abortErr = new Error('AI analysis cancelled.');
+    abortErr.name = 'AbortError';
+    abortErr.isUserCancel = true;
+    return abortErr;
+  }
+  if (didTimeout() || err?.name === 'AbortError') {
+    const targetDesc = resolvedModel ? ` waiting for "${resolvedModel}"` : '';
+    const timeoutErr = new Error(
+      `${cfg.label} timed out after ${Math.max(1, Math.round(resolvedTimeoutMs / 1000))}s${targetDesc}. Try again or select a faster model.`
+    );
+    timeoutErr.isTimeout = true;
+    return timeoutErr;
+  }
+  if (cfg.isLocal) {
+    return new Error(
+      `Could not reach local AI at ${endpointBase} (${err.message}). Ensure the local server is running and CORS is enabled (e.g. OLLAMA_ORIGINS="*").`
+    );
+  }
+  return new Error(`Network error contacting ${cfg.label}: ${err.message}`);
+}
+
+/**
  * Queries the provider's model listing endpoint and returns usable text/chat models.
  */
 export async function listAiProviderModels({
   provider = 'gemini',
   apiKey = '',
   baseUrl = '',
+  timeoutMs = AI_CONNECT_TEST_TIMEOUT_MS,
   signal,
   fetchImpl = globalThis.fetch
 } = {}) {
@@ -159,13 +214,7 @@ export async function listAiProviderModels({
     throw new Error(`${cfg.label} requires an API key.`);
   }
 
-  const controller = new AbortController();
-  const onParentAbort = () => controller.abort();
-  if (signal) {
-    if (signal.aborted) controller.abort();
-    else signal.addEventListener('abort', onParentAbort, { once: true });
-  }
-  const timer = setTimeout(() => controller.abort(), DEFAULT_AI_TIMEOUT_MS);
+  const reqTimeout = createAiRequestTimeout(timeoutMs, signal);
 
   try {
     let url = '';
@@ -187,16 +236,16 @@ export async function listAiProviderModels({
       res = await fetchImpl(url, {
         method: 'GET',
         headers,
-        signal: controller.signal
+        signal: reqTimeout.signal
       });
     } catch (err) {
-      if (err?.name === 'AbortError') throw err;
-      if (cfg.isLocal) {
-        throw new Error(
-          `Could not reach local AI at ${endpointBase} (${err.message}). Ensure the local server is running and CORS is enabled (e.g. OLLAMA_ORIGINS="*").`
-        );
-      }
-      throw new Error(`Network error contacting ${cfg.label}: ${err.message}`);
+      throw mapAiFetchError(err, {
+        cfg,
+        endpointBase,
+        parentSignal: signal,
+        didTimeout: reqTimeout.didTimeout,
+        resolvedTimeoutMs: reqTimeout.resolvedTimeoutMs
+      });
     }
 
     if (!res.ok) {
@@ -246,8 +295,7 @@ export async function listAiProviderModels({
       endpoint: endpointBase
     };
   } finally {
-    clearTimeout(timer);
-    if (signal) signal.removeEventListener('abort', onParentAbort);
+    reqTimeout.cleanup();
   }
 }
 
@@ -259,6 +307,7 @@ export async function callAiProvider({
   systemPrompt = '',
   userPrompt = '',
   messages = null,
+  timeoutMs = DEFAULT_AI_TIMEOUT_MS,
   signal,
   fetchImpl = globalThis.fetch
 }) {
@@ -277,13 +326,7 @@ export async function callAiProvider({
     throw new Error(`Model name is required for ${cfg.label}.`);
   }
 
-  const controller = new AbortController();
-  const onParentAbort = () => controller.abort();
-  if (signal) {
-    if (signal.aborted) controller.abort();
-    else signal.addEventListener('abort', onParentAbort, { once: true });
-  }
-  const timer = setTimeout(() => controller.abort(), DEFAULT_AI_TIMEOUT_MS);
+  const reqTimeout = createAiRequestTimeout(timeoutMs, signal);
 
   try {
     let url = '';
@@ -345,16 +388,17 @@ export async function callAiProvider({
         method: 'POST',
         headers,
         body: JSON.stringify(bodyObj),
-        signal: controller.signal
+        signal: reqTimeout.signal
       });
     } catch (err) {
-      if (err?.name === 'AbortError') throw err;
-      if (cfg.isLocal) {
-        throw new Error(
-          `Could not reach local AI at ${endpointBase} (${err.message}). Ensure the local server is running and CORS is enabled (e.g. OLLAMA_ORIGINS="*").`
-        );
-      }
-      throw new Error(`Network error contacting ${cfg.label}: ${err.message}`);
+      throw mapAiFetchError(err, {
+        cfg,
+        resolvedModel,
+        endpointBase,
+        parentSignal: signal,
+        didTimeout: reqTimeout.didTimeout,
+        resolvedTimeoutMs: reqTimeout.resolvedTimeoutMs
+      });
     }
 
     if (!res.ok) {
@@ -364,7 +408,22 @@ export async function callAiProvider({
       throw httpErr;
     }
 
-    const payload = await res.json();
+    let payload;
+    try {
+      payload = await res.json();
+    } catch (err) {
+      if (signal?.aborted || reqTimeout.didTimeout() || err?.name === 'AbortError') {
+        throw mapAiFetchError(err, {
+          cfg,
+          resolvedModel,
+          endpointBase,
+          parentSignal: signal,
+          didTimeout: reqTimeout.didTimeout,
+          resolvedTimeoutMs: reqTimeout.resolvedTimeoutMs
+        });
+      }
+      throw err;
+    }
     if (cfg.id === 'gemini') {
       const text = payload?.candidates?.[0]?.content?.parts?.map((p) => p?.text || '').join('') || '';
       return parseAiJsonResponse(text);
@@ -374,8 +433,7 @@ export async function callAiProvider({
     }
     return parseAiJsonResponse(payload?.choices?.[0]?.message?.content || '');
   } finally {
-    clearTimeout(timer);
-    if (signal) signal.removeEventListener('abort', onParentAbort);
+    reqTimeout.cleanup();
   }
 }
 
@@ -431,6 +489,7 @@ export async function testAiProviderConnection({
       model: resolvedModel,
       systemPrompt: 'Return strictly {"ok": true} in JSON.',
       userPrompt: 'Ping',
+      timeoutMs: AI_CONNECT_TEST_TIMEOUT_MS,
       signal,
       fetchImpl
     });

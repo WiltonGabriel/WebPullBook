@@ -461,7 +461,9 @@ export async function analyzePageWithAi({
   existingExtraction = null,
   previousPlan = null,
   maxSteps = 4,
+  timeoutMs,
   onProgress = null,
+  onLog = null,
   signal,
   fetchImpl = globalThis.fetch
 }) {
@@ -473,6 +475,11 @@ export async function analyzePageWithAi({
     userHint,
     existingExtraction
   });
+  const digestBytes = JSON.stringify(digest).length;
+  onLog?.(
+    `[AI] Digest: ~${(digestBytes / 1024).toFixed(1)} KB (${digest.index.linkClusters.length} cluster(s), cap. amostra: ${chapterDoc ? 'sim' : 'não'}) | provedor=${provider} | modelo=${model || 'default'}`,
+    'debug'
+  );
 
   const maxLoopSteps = Math.max(1, Math.min(6, Number(maxSteps) || 4));
   const initialParts = ['Analyze this WebPullBook page digest and either call a read-only tool (inspect_html / test_rule) or return the final JSON extraction rule:'];
@@ -495,6 +502,7 @@ export async function analyzePageWithAi({
     const useDirectSingleTurnRetry =
       retried && toolTrace.length === 0 && messages.length === 2 && messages[1].role === 'user';
 
+    const stepStart = Date.now();
     const raw = await callAiProvider({
       provider,
       apiKey,
@@ -504,14 +512,29 @@ export async function analyzePageWithAi({
       ...(useDirectSingleTurnRetry
         ? { userPrompt: messages[1].content }
         : { userPrompt: initialPrompt, messages }),
+      ...(timeoutMs !== undefined ? { timeoutMs } : {}),
       signal,
       fetchImpl
     });
 
     const action = String(raw?.action || '').trim();
+    onLog?.(
+      `[AI] Etapa ${step}/${maxLoopSteps}: resposta em ${Date.now() - stepStart}ms (${action || raw?.strategy || 'plan'})`,
+      'debug'
+    );
     if (action === 'inspect_html' || action === 'test_rule') {
       const toolOut = executeAiToolCall(raw, { indexDoc, indexUrl, chapterDoc, chapterUrl });
       toolTrace.push({ step, action, ok: Boolean(toolOut.ok) });
+      if (action === 'inspect_html') {
+        const sel = raw?.selector || raw?.args?.selector || '';
+        onLog?.(`[AI] Tool inspect_html("${sel}") -> ${toolOut.matchCount || 0} nó(s)`, 'debug');
+      } else {
+        const suspCount = toolOut.suspiciousTitles?.count || 0;
+        onLog?.(
+          `[AI] Tool test_rule -> ${toolOut.chapterCount || 0} cap(s), ${toolOut.filteredNoiseCount || 0} ruído, ${suspCount} data(s) no título`,
+          'debug'
+        );
+      }
       onProgress?.({
         step,
         maxSteps: maxLoopSteps,

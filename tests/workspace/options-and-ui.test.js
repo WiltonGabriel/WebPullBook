@@ -32,6 +32,7 @@ import { wireSettingsIoEvents } from '../../src/workspace/settings/settings-io.j
 import { applyI18nToDom } from '../../src/workspace/i18n.js';
 import {
   applyDomainRuleForUrl,
+  buildOptionsFromDomainRule,
   handleSaveDomainRule,
   loadDomainRules,
   sanitizeDomainRules,
@@ -472,4 +473,10 @@ test('Domain Rules v2 support pause/resume, strategic active bar, native-parser 
   searchInput.value = 'new-v2';
   searchInput.dispatchEvent(new EventCtor('input', { bubbles: true }));
   assert.equal(globalThis.document.querySelectorAll('#domain-rules-manager-list .domain-rule-row-card').length, 1);
+
+  assert.deepEqual(buildOptionsFromDomainRule({ enabled: false, listSelector: '.x a' }), { renderWithTab: false });
+  const mappedOpts = buildOptionsFromDomainRule(state.domainRules['new-v2.example']);
+  assert.equal(mappedOpts.customListSelector, '.v2-list li');
+  assert.equal(mappedOpts.customUrlExcludeRegex, '/pdf/');
+  assert.equal(mappedOpts.customTitleExcludeSelector, '.epl-date');
 });

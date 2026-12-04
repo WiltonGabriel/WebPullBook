@@ -264,6 +264,7 @@ export const state = {
   smartAssistantOpen: false,
   aiAssistantOpen: false,
   smartCrawlAbort: null,
+  aiAbortController: null,
   aiResult: null,
   aiRunning: false,
   lastRemovedChaptersSnapshot: null,

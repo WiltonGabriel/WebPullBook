@@ -293,6 +293,10 @@ export function resetCurrentSeriesWorkspace({ clearBatch } = {}) {
     state.smartCrawlAbort.abort();
     state.smartCrawlAbort = null;
   }
+  if (state.aiAbortController) {
+    state.aiAbortController.abort();
+    state.aiAbortController = null;
+  }
 
   if (state.batchQueue.length > 0) {
     if (typeof clearBatch === 'function') {

@@ -189,6 +189,9 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
   }
 
   const previousPlan = refine && state.aiResult?.plan ? state.aiResult.plan : null;
+  state.aiAbortController?.abort();
+  state.aiAbortController = new AbortController();
+  const { signal } = state.aiAbortController;
   state.aiRunning = true;
   if (!refine) {
     state.aiResult = null;
@@ -202,7 +205,7 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
     const useTab = Boolean(state.options.renderWithTab || state.seriesRequiresTab);
     let indexDoc = state.pageDomCache.get(startingUrl);
     if (!indexDoc) {
-      indexDoc = await fetchDocumentWithOptions(startingUrl, { renderWithTab: useTab, onLog: appendLog });
+      indexDoc = await fetchDocumentWithOptions(startingUrl, { renderWithTab: useTab, onLog: appendLog }, signal);
       if (indexDoc) state.pageDomCache.set(startingUrl, indexDoc);
     }
 
@@ -218,10 +221,11 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
       try {
         chapterDoc = state.pageDomCache.get(firstSeed) || null;
         if (!chapterDoc) {
-          chapterDoc = await fetchDocumentWithOptions(firstSeed, { renderWithTab: useTab, onLog: appendLog });
+          chapterDoc = await fetchDocumentWithOptions(firstSeed, { renderWithTab: useTab, onLog: appendLog }, signal);
           if (chapterDoc) state.pageDomCache.set(firstSeed, chapterDoc);
         }
-      } catch {
+      } catch (fetchErr) {
+        if (fetchErr?.name === 'AbortError') throw fetchErr;
         chapterDoc = null;
       }
     }
@@ -243,7 +247,9 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
         chapterCount: state.chapters?.length || 0
       },
       previousPlan,
-      onProgress: (info) => renderAiProgress(info)
+      onProgress: (info) => renderAiProgress(info),
+      onLog: appendLog,
+      signal
     });
 
     state.aiResult = res;
@@ -264,10 +270,16 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
       );
     }
   } catch (err) {
-    appendLog(`[AI] Falha na análise: ${err.message}`, 'error');
-    showSmartAiNotice(t('aiAnalyzeErrorMsg', { error: err.message }), { showSettingsBtn: true, isError: true });
+    if (err?.name === 'AbortError' || err?.isUserCancel) {
+      appendLog('[AI] Análise cancelada pelo usuário.', 'info');
+      showSmartAiNotice(t('aiCancelledMsg'), { showSettingsBtn: false, isError: false });
+    } else {
+      appendLog(`[AI] Falha na análise: ${err.message}`, 'error');
+      showSmartAiNotice(t('aiAnalyzeErrorMsg', { error: err.message }), { showSettingsBtn: true, isError: true });
+    }
   } finally {
     state.aiRunning = false;
+    state.aiAbortController = null;
     renderAiProgress(null);
     assistantHooks.renderSmartAssistant?.();
   }
@@ -304,6 +316,11 @@ export function renderAiAssistantCard() {
     const canRefine = Boolean(state.aiResult?.plan && !state.aiRunning);
     refineBtn.classList.toggle('hidden', !canRefine);
     refineBtn.disabled = Boolean(state.aiRunning);
+  }
+  const cancelBtn = $('btn-smart-ai-cancel');
+  if (cancelBtn) {
+    cancelBtn.classList.toggle('hidden', !state.aiRunning);
+    cancelBtn.disabled = !state.aiRunning;
   }
   if (!state.aiRunning) {
     renderAiProgress(null);
@@ -424,6 +441,9 @@ export function wireAiAssistantEvents() {
 
   $('btn-smart-ai-analyze')?.addEventListener('click', () => handleSmartAnalyzeWithAi({ refine: false }));
   $('btn-smart-ai-refine')?.addEventListener('click', () => handleSmartAnalyzeWithAi({ refine: true }));
+  $('btn-smart-ai-cancel')?.addEventListener('click', () => {
+    state.aiAbortController?.abort();
+  });
   $('btn-dismiss-smart-ai-notice')?.addEventListener('click', hideSmartAiNotice);
   $('btn-smart-open-ai-settings')?.addEventListener('click', () => {
     hideSmartAiNotice();

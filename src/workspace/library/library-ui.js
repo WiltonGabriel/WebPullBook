@@ -14,6 +14,7 @@ import {
 import { appendLog, openConfirmModal, showBanner } from '../ui/logger.js';
 import { readMetadataFromUi, sanitizeCoverPreviewUrl, saveLibrary, stripSiteScopedOptions } from '../settings/options-storage.js';
 import { ensureCustomDirWritable } from '../export/download-storage.js';
+import { buildOptionsFromDomainRule } from '../settings/domain-rules-ui.js';
 import { populateRangeSelects, renderAllChapterViews } from '../book/chapters-ui.js';
 import { handleLoadSeries } from '../book/series-loader.js';
 import { handlePackEpub, waitWhilePaused } from '../export/export-runner.js';
@@ -114,6 +115,7 @@ export function renderLibrary() {
         onConfirm: async () => {
           await saveLibrary({ removeId: item.id }, renderLibrary);
           await renderCacheSessions();
+          appendLog(`[LIB] Obra removida da biblioteca: "${title}".`, 'info');
           showBanner(t('msgRemovedFromLibrary'), 'info');
         }
       });
@@ -258,6 +260,7 @@ export async function handleCheckAllLibrary() {
   btn.disabled = true;
   let withNew = 0;
   let totalNew = 0;
+  appendLog(`[LIB] Verificando atualizações em ${entries.length} obra(s) salva(s)...`, 'info');
 
   try {
     const baseOpts = stripSiteScopedOptions(state.options);
@@ -270,15 +273,7 @@ export async function handleCheckAllLibrary() {
         const effectiveOpts = {
           ...baseOpts,
           parserId: entry.parserId || 'auto',
-          ...(rule
-            ? {
-                customListSelector: rule.listSelector || '',
-                customContentSelector: rule.contentSelector || '',
-                customExcludeSelector: rule.excludeSelector || '',
-                customStripPatterns: rule.stripPatterns || '',
-                renderWithTab: typeof rule.renderWithTab === 'boolean' ? rule.renderWithTab : false
-              }
-            : { renderWithTab: false }),
+          ...buildOptionsFromDomainRule(rule),
           onLog: appendLog
         };
 
@@ -317,6 +312,7 @@ export async function handleCheckAllLibrary() {
       }
       await sleep(250);
     }
+    appendLog(`[LIB] Verificação concluída: ${withNew} obra(s) com novidades (${totalNew} capítulo(s) novo(s)).`, 'info');
     showBanner(t('msgCheckAllDone', { withNew, totalNew }), withNew > 0 ? 'success' : 'info');
   } finally {
     btn.disabled = false;
@@ -346,6 +342,7 @@ export async function handleDownloadLibraryUpdates() {
 
   let booksUpdated = 0;
   let chaptersUpdated = 0;
+  appendLog(`[LIB] Iniciando verificação em lote de atualizações (${entries.length} obra(s))...`, 'info');
 
   try {
     const batchDirHandle = await ensureCustomDirWritable();
@@ -362,15 +359,7 @@ export async function handleDownloadLibraryUpdates() {
       const effectiveOpts = {
         ...baseOpts,
         parserId: entry.parserId || 'auto',
-        ...(rule
-          ? {
-              customListSelector: rule.listSelector || '',
-              customContentSelector: rule.contentSelector || '',
-              customExcludeSelector: rule.excludeSelector || '',
-              customStripPatterns: rule.stripPatterns || '',
-              renderWithTab: typeof rule.renderWithTab === 'boolean' ? rule.renderWithTab : false
-            }
-          : { renderWithTab: false }),
+        ...buildOptionsFromDomainRule(rule),
         onLog: appendLog
       };
 
@@ -419,6 +408,10 @@ export async function handleDownloadLibraryUpdates() {
       }
     }
 
+    appendLog(
+      `[LIB] Download de novidades concluído: ${booksUpdated} livro(s), ${chaptersUpdated} capítulo(s).`,
+      booksUpdated > 0 ? 'success' : 'info'
+    );
     showBanner(
       t('msgBatchUpdatesDone', { books: booksUpdated, chapters: chaptersUpdated }),
       booksUpdated > 0 ? 'success' : 'info'
