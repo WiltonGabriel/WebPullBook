@@ -246,11 +246,11 @@ export class MadaraThemeParser extends BaseParser {
   }
 
   findChapterContentRoot(doc) {
-    return (
-      doc.querySelector('.reading-content .text-left') ||
-      doc.querySelector('.reading-content') ||
-      doc.querySelector('.entry-content')
-    );
+    const textLeft = doc.querySelector('.reading-content .text-left');
+    if (textLeft && (normalizeSpaces(textLeft.textContent).length >= 25 || textLeft.querySelector('img'))) {
+      return textLeft;
+    }
+    return doc.querySelector('.reading-content') || doc.querySelector('.entry-content');
   }
 }
 

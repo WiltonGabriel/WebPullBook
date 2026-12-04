@@ -102,11 +102,11 @@ function makeBookContext(overrides = {}) {
   };
 }
 
-test('ExporterRegistry exposes all 5 exporters and BaseExporter requires exportBook override', async () => {
+test('ExporterRegistry exposes all 6 exporters and BaseExporter requires exportBook override', async () => {
   const list = exporterRegistry.list();
   assert.deepEqual(
     list.map((e) => e.id),
-    ['epub', 'pdf', 'html', 'md', 'txt']
+    ['epub', 'cbz', 'pdf', 'html', 'md', 'txt']
   );
   assert.equal(exporterRegistry.get('unknown-format').id, 'epub');
 

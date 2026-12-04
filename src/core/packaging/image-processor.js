@@ -223,6 +223,61 @@ export async function fetchImageBytes(url, signal, { refererUrl = '' } = {}) {
   return { blob, bytes, mime };
 }
 
+/**
+ * Shared image fetch + optional canvas conversion + binary dimension inspection helper
+ * for EPUB and CBZ packaging.
+ */
+export async function fetchAndPrepareImage({
+  candidates = [],
+  refererUrl = '',
+  convert = false,
+  convertOpts = {},
+  signal,
+  onLog,
+  label = ''
+}) {
+  const errs = [];
+  let fetched = null;
+  let usedUrl = candidates[0] || '';
+  for (const candidateUrl of candidates) {
+    if (!candidateUrl) continue;
+    try {
+      fetched = await fetchImageBytes(candidateUrl, signal, { refererUrl });
+      usedUrl = candidateUrl;
+      break;
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      errs.push(err?.message || String(err));
+    }
+  }
+  if (!fetched) {
+    throw new Error(errs.join(' | ') || 'Failed to fetch image');
+  }
+
+  let { bytes, mime } = fetched;
+  let converted = false;
+  if (convert) {
+    const conv = await tryConvertImage(fetched.blob, fetched.bytes, mime, convertOpts, {
+      onLog,
+      label: label ? `${label} (${usedUrl})` : usedUrl
+    });
+    bytes = conv.bytes;
+    mime = conv.mime;
+    converted = conv.converted;
+  }
+
+  const dims = readImageDimensions(bytes, mime);
+  return {
+    bytes,
+    mime,
+    ext: extFromMime(mime),
+    dims,
+    converted,
+    usedUrl,
+    originalMime: fetched.mime
+  };
+}
+
 export async function convertImageViaCanvas(
   blob,
   { maxDim = 1080, forceJpeg = false, outputMime = '', quality = 0.88, grayscale = false }
@@ -291,6 +346,127 @@ export function extFromMime(mime) {
   if (/avif/i.test(mime)) return 'avif';
   if (/bmp/i.test(mime)) return 'bmp';
   return 'jpg';
+}
+
+function normalizeImageDimensions(width, height) {
+  const w = Math.trunc(Number(width));
+  const h = Math.trunc(Number(height));
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0 || w > 32768 || h > 32768) {
+    return null;
+  }
+  return { width: w, height: h };
+}
+
+/**
+ * Parse natural pixel dimensions directly from PNG, GIF, JPEG, WebP, or BMP headers
+ * without requiring Canvas / ImageDecoder.
+ */
+export function readImageDimensions(bytes, mime = '') {
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  if (arr.length < 10) return null;
+  const resolvedMime = String(mime || sniffImageMime(arr) || '').toLowerCase();
+
+  // PNG: IHDR chunk at fixed bytes 12..23
+  if (
+    resolvedMime === 'image/png' &&
+    arr.length >= 24 &&
+    arr[0] === 0x89 &&
+    arr[1] === 0x50 &&
+    arr[12] === 0x49 &&
+    arr[13] === 0x48 &&
+    arr[14] === 0x44 &&
+    arr[15] === 0x52
+  ) {
+    const w = ((arr[16] << 24) | (arr[17] << 16) | (arr[18] << 8) | arr[19]) >>> 0;
+    const h = ((arr[20] << 24) | (arr[21] << 16) | (arr[22] << 8) | arr[23]) >>> 0;
+    return normalizeImageDimensions(w, h);
+  }
+
+  // GIF: Logical Screen Descriptor at bytes 6..9
+  if (resolvedMime === 'image/gif' && arr.length >= 10 && arr[0] === 0x47 && arr[1] === 0x49) {
+    const w = arr[6] | (arr[7] << 8);
+    const h = arr[8] | (arr[9] << 8);
+    return normalizeImageDimensions(w, h);
+  }
+
+  // BMP: BITMAPCOREHEADER (12B) or BITMAPINFOHEADER (>=40B)
+  if (resolvedMime === 'image/bmp' && arr.length >= 22 && arr[0] === 0x42 && arr[1] === 0x4d) {
+    const dibSize = arr[14] | (arr[15] << 8) | (arr[16] << 16) | (arr[17] << 24);
+    if (dibSize === 12) {
+      return normalizeImageDimensions(arr[18] | (arr[19] << 8), arr[20] | (arr[21] << 8));
+    }
+    if (arr.length >= 26) {
+      const w = arr[18] | (arr[19] << 8) | (arr[20] << 16) | (arr[21] << 24);
+      const rawH = arr[22] | (arr[23] << 8) | (arr[24] << 16) | (arr[25] << 24);
+      return normalizeImageDimensions(w, Math.abs(rawH));
+    }
+    return null;
+  }
+
+  // WebP: VP8 (lossy), VP8L (lossless), VP8X (extended)
+  if (
+    resolvedMime === 'image/webp' &&
+    arr.length >= 26 &&
+    arr[0] === 0x52 &&
+    arr[1] === 0x49 &&
+    arr[8] === 0x57 &&
+    arr[9] === 0x45
+  ) {
+    const chunk = String.fromCharCode(arr[12], arr[13], arr[14], arr[15]);
+    if (chunk === 'VP8X' && arr.length >= 30) {
+      const w = 1 + (arr[24] | (arr[25] << 8) | (arr[26] << 16));
+      const h = 1 + (arr[27] | (arr[28] << 8) | (arr[29] << 16));
+      return normalizeImageDimensions(w, h);
+    }
+    if (chunk === 'VP8L' && arr.length >= 25 && arr[20] === 0x2f) {
+      const bits = (arr[21] | (arr[22] << 8) | (arr[23] << 16) | (arr[24] << 24)) >>> 0;
+      const w = (bits & 0x3fff) + 1;
+      const h = ((bits >>> 14) & 0x3fff) + 1;
+      return normalizeImageDimensions(w, h);
+    }
+    if (chunk === 'VP8 ' && arr.length >= 30 && arr[23] === 0x9d && arr[24] === 0x01 && arr[25] === 0x2a) {
+      const w = (arr[26] | (arr[27] << 8)) & 0x3fff;
+      const h = (arr[28] | (arr[29] << 8)) & 0x3fff;
+      return normalizeImageDimensions(w, h);
+    }
+    return null;
+  }
+
+  // JPEG: scan SOF segments cleanly
+  if (resolvedMime === 'image/jpeg' && arr.length >= 4 && arr[0] === 0xff && arr[1] === 0xd8) {
+    let i = 2;
+    while (i + 3 < arr.length) {
+      if (arr[i] !== 0xff) {
+        i++;
+        continue;
+      }
+      while (i < arr.length && arr[i] === 0xff) i++;
+      if (i >= arr.length) break;
+      const marker = arr[i++];
+      if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+        continue;
+      }
+      if (marker === 0xd9 || marker === 0xda) {
+        break;
+      }
+      if (i + 1 >= arr.length) break;
+      const segLen = (arr[i] << 8) | arr[i + 1];
+      if (segLen < 2 || i + segLen > arr.length) break;
+      const isSof =
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf);
+      if (isSof && segLen >= 7) {
+        const h = (arr[i + 3] << 8) | arr[i + 4];
+        const w = (arr[i + 5] << 8) | arr[i + 6];
+        return normalizeImageDimensions(w, h);
+      }
+      i += segLen;
+    }
+  }
+
+  return null;
 }
 
 /**

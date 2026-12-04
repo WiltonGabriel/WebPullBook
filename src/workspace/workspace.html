@@ -139,6 +139,7 @@
               <label for="output-format" data-i18n="labelOutputFormat">Formato de Saída</label>
               <select id="output-format">
                 <option value="epub" data-i18n="formatEpub">EPUB</option>
+                <option value="cbz" data-i18n="formatCbz">CBZ (Mangá / HQ)</option>
                 <option value="pdf" data-i18n="formatPdf">PDF</option>
                 <option value="html" data-i18n="formatHtml">HTML Único</option>
                 <option value="md" data-i18n="formatMd">Markdown</option>
@@ -981,6 +982,35 @@
                   <span data-i18n="optMdYaml">Incluir metadados em YAML frontmatter (Obsidian / Logseq)</span>
                 </label>
               </div>
+
+              <hr class="sub-divider">
+              <h3 class="sub-section-title" data-i18n="exportSubComic">Mangá, HQ &amp; Webtoon</h3>
+              <div class="form-grid mt-sm">
+                <div class="field span-2">
+                  <label for="opt-comic-layout" data-i18n="labelComicLayout">Layout e direção de leitura (EPUB / HTML / CBZ)</label>
+                  <select id="opt-comic-layout">
+                    <option value="auto" data-i18n="comicLayoutAuto">Automático (detectar mangá, HQ ou webtoon)</option>
+                    <option value="manga-rtl" data-i18n="comicLayoutMangaRtl">Mangá RTL — Direita para Esquerda (EPUB 3 Fixo)</option>
+                    <option value="comic-ltr" data-i18n="comicLayoutComicLtr">HQ / Quadrinhos LTR — Esquerda para Direita (EPUB 3 Fixo)</option>
+                    <option value="webtoon" data-i18n="comicLayoutWebtoon">Webtoon / Manhwa — Tira vertical contínua</option>
+                    <option value="reflowable" data-i18n="comicLayoutReflowable">Livro tradicional (refluível)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="checks-col">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-comic-filter-small" checked>
+                  <span data-i18n="optComicFilterSmall">Ignorar ícones, avatares e banners pequenos ao empacotar mangá/CBZ</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-cbz-comicinfo" checked>
+                  <span data-i18n="optCbzComicInfo">Incluir metadados ComicInfo.xml v2.0 no arquivo CBZ</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-scroll-lazy-images">
+                  <span data-i18n="optScrollLazyImages">Rolar página automaticamente no Modo SPA para carregar imagens lazy</span>
+                </label>
+              </div>
             </section>
 
             <section class="card">
@@ -1100,16 +1130,14 @@
                   </div>
                   <div class="field" id="ai-key-field-wrap">
                     <label for="opt-ai-api-key" data-i18n="labelAiApiKey">Chave / Token da API</label>
-                    <div class="input-with-picker">
-                      <input id="opt-ai-api-key" type="password" autocomplete="new-password" placeholder="AIza... / sk-...">
-                      <button type="button" id="btn-save-ai-key" class="btn secondary sm" data-i18n="btnSaveAiKey">Salvar chave</button>
-                      <button type="button" id="btn-clear-ai-key" class="btn ghost sm hidden" data-i18n="btnClearAiKey">Remover</button>
-                    </div>
+                    <input id="opt-ai-api-key" type="password" autocomplete="new-password" placeholder="AIza... / sk-...">
                     <p id="ai-key-status" class="muted sm mt-xs hidden" role="status" aria-live="polite"></p>
                   </div>
                 </div>
                 <p id="ai-provider-help" class="muted sm mt-xs"></p>
                 <div class="row-gap mt-sm">
+                  <button type="button" id="btn-save-ai-key" class="btn primary sm" data-i18n="btnSaveAiKey">Salvar chave</button>
+                  <button type="button" id="btn-clear-ai-key" class="btn ghost sm hidden" data-i18n="btnClearAiKey">Remover chave</button>
                   <button type="button" id="btn-test-ai-connection" class="btn secondary sm" data-i18n="btnTestAiConnection">Testar conexão</button>
                 </div>
                 <p id="ai-test-result" class="ai-test-result muted sm hidden mt-xs" role="status" aria-live="polite"></p>
@@ -1220,7 +1248,7 @@
             </div>
           </div>
           <p data-i18n="aboutOverviewDesc">
-            Converte páginas da web, artigos, wikis, livros em capítulos e abas abertas diretamente no navegador em arquivos EPUB 2/3, PDF (Salvar como PDF), HTML Único Offline, Markdown e TXT.
+            Converte páginas da web, artigos, wikis, livros em capítulos, mangás/HQs e abas abertas diretamente no navegador em arquivos EPUB 2/3, CBZ, PDF (Salvar como PDF), HTML Único Offline, Markdown e TXT.
           </p>
           <p class="muted sm" data-i18n="aboutPrivacyDesc">
             Extração e empacotamento rodam no navegador, sem conta, sem servidor próprio e sem telemetria. Se você optar pelo Assistente de IA no Universal Smart Extractor, apenas um resumo estrutural vai para o endpoint configurado por você (ou para um servidor local como Ollama). Código aberto sob licença GNU AGPLv3.
@@ -1315,6 +1343,7 @@
           <h2 data-i18n="aboutFormatsHeading">Formatos de Saída</h2>
           <ul class="about-list">
             <li data-i18n="aboutFormatEpub">EPUB 3 / EPUB 2: livros completos com capa editável, sumário por volume, notas pop-up e opções de página de abertura e índice automático.</li>
+            <li data-i18n="aboutFormatCbz">CBZ (Mangá / HQ / Webtoon): arquivo comprimido padrão com imagens ordenadas, remoção automática de miniaturas/ícones e metadados ComicInfo.xml v2.0.</li>
             <li data-i18n="aboutFormatPdf">PDF: layout pronto para impressão (Salvar como PDF) com tamanho de página (A4, Carta, A5), margens e quebra de capítulo em Configurações.</li>
             <li data-i18n="aboutFormatHtml">HTML Único Offline: arquivo autocontido com capa, imagens embutidas, sumário e tema claro/escuro adaptativo.</li>
             <li data-i18n="aboutFormatMdTxt">Markdown (.md) e Texto Puro (.txt): saída limpa para leitura simples ou notas no Obsidian/Logseq (com opção de YAML frontmatter).</li>

@@ -428,6 +428,7 @@ export class BaseParser {
         preferOpenTab,
         tabPool: options.tabPool || null,
         waitForSelector: chapterWaitSelector,
+        scrollLazyImages: Boolean(options.scrollLazyImages),
         onLog,
         signal
       });
@@ -451,6 +452,7 @@ export class BaseParser {
             preferOpenTab,
             tabPool: options.tabPool || null,
             waitForSelector: chapterWaitSelector,
+            scrollLazyImages: Boolean(options.scrollLazyImages),
             onLog,
             signal
           });
@@ -499,6 +501,7 @@ export class BaseParser {
           preferOpenTab,
           tabPool: options.tabPool || null,
           waitForSelector: chapterWaitSelector,
+          scrollLazyImages: Boolean(options.scrollLazyImages),
           onLog,
           signal
         });

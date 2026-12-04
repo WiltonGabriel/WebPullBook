@@ -23,6 +23,7 @@ export const PT_MESSAGES = {
   msgCoverReloadNotFound: 'Nenhuma capa encontrada na página de origem.',
   labelOutputFormat: 'Formato de Saída',
   formatEpub: 'EPUB',
+  formatCbz: 'CBZ (Mangá / HQ)',
   formatPdf: 'PDF',
   formatHtml: 'HTML Único',
   formatMd: 'Markdown',
@@ -418,6 +419,16 @@ export const PT_MESSAGES = {
   optPdfChapterBreak: 'Quebrar página a cada capítulo',
   exportSubMarkdown: 'Markdown (.md)',
   optMdYaml: 'Incluir metadados em YAML frontmatter (Obsidian / Logseq)',
+  exportSubComic: 'Mangá, HQ & Webtoon',
+  labelComicLayout: 'Layout e direção de leitura (EPUB / HTML / CBZ)',
+  comicLayoutAuto: 'Automático (detectar mangá, HQ ou webtoon)',
+  comicLayoutMangaRtl: 'Mangá RTL — Direita para Esquerda (EPUB 3 Fixo)',
+  comicLayoutComicLtr: 'HQ / Quadrinhos LTR — Esquerda para Direita (EPUB 3 Fixo)',
+  comicLayoutWebtoon: 'Webtoon / Manhwa — Tira vertical contínua',
+  comicLayoutReflowable: 'Livro tradicional (refluível)',
+  optComicFilterSmall: 'Ignorar ícones, avatares e banners pequenos ao empacotar mangá/CBZ',
+  optCbzComicInfo: 'Incluir metadados ComicInfo.xml v2.0 no arquivo CBZ',
+  optScrollLazyImages: 'Rolar página automaticamente no Modo SPA para carregar imagens lazy',
   advExtractionHeading: 'Extração, Parser & Regras',
   advNetworkOnlyHeading: 'Rede, SPA & Resiliência',
   advImagesHeading: 'Imagens & Capa',
@@ -578,7 +589,7 @@ export const PT_MESSAGES = {
   ariaCloseModal: 'Fechar',
   aboutOverviewHeading: 'Sobre a Extensão',
   aboutOverviewDesc:
-    'Converte páginas da web, artigos, wikis, livros em capítulos e abas abertas diretamente no navegador em arquivos EPUB 2/3, PDF (Salvar como PDF), HTML Único Offline, Markdown e TXT.',
+    'Converte páginas da web, artigos, wikis, livros em capítulos, mangás/HQs e abas abertas diretamente no navegador em arquivos EPUB 2/3, CBZ, PDF (Salvar como PDF), HTML Único Offline, Markdown e TXT.',
   aboutPrivacyDesc:
     'Extração e empacotamento rodam no navegador, sem conta, sem servidor próprio e sem telemetria. Se você optar pelo Assistente de IA no Universal Smart Extractor, apenas um resumo estrutural vai para o endpoint configurado por você (ou para um servidor local como Ollama). Código aberto sob licença GNU AGPLv3.',
   aboutHowToHeading: 'Como Usar em 3 Passos',
@@ -595,6 +606,8 @@ export const PT_MESSAGES = {
   aboutFormatsHeading: 'Formatos de Saída',
   aboutFormatEpub:
     'EPUB 3 / EPUB 2: livros completos com capa editável, sumário por volume, notas pop-up e opções de página de abertura e índice automático.',
+  aboutFormatCbz:
+    'CBZ (Mangá / HQ / Webtoon): arquivo comprimido padrão com imagens ordenadas, remoção automática de miniaturas/ícones e metadados ComicInfo.xml v2.0.',
   aboutFormatPdf:
     'PDF: layout pronto para impressão (Salvar como PDF) com tamanho de página (A4, Carta, A5), margens e quebra de capítulo em Configurações.',
   aboutFormatHtml:
@@ -802,8 +815,8 @@ export const PT_MESSAGES = {
   labelAiBaseUrl: 'URL da API (opcional)',
   labelAiApiKey: 'Chave / Token da API',
   btnSaveAiKey: 'Salvar chave',
-  btnClearAiKey: 'Remover',
-  placeholderAiKeySaved: 'Chave salva (oculta) — cole uma nova para substituir',
+  btnClearAiKey: 'Remover chave',
+  placeholderAiKeySaved: '••••••••••••••••••••••••••••••••',
   placeholderAiKeyOptional: 'Opcional (só se seu servidor exigir token)',
   placeholderAiKeyNotUsed: 'Não usado pelo Ollama local',
   aiKeySavedStatus: 'Chave salva com segurança (não pode ser visualizada novamente).',

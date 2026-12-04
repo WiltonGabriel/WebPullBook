@@ -78,6 +78,10 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     'opt-ai-model',
     'opt-ai-base-url',
     'opt-ai-api-key',
+    'opt-comic-layout',
+    'opt-comic-filter-small',
+    'opt-cbz-comicinfo',
+    'opt-scroll-lazy-images',
     'opt-ui-lang',
     'opt-theme'
   ]);
@@ -162,7 +166,11 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
       'pdfPageSize',
       'pdfMargins',
       'pdfChapterBreak',
-      'mdYamlFrontmatter'
+      'mdYamlFrontmatter',
+      'comicLayoutMode',
+      'filterSmallComicImages',
+      'cbzIncludeComicInfo',
+      'scrollLazyImages'
     ])
   );
 
@@ -317,7 +325,11 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     'opt-request-timeout-sec',
     'opt-spa-timeout-sec',
     'opt-skip-short-chapters',
-    'opt-min-chapter-words'
+    'opt-min-chapter-words',
+    'opt-comic-layout',
+    'opt-comic-filter-small',
+    'opt-cbz-comicinfo',
+    'opt-scroll-lazy-images'
   ]) {
     $(fieldId)?.addEventListener('change', async () => {
       readOptionsFromUi();

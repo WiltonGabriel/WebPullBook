@@ -23,6 +23,7 @@ export const EN_MESSAGES = {
   msgCoverReloadNotFound: 'No cover image found on the source page.',
   labelOutputFormat: 'Output Format',
   formatEpub: 'EPUB',
+  formatCbz: 'CBZ (Manga / Comic)',
   formatPdf: 'PDF',
   formatHtml: 'Single-File HTML',
   formatMd: 'Markdown',
@@ -418,6 +419,16 @@ export const EN_MESSAGES = {
   optPdfChapterBreak: 'Start each chapter on a new page',
   exportSubMarkdown: 'Markdown (.md)',
   optMdYaml: 'Include YAML frontmatter metadata (Obsidian / Logseq)',
+  exportSubComic: 'Manga, Comic & Webtoon',
+  labelComicLayout: 'Reading layout & direction (EPUB / HTML / CBZ)',
+  comicLayoutAuto: 'Automatic (detect manga, comic, or webtoon)',
+  comicLayoutMangaRtl: 'Manga RTL — Right-to-Left (EPUB 3 Fixed-Layout)',
+  comicLayoutComicLtr: 'Comic / Graphic Novel LTR — Left-to-Right (EPUB 3 Fixed-Layout)',
+  comicLayoutWebtoon: 'Webtoon / Manhwa — Seamless vertical strip',
+  comicLayoutReflowable: 'Traditional reflowable book',
+  optComicFilterSmall: 'Filter out small icons, avatars, and ad banners when packaging comics/CBZ',
+  optCbzComicInfo: 'Include ComicInfo.xml v2.0 metadata inside CBZ archives',
+  optScrollLazyImages: 'Auto-scroll pages in SPA Mode to trigger lazy-loaded images',
   advExtractionHeading: 'Extraction, Parser & Rules',
   advNetworkOnlyHeading: 'Network, SPA & Resilience',
   advImagesHeading: 'Images & Cover',
@@ -578,7 +589,7 @@ export const EN_MESSAGES = {
   ariaCloseModal: 'Close',
   aboutOverviewHeading: 'About This Extension',
   aboutOverviewDesc:
-    'Converts web pages, articles, wikis, multi-chapter books, and open browser tabs directly in your browser into EPUB 2/3, PDF (Save as PDF), Single-File HTML, Markdown, and TXT files.',
+    'Converts web pages, articles, wikis, multi-chapter books, manga/comics, and open browser tabs directly in your browser into EPUB 2/3, CBZ, PDF (Save as PDF), Single-File HTML, Markdown, and TXT files.',
   aboutPrivacyDesc:
     'Extraction and packaging run in your browser with no account, no developer server, and zero telemetry. If you opt into the AI Assistant inside the Universal Smart Extractor, only a structural page summary is sent to your own configured API provider or local server (such as Ollama). Open source under GNU AGPLv3.',
   aboutHowToHeading: 'How to Use in 3 Steps',
@@ -595,6 +606,8 @@ export const EN_MESSAGES = {
   aboutFormatsHeading: 'Output Formats',
   aboutFormatEpub:
     'EPUB 3 / EPUB 2: complete ebooks with editable covers, volume-aware TOC, pop-up footnotes, and opening-page & automatic index options.',
+  aboutFormatCbz:
+    'CBZ (Manga / Comic / Webtoon): standard archive with ordered page images, decorative icon filtering, and ComicInfo.xml v2.0 metadata.',
   aboutFormatPdf:
     'PDF: print-ready layout (Save as PDF) with configurable page size (A4, Letter, A5), margins, and chapter page breaks under Settings.',
   aboutFormatHtml:
@@ -802,8 +815,8 @@ export const EN_MESSAGES = {
   labelAiBaseUrl: 'API URL (optional)',
   labelAiApiKey: 'API Key / Token',
   btnSaveAiKey: 'Save key',
-  btnClearAiKey: 'Remove',
-  placeholderAiKeySaved: 'Saved key (hidden) — paste a new key to replace',
+  btnClearAiKey: 'Remove key',
+  placeholderAiKeySaved: '••••••••••••••••••••••••••••••••',
   placeholderAiKeyOptional: 'Optional (only if your local server uses a token)',
   placeholderAiKeyNotUsed: 'Not used by local Ollama',
   aiKeySavedStatus: 'Key saved securely (cannot be revealed again).',

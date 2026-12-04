@@ -486,8 +486,9 @@ export class GenericHtmlParser extends BaseParser {
 
       const proseRoot = this.findChapterContentRoot(indexDoc);
       const proseChars = proseRoot ? normalizeSpaces(proseRoot.textContent).length : 0;
+      const contentImgs = proseRoot?.querySelectorAll ? proseRoot.querySelectorAll('img').length : 0;
 
-      if (proseChars >= 120) {
+      if (proseChars >= 120 || contentImgs >= 3) {
         if (options.crawlNextLinks !== false) {
           const baseOrigin = new URL(targetUrl).origin;
           const nextCandidate = findNextChapterCandidate(indexDoc, targetUrl, baseOrigin, customNextSelector);

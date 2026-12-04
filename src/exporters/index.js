@@ -1,3 +1,4 @@
+import { CbzExporter } from './cbz-exporter.js';
 import { EpubExporter } from './epub-exporter.js';
 import { HtmlExporter } from './html-exporter.js';
 import { MarkdownExporter } from './markdown-exporter.js';
@@ -5,7 +6,7 @@ import { PdfExporter } from './pdf-exporter.js';
 import { TxtExporter } from './txt-exporter.js';
 
 /**
- * Registry providing polymorphic export across EPUB, PDF, HTML, Markdown, and Plain Text.
+ * Registry providing polymorphic export across EPUB, CBZ, PDF, HTML, Markdown, and Plain Text.
  */
 export class ExporterRegistry {
   constructor(exporters = []) {
@@ -23,6 +24,7 @@ export class ExporterRegistry {
 
 export const exporterRegistry = new ExporterRegistry([
   new EpubExporter(),
+  new CbzExporter(),
   new PdfExporter(),
   new HtmlExporter(),
   new MarkdownExporter(),

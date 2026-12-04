@@ -3,14 +3,71 @@
  * sibling merging) and repeated chapter boilerplate detection.
  */
 import { isDescendantOf } from '../parser/parser-helpers.js';
+import { DIRECT_IMAGE_URL_RX } from '../sanitizer/media.js';
 import { normalizeSpaces } from '../text-utils.js';
 import { isNoiseRegion } from './url-heuristics.js';
 
 const POSITIVE_PROSE_HINT_RX =
-  /(?:^|[\s_-])(?:content|chapter|prose|reading|story|novel|texto|capitulo|article|entry|post-body|text-body|chapter-text|markdown-body|doc-content|正文|章节|本文)(?:$|[\s_-])/i;
+  /(?:^|[\s_-])(?:content|chapter|prose|reading|story|novel|texto|capitulo|article|entry|post-body|text-body|chapter-text|markdown-body|doc-content|reader-?area|chapter-images|manga-reader|vung-doc|正文|章节|本文)(?:$|[\s_-])/i;
 
 const NEGATIVE_PROSE_HINT_RX =
   /(?:^|[\s_-])(?:comment|sidebar|footer|widget|recommend|related|share|social|meta|author-bio|author-note|translator-note|nav|menu|banner|promo|donate|patreon|ko-fi|ads|advert|modal|popup|cookie|newsletter|subscribe)(?:$|[\s_-])/i;
+
+const COMIC_EXPLICIT_SELECTORS =
+  '.epcontent, .chapter-content, #chapter-content, .reading-content, .entry-content, #readerarea, .reader-area, .container-chapter-reader, .chapter-images, .manga-reader, .vung-doc, .chapter-imgs, .read-content, #chapter-images, [data-chapter-images]';
+
+function countContentImages(el) {
+  if (!el?.querySelectorAll) return 0;
+  let count = 0;
+  for (const img of el.querySelectorAll('img')) {
+    if (isNoiseRegion(img)) continue;
+    const parentLink = img.closest?.('a[href]');
+    if (parentLink) {
+      const href = (parentLink.getAttribute('href') || '').trim();
+      if (href && !href.startsWith('#') && !DIRECT_IMAGE_URL_RX.test(href)) {
+        // Likely a clickable related-series / recommendation card thumbnail, not a manga page
+        continue;
+      }
+    }
+    const clsAlt = `${img.getAttribute('class') || ''} ${img.getAttribute('alt') || ''}`.toLowerCase();
+    if (/\b(?:avatar|emoji|smiley|gravatar|badge|favicon)\b/i.test(clsAlt)) continue;
+    count++;
+  }
+  return count;
+}
+
+function scoreComicImageContainer(doc) {
+  const candidates = Array.from(doc.querySelectorAll('article, main, div, section'));
+  const scored = [];
+  for (const el of candidates) {
+    if (!el || isNoiseRegion(el)) continue;
+    const idAndClass = `${el.getAttribute('id') || ''} ${typeof el.className === 'string' ? el.className : el.getAttribute('class') || ''}`;
+    if (NEGATIVE_PROSE_HINT_RX.test(idAndClass)) continue;
+    const imgCount = countContentImages(el);
+    if (imgCount < 3) continue;
+    const totalLinks = el.querySelectorAll('a[href]').length;
+    const nonImgLinks = Math.max(0, totalLinks - imgCount);
+    if (nonImgLinks > imgCount + 4) continue;
+    const hintBonus = POSITIVE_PROSE_HINT_RX.test(idAndClass) ? 25 : 0;
+    const tagBonus = el.tagName.toLowerCase() === 'main' || el.tagName.toLowerCase() === 'article' ? 10 : 0;
+    scored.push({
+      el,
+      imgCount,
+      score: imgCount * 10 + hintBonus + tagBonus - nonImgLinks * 2
+    });
+  }
+  if (scored.length === 0) return null;
+  scored.sort((a, b) => b.score - a.score || b.imgCount - a.imgCount);
+  let best = scored[0];
+  for (let i = 1; i < scored.length; i++) {
+    const challenger = scored[i];
+    if (!isDescendantOf(challenger.el, best.el)) continue;
+    if (challenger.imgCount >= best.imgCount * 0.85) {
+      best = challenger;
+    }
+  }
+  return best;
+}
 
 const CHAPTER_HEADING_BOILERPLATE_RX =
   /^(?:cap[íi]tulo|chapter|ch\.?|cap\.?|ep\.?|parte|part|prol[oó]go|prologue|ep[íi]logo|epilogue)\s*\d*[\s:.\-–—]*$/i;
@@ -95,30 +152,30 @@ function isCleanProseSibling(sib, refTag) {
 export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
   if (!doc?.querySelector) return null;
 
-  const explicitCandidates = Array.from(
-    doc.querySelectorAll('.epcontent, .chapter-content, #chapter-content, .reading-content, .entry-content')
-  );
+  const explicitCandidates = Array.from(doc.querySelectorAll(COMIC_EXPLICIT_SELECTORS));
   let bestExplicit = null;
   let bestShortExplicit = null;
   for (const el of explicitCandidates) {
     if (isNoiseRegion(el)) continue;
     const totalLen = normalizeSpaces(el.textContent).length;
-    const hasImg = Boolean(el.querySelector('img'));
+    const imgCount = countContentImages(el);
+    const hasImg = imgCount > 0 || Boolean(el.querySelector('img'));
     const linkLen = Array.from(el.querySelectorAll('a')).reduce(
       (sum, a) => sum + normalizeSpaces(a.textContent).length,
       0
     );
     const linkDensity = totalLen > 0 ? linkLen / totalLen : 0;
     // Reject deceptive .entry-content containers that are actually link lists/TOCs
-    if (linkDensity > 0.45 && !hasImg) continue;
-    if (totalLen < 40 && !hasImg) {
+    if (linkDensity > 0.45 && imgCount === 0 && !hasImg) continue;
+    if (totalLen < 40 && imgCount === 0 && !hasImg) {
       if (totalLen > 0 && (!bestShortExplicit || totalLen > bestShortExplicit.totalLen)) {
-        bestShortExplicit = { el, totalLen, linkDensity };
+        bestShortExplicit = { el, totalLen, imgCount, linkDensity };
       }
       continue;
     }
-    if (!bestExplicit || totalLen > bestExplicit.totalLen) {
-      bestExplicit = { el, totalLen, linkDensity };
+    const candidateScore = totalLen + imgCount * 120;
+    if (!bestExplicit || candidateScore > bestExplicit.candidateScore) {
+      bestExplicit = { el, totalLen, imgCount, candidateScore, linkDensity };
     }
   }
 
@@ -131,12 +188,22 @@ export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
 
   if (bestExplicit) {
     const topScored = scored.length > 0 ? scored.reduce((a, b) => (b.pTextLen > a.pTextLen ? b : a)) : null;
-    if (!topScored || bestExplicit.totalLen >= 180 || bestExplicit.totalLen >= topScored.pTextLen * 0.4) {
+    if (
+      !topScored ||
+      bestExplicit.totalLen >= 180 ||
+      bestExplicit.totalLen >= topScored.pTextLen * 0.4 ||
+      (bestExplicit.imgCount >= 3 && topScored.pTextLen < 600)
+    ) {
       return bestExplicit.el;
     }
   }
 
+  const comicContainer = scoreComicImageContainer(doc);
+
   if (scored.length === 0) {
+    if (comicContainer && comicContainer.imgCount >= 3) {
+      return comicContainer.el;
+    }
     if (bestShortExplicit) {
       return bestShortExplicit.el;
     }
@@ -200,6 +267,10 @@ export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
     ) {
       best = challenger;
     }
+  }
+
+  if (comicContainer && comicContainer.imgCount >= 3 && best.pTextLen < 300) {
+    return comicContainer.el;
   }
 
   if (allowSiblingMerge && best.el.tagName.toLowerCase() === 'div' && best.el.parentElement) {

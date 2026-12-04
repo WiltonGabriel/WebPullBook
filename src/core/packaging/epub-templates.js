@@ -230,16 +230,24 @@ export function buildContentOpf({
   tocHeading = 'Sumário',
   startLabel = 'Início',
   startHref = '',
+  fixedLayout = false,
+  pageProgressionDirection = 'default',
   chapterRecords,
+  spineRecords = null,
   imageRecords
 }) {
   const version = epub3 ? '3.0' : '2.0';
   const modifiedIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const activeSpineRecords = Array.isArray(spineRecords) && spineRecords.length > 0 ? spineRecords : chapterRecords;
+  const isFxl = Boolean(epub3 && fixedLayout);
 
   const manifestItems = [
     '    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
     '    <item id="css" href="styles/stylesheet.css" media-type="text/css"/>'
   ];
+  if (isFxl) {
+    manifestItems.push('    <item id="fxl-css" href="styles/fxl.css" media-type="text/css"/>');
+  }
   if (epub3) {
     manifestItems.push('    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>');
   }
@@ -260,7 +268,7 @@ export function buildContentOpf({
   for (const img of imageRecords) {
     manifestItems.push(`    <item id="${escapeXml(img.id)}" href="${escapeXml(img.href)}" media-type="${escapeXml(img.mime)}"/>`);
   }
-  for (const ch of chapterRecords) {
+  for (const ch of activeSpineRecords) {
     manifestItems.push(`    <item id="${escapeXml(ch.id)}" href="${escapeXml(ch.href)}" media-type="application/xhtml+xml"/>`);
   }
   if (hasEndPage) {
@@ -269,15 +277,27 @@ export function buildContentOpf({
 
   const spineItems = [];
   if (hasCoverPage) spineItems.push('    <itemref idref="cover-page"/>');
-  if (hasInfoPage) spineItems.push('    <itemref idref="info-page"/>');
-  if (includeTocPage) {
-    spineItems.push('    <itemref idref="toc-page"/>');
+  if (hasInfoPage) {
+    spineItems.push(
+      isFxl ? '    <itemref idref="info-page" properties="rendition:layout-reflowable"/>' : '    <itemref idref="info-page"/>'
+    );
   }
-  for (const ch of chapterRecords) {
-    spineItems.push(`    <itemref idref="${escapeXml(ch.id)}"/>`);
+  if (includeTocPage) {
+    spineItems.push(
+      isFxl ? '    <itemref idref="toc-page" properties="rendition:layout-reflowable"/>' : '    <itemref idref="toc-page"/>'
+    );
+  }
+  for (const rec of activeSpineRecords) {
+    const props = [];
+    if (isFxl && rec.reflowable) props.push('rendition:layout-reflowable');
+    if (isFxl && rec.pageSpread) props.push(rec.pageSpread);
+    const propsAttr = props.length > 0 ? ` properties="${escapeXml(props.join(' '))}"` : '';
+    spineItems.push(`    <itemref idref="${escapeXml(rec.id)}"${propsAttr}/>`);
   }
   if (hasEndPage) {
-    spineItems.push('    <itemref idref="end-page"/>');
+    spineItems.push(
+      isFxl ? '    <itemref idref="end-page" properties="rendition:layout-reflowable"/>' : '    <itemref idref="end-page"/>'
+    );
   }
 
   const safeLang = normalizeBcp47Language(language, 'pt');
@@ -289,6 +309,9 @@ export function buildContentOpf({
 
   const coverMeta = coverItem ? '\n    <meta name="cover" content="cover-image"/>' : '';
   const modifiedMeta = epub3 ? `\n    <meta property="dcterms:modified">${modifiedIso}</meta>` : '';
+  const fxlMeta = isFxl
+    ? '\n    <meta property="rendition:layout">pre-paginated</meta>\n    <meta property="rendition:orientation">auto</meta>\n    <meta property="rendition:spread">landscape</meta>'
+    : '';
   const descTag = synopsis ? `\n    <dc:description>${escapeXml(synopsis)}</dc:description>` : '';
   const subjectTags = (genres || [])
     .map((g) => g.trim())
@@ -301,6 +324,10 @@ export function buildContentOpf({
 
   const sourceTag = sourceUrl ? `\n    <dc:source>${escapeXml(sourceUrl)}</dc:source>` : '';
   const packageLangAttr = epub3 ? ` xml:lang="${escapeXml(safeLang)}"` : '';
+  const ppdAttr =
+    epub3 && (pageProgressionDirection === 'rtl' || pageProgressionDirection === 'ltr')
+      ? ` page-progression-direction="${pageProgressionDirection}"`
+      : '';
 
   const guideRefs = [];
   if (hasCoverPage) {
@@ -320,12 +347,12 @@ export function buildContentOpf({
     <dc:identifier id="BookId">urn:uuid:${escapeXml(uuid)}</dc:identifier>
     <dc:title>${escapeXml(bookTitle)}</dc:title>
     ${creatorTag}
-    <dc:language>${escapeXml(safeLang)}</dc:language>${sourceTag}${subjectTags}${descTag}${coverMeta}${modifiedMeta}${epub3SeriesMeta}
+    <dc:language>${escapeXml(safeLang)}</dc:language>${sourceTag}${subjectTags}${descTag}${coverMeta}${modifiedMeta}${fxlMeta}${epub3SeriesMeta}
   </metadata>
   <manifest>
 ${manifestItems.join('\n')}
   </manifest>
-  <spine toc="ncx">
+  <spine toc="ncx"${ppdAttr}>
 ${spineItems.join('\n')}
   </spine>${guide}
 </package>`;

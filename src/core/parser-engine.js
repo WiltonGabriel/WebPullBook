@@ -55,6 +55,18 @@ export {
 } from './parser/parser-helpers.js';
 export { buildReadableSelector, generateCssSelector } from './parser/selector-utils.js';
 export { detectFrontMatterChapterKind } from './packaging/epub-templates.js';
+export { readImageDimensions } from './packaging/image-processor.js';
+export {
+  FIXED_LAYOUT_CSS,
+  WEBTOON_STRIP_CSS,
+  buildComicInfoXml,
+  buildFixedLayoutPageXhtml,
+  detectComicChaptersProfile,
+  filterComicImagesWithFallback,
+  isDecorativeOrNoiseImageUrl,
+  isLikelyComicPageSize,
+  resolveEffectiveComicLayout
+} from './packaging/comic-helpers.js';
 export {
   computeUrlTemplate,
   detectHiddenChapterTab,

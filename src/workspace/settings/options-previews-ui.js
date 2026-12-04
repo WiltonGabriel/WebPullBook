@@ -20,6 +20,7 @@ const AI_PROVIDER_HELP_KEYS = {
 
 const FORMAT_I18N_KEYS = {
   epub: 'formatEpub',
+  cbz: 'formatCbz',
   pdf: 'formatPdf',
   html: 'formatHtml',
   md: 'formatMd',
@@ -76,7 +77,7 @@ export function updateTypographyPreview() {
 export function updateReaderPresetSummary() {
   const preset = $('reader-preset')?.value || state.options.readerPreset || 'standard';
   const fmt = $('output-format')?.value || state.options.outputFormat || 'epub';
-  const fmtGroup = fmt === 'epub' ? 'Epub' : fmt === 'pdf' || fmt === 'html' ? 'Visual' : 'Text';
+  const fmtGroup = fmt === 'epub' ? 'Epub' : fmt === 'cbz' || fmt === 'pdf' || fmt === 'html' ? 'Visual' : 'Text';
   const presetCap =
     preset === 'standard'
       ? 'Standard'

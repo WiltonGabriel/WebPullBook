@@ -300,13 +300,14 @@ export async function handlePackEpub(arg = {}) {
     });
 
     appendLog(
-      `[CFG] Exportação ${exporter.name} (${extUpper}) | epub3=${Boolean(state.options.createEpub3)}, popupNotes=${state.options.popupFootnotes !== false}, compressImgs=${Boolean(state.options.compressImages)}, skipImgs=${Boolean(state.options.skipImages)}, spa=${Boolean(state.seriesRequiresTab || state.options.renderWithTab)}, safeMode=${Boolean(state.options.safeMode)}, concorrência=${initialBatchWidth}x, destino=${activeDirHandle ? activeDirHandle.name : 'Downloads'}`,
+      `[CFG] Exportação ${exporter.name} (${extUpper}) | epub3=${Boolean(state.options.createEpub3)}, comic=${state.options.comicLayoutMode || 'auto'}, popupNotes=${state.options.popupFootnotes !== false}, compressImgs=${Boolean(state.options.compressImages)}, skipImgs=${exporter.id === 'cbz' ? false : Boolean(state.options.skipImages)}, spa=${Boolean(state.seriesRequiresTab || state.options.renderWithTab)}, safeMode=${Boolean(state.options.safeMode)}, concorrência=${initialBatchWidth}x, destino=${activeDirHandle ? activeDirHandle.name : 'Downloads'}`,
       'debug'
     );
     appendLog(
       `Iniciando exportação (${exporter.name}): ${jobs.length} arquivo(s) ${extUpper}, ${totalChaptersAll} capítulos no total${state.options.safeMode ? ' [Modo Seguro adaptativo]' : initialBatchWidth > 1 ? ` [${initialBatchWidth}x paralelo]` : ''}.`
     );
 
+    const forceIncludeImages = exporter.id === 'cbz';
     const processSingleChapterFetch = async (ch) => {
       const chapterParser = resolveParserForChapterUrl(
         ch.url,
@@ -314,7 +315,11 @@ export async function handlePackEpub(arg = {}) {
         state.options.parserId,
         state.metadata.startingUrl
       );
-      const cacheKey = ch.pinnedCacheKey || getCacheKey(ch.url, chapterParser?.id || state.activeParser?.id || 'auto');
+      const cacheKey = ch.pinnedCacheKey || getCacheKey(
+        ch.url,
+        chapterParser?.id || state.activeParser?.id || 'auto',
+        { forceIncludeImages }
+      );
       const cachedHydrated = await getChapterFromCaches(ch, cacheKey);
       if (cachedHydrated) {
         ch.status = 'ok';
@@ -331,6 +336,7 @@ export async function handlePackEpub(arg = {}) {
       try {
         const chapterFetchOptions = {
           ...state.options,
+          ...(forceIncludeImages ? { skipImages: false } : {}),
           ...(state.seriesRequiresTab ? { renderWithTab: true } : {}),
           pageDomCache: state.pageDomCache,
           tabPool,

@@ -388,6 +388,7 @@ test('Timeout options clamp cleanly and AI key saves in write-only mode without 
   const statusEl = globalThis.document.getElementById('ai-key-status');
 
   assert.equal(globalThis.document.getElementById('btn-toggle-ai-key-visibility'), null);
+  assert.equal(keyInput.closest('.input-with-picker'), null, 'AI key input should be full-width outside inline button group');
   assert.equal(keyInput.type, 'password');
   assert.equal(clearKeyBtn.classList.contains('hidden'), true);
 
@@ -397,9 +398,23 @@ test('Timeout options clamp cleanly and AI key saves in write-only mode without 
 
   assert.equal(state.options.aiApiKey, 'AIza-Secret-Write-Only-123');
   assert.equal(keyInput.value, '');
+  assert.equal(keyInput.placeholder, '••••••••••••••••••••••••••••••••');
   assert.equal(clearKeyBtn.classList.contains('hidden'), false);
   assert.equal(statusEl.classList.contains('hidden'), false);
   assert.match(statusEl.textContent, /não pode ser visualizada/i);
+
+  const cbzSanitized = sanitizeImportedOptions({
+    outputFormat: 'cbz',
+    comicLayoutMode: 'manga-rtl',
+    filterSmallComicImages: false,
+    cbzIncludeComicInfo: true,
+    scrollLazyImages: true
+  });
+  assert.equal(cbzSanitized.outputFormat, 'cbz');
+  assert.equal(cbzSanitized.comicLayoutMode, 'manga-rtl');
+  assert.equal(cbzSanitized.filterSmallComicImages, false);
+  assert.equal(cbzSanitized.cbzIncludeComicInfo, true);
+  assert.equal(cbzSanitized.scrollLazyImages, true);
 
   syncOptionsToUi();
   assert.equal(keyInput.value, '');

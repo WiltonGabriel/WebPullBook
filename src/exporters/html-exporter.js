@@ -1,5 +1,6 @@
 import { BaseExporter } from './base-exporter.js';
 import { escapeXml } from '../core/sanitizer/sanitizer.js';
+import { WEBTOON_STRIP_CSS, resolveEffectiveComicLayout } from '../core/packaging/comic-helpers.js';
 import { fetchImageBytes, isAnimatedImage, tryConvertImage } from '../core/packaging/image-processor.js';
 import { getBookLocaleLabels, normalizeBcp47Language, resolveFrontMatterModes } from '../core/packaging/epub-templates.js';
 import { toHighResCoverUrl } from '../core/parser-engine.js';
@@ -194,6 +195,14 @@ export class HtmlExporter extends BaseExporter {
 
     const safeLang = normalizeBcp47Language(metadata.language, 'pt');
     const safeStylesheet = String(options.stylesheet || '').replace(/<\/style/gi, '<\\/style');
+    const effectiveComicMode = resolveEffectiveComicLayout(options, parsedChapters, metadata);
+    const comicExtraCss =
+      effectiveComicMode === 'webtoon'
+        ? `\n    ${WEBTOON_STRIP_CSS.replace(/<\/style/gi, '<\\/style')}`
+        : effectiveComicMode === 'manga-rtl' || effectiveComicMode === 'comic-ltr'
+          ? '\n    .chapter-content img { display: block; max-width: 100%; height: auto; margin: 0.75rem auto; }'
+          : '';
+    const bodyClassAttr = effectiveComicMode === 'webtoon' ? ' class="wpb-webtoon"' : '';
     let endBlock = '';
     if (options.addEndPage !== false) {
       const endHeading = String(options.endPageTitle || '').trim() || labels.endOfBook;
@@ -262,10 +271,10 @@ export class HtmlExporter extends BaseExporter {
       .end-page { break-before: page; page-break-before: always; }
       a { color: inherit; text-decoration: none; }
     }
-    ${safeStylesheet}
+    ${safeStylesheet}${comicExtraCss}
   </style>
 </head>
-<body>
+<body${bodyClassAttr}>
   ${hasInfoPage ? `<header>\n    ${coverBlock}\n    <h1>${escapeXml(bookTitle)}</h1>\n    <p class="wpb-center"><strong>${labels.author}:</strong> ${escapeXml(metadata.author || '<unknown>')}</p>\n    ${metadata.synopsis ? `<div class="info-box"><p>${escapeXml(metadata.synopsis).replace(/\n+/g, '</p><p>')}</p></div>` : ''}\n  </header>` : coverBlock ? `<header>${coverBlock}</header>` : ''}${tocBlock}
   <main>
     ${sections.join('\n<hr class="chapter-sep"/>\n')}

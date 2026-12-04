@@ -114,6 +114,11 @@ export class HtmlSanitizer {
         el.hasAttribute('data-full-url') ||
         el.hasAttribute('data-url') ||
         el.hasAttribute('data-image') ||
+        el.hasAttribute('data-image-src') ||
+        el.hasAttribute('data-img') ||
+        el.hasAttribute('data-echo') ||
+        el.hasAttribute('data-pagespeed-lazy-src') ||
+        el.hasAttribute('data-webp') ||
         el.hasAttribute('data-srcset') ||
         el.hasAttribute('data-lazy'));
     const style = (el.getAttribute('style') || '').toLowerCase();

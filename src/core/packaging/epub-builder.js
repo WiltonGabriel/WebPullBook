@@ -1,10 +1,18 @@
 import { createZipBlob } from './zip.js';
 import { extractVolumeNumber, toHighResCoverUrl } from '../text-utils.js';
 import {
+  FIXED_LAYOUT_CSS,
+  WEBTOON_STRIP_CSS,
+  buildFixedLayoutPageXhtml,
+  filterComicImagesWithFallback,
+  resolveEffectiveComicLayout
+} from './comic-helpers.js';
+import {
   extFromMime,
   fetchImageBytes,
   hashImageBytes,
   isAnimatedImage,
+  readImageDimensions,
   sniffImageMime,
   tryConvertImage
 } from './image-processor.js';
@@ -54,7 +62,19 @@ export async function buildEpubBlob({
 }) {
   const buildStartedAt = Date.now();
   const epub3 = options.createEpub3 !== false;
+  const effectiveComicMode = resolveEffectiveComicLayout(options, parsedChapters, metadata);
+  const fixedLayout = Boolean(
+    epub3 &&
+      !options.skipImages &&
+      (effectiveComicMode === 'manga-rtl' || effectiveComicMode === 'comic-ltr')
+  );
+  const pageProgressionDirection =
+    effectiveComicMode === 'manga-rtl' ? 'rtl' : fixedLayout ? 'ltr' : 'default';
   const uuid = randomUuid();
+  let stylesheetText = options.stylesheet || '';
+  if (effectiveComicMode === 'webtoon' && !options.skipImages) {
+    stylesheetText = `${stylesheetText}\n${WEBTOON_STRIP_CSS}`;
+  }
   const entries = [
     { name: 'mimetype', data: 'application/epub+zip', store: true },
     {
@@ -68,18 +88,29 @@ export async function buildEpubBlob({
     },
     {
       name: 'OEBPS/styles/stylesheet.css',
-      data: options.stylesheet || ''
+      data: stylesheetText
     }
   ];
+  if (fixedLayout) {
+    entries.push({
+      name: 'OEBPS/styles/fxl.css',
+      data: FIXED_LAYOUT_CSS
+    });
+  }
 
   const parsedQuality = Number(options.imageQuality);
   const customImageQuality = Number.isFinite(parsedQuality)
     ? Math.min(0.98, Math.max(0.4, parsedQuality / 100))
     : null;
 
+  const bookLabels = getBookLocaleLabels(metadata.language || '', options.uiLang || '');
+  const coverLabel = bookLabels.cover;
+  const startLabel = bookLabels.start;
+
   // Cover image
   let coverItem = null;
   let hasCoverPage = false;
+  let coverUsesSvg = Boolean(options.useSvgForImages) && !fixedLayout;
   const coverCandidates = [metadata.coverUrl, metadata.coverThumbUrl].filter(Boolean);
   if (coverCandidates.length > 0) {
     onProgress({ phase: 'cover' });
@@ -123,16 +154,27 @@ export async function buildEpubBlob({
       coverItem = { href, mime: finalMime };
       entries.push({ name: `OEBPS/${href}`, data: bytes });
       hasCoverPage = true;
+      const coverDims = readImageDimensions(bytes, finalMime);
       entries.push({
         name: 'OEBPS/text/cover.xhtml',
-        data: buildCoverXhtml({
-          title: bookTitle,
-          coverHref: `../${href}`,
-          useSvg: Boolean(options.useSvgForImages),
-          epub3,
-          lang: metadata.language || '',
-          uiLang: options.uiLang || ''
-        })
+        data: fixedLayout
+          ? buildFixedLayoutPageXhtml({
+              title: bookLabels.coverOf(bookTitle),
+              imageHref: `../${href}`,
+              alt: bookLabels.coverOf(bookTitle),
+              width: coverDims?.width || 1000,
+              height: coverDims?.height || 1400,
+              lang: metadata.language || '',
+              stylesheetHref: '../styles/fxl.css'
+            })
+          : buildCoverXhtml({
+              title: bookTitle,
+              coverHref: `../${href}`,
+              useSvg: coverUsesSvg,
+              epub3,
+              lang: metadata.language || '',
+              uiLang: options.uiLang || ''
+            })
       });
       onLog(
         `[IMG] Capa OK -> ${href} (${mime}${finalMime !== mime ? ` -> ${finalMime}` : ''}, ${(bytes.length / 1024).toFixed(1)} KB${converted ? ', otimizada' : ''}) <- ${cUrl}`,
@@ -156,12 +198,9 @@ export async function buildEpubBlob({
   // Information page, TOC, and End-of-Book page
   const { hasInfoPage, includeTocPage, leadingKinds } = resolveFrontMatterModes(parsedChapters, options);
   const hasEndPage = options.addEndPage !== false;
-  const bookLabels = getBookLocaleLabels(metadata.language || '', options.uiLang || '');
   const tocHeading = String(options.tocTitle || '').trim() || bookLabels.toc;
   const infoLabel = String(options.infoPageTitle || '').trim() || bookLabels.info;
   const endLabel = String(options.endPageTitle || '').trim() || bookLabels.endOfBook;
-  const coverLabel = bookLabels.cover;
-  const startLabel = bookLabels.start;
 
   if (hasInfoPage) {
     entries.push({
@@ -233,8 +272,10 @@ export async function buildEpubBlob({
   // Inline images + chapter XHTML files
   const imageCache = new Map();
   const imageHashCache = new Map();
+  const fetchedUrlCache = new Map();
   const imageRecords = [];
   const chapterRecords = [];
+  const spineRecords = [];
   let failedImagesCount = 0;
 
   if (options.skipImages) {
@@ -244,14 +285,50 @@ export async function buildEpubBlob({
     ? 0
     : parsedChapters.reduce((sum, pc) => sum + (pc?.images?.length || 0), 0);
   let processedImages = 0;
+  const applyComicFilter =
+    !options.skipImages &&
+    (fixedLayout || effectiveComicMode === 'webtoon') &&
+    options.filterSmallComicImages !== false;
+
+  const commitImageRecord = (imgInfo, data, chapterIdx) => {
+    let imgRec = imageCache.get(imgInfo.originalUrl);
+    if (!imgRec) {
+      const hashHit = imageHashCache.get(data.contentHash);
+      if (hashHit) {
+        imgRec = hashHit;
+        imageCache.set(imgInfo.originalUrl, imgRec);
+        onLog(
+          `[IMG] Cap. ${chapterIdx + 1} deduplicada por conteúdo -> ${imgRec.href} <- ${data.usedUrl}`,
+          'debug'
+        );
+      } else {
+        const idx = imageRecords.length + 1;
+        const ext = extFromMime(data.finalMime);
+        const href = `images/img_${String(idx).padStart(4, '0')}.${ext}`;
+        imgRec = { id: `img_${idx}`, href, mime: data.finalMime, dims: data.dims };
+        imageCache.set(imgInfo.originalUrl, imgRec);
+        imageHashCache.set(data.contentHash, imgRec);
+        imageRecords.push(imgRec);
+        entries.push({ name: `OEBPS/${href}`, data: data.bytes });
+        onLog(
+          `[IMG] Cap. ${chapterIdx + 1} OK -> ${href} (${data.mime}${data.finalMime !== data.mime ? ` -> ${data.finalMime}` : ''}, ${(data.bytes.length / 1024).toFixed(1)} KB${data.converted ? ', otimizada' : ''}) <- ${data.usedUrl}`,
+          'debug'
+        );
+      }
+    } else {
+      onLog(`[IMG] Cap. ${chapterIdx + 1} reutilizada -> ${imgRec.href} <- ${imgInfo.originalUrl}`, 'debug');
+    }
+    return imgRec;
+  };
 
   for (let i = 0; i < parsedChapters.length; i++) {
     const parsed = parsedChapters[i];
+    const resolvedImgs = [];
 
     for (const imgInfo of parsed.images) {
       try {
-        let imgRec = imageCache.get(imgInfo.originalUrl);
-        if (!imgRec) {
+        let data = fetchedUrlCache.get(imgInfo.originalUrl);
+        if (!data) {
           let fetched = null;
           let usedUrl = imgInfo.originalUrl;
           const imgCandidates = [imgInfo.originalUrl];
@@ -311,33 +388,18 @@ export async function buildEpubBlob({
             converted = conv.converted;
           }
 
-          const contentHash = `${finalMime}:${hashImageBytes(bytes)}`;
-          const hashHit = imageHashCache.get(contentHash);
-          if (hashHit) {
-            imgRec = hashHit;
-            imageCache.set(imgInfo.originalUrl, imgRec);
-            onLog(
-              `[IMG] Cap. ${i + 1} deduplicada por conteúdo -> ${imgRec.href} <- ${usedUrl}`,
-              'debug'
-            );
-          } else {
-            const idx = imageRecords.length + 1;
-            const ext = extFromMime(finalMime);
-            const href = `images/img_${String(idx).padStart(4, '0')}.${ext}`;
-            imgRec = { id: `img_${idx}`, href, mime: finalMime };
-            imageCache.set(imgInfo.originalUrl, imgRec);
-            imageHashCache.set(contentHash, imgRec);
-            imageRecords.push(imgRec);
-            entries.push({ name: `OEBPS/${href}`, data: bytes });
-            onLog(
-              `[IMG] Cap. ${i + 1} OK -> ${href} (${mime}${finalMime !== mime ? ` -> ${finalMime}` : ''}, ${(bytes.length / 1024).toFixed(1)} KB${converted ? ', otimizada' : ''}) <- ${usedUrl}`,
-              'debug'
-            );
-          }
-        } else {
-          onLog(`[IMG] Cap. ${i + 1} reutilizada -> ${imgRec.href} <- ${imgInfo.originalUrl}`, 'debug');
+          data = {
+            bytes,
+            mime,
+            finalMime,
+            converted,
+            usedUrl,
+            dims: readImageDimensions(bytes, finalMime),
+            contentHash: `${finalMime}:${hashImageBytes(bytes)}`
+          };
+          fetchedUrlCache.set(imgInfo.originalUrl, data);
         }
-        imgInfo.element.setAttribute('src', `../${imgRec.href}`);
+        resolvedImgs.push({ imgInfo, data });
       } catch (err) {
         if (err.name === 'AbortError') throw err;
         failedImagesCount++;
@@ -368,22 +430,101 @@ export async function buildEpubBlob({
       }
     }
 
-    rewriteInternalChapterLinks(parsed.nodes);
+    let survivingImgs = resolvedImgs;
+    if (applyComicFilter && resolvedImgs.length > 0) {
+      const kept = filterComicImagesWithFallback(
+        resolvedImgs.map((r) => ({
+          url: r.imgInfo.originalUrl,
+          alt: r.imgInfo.element?.getAttribute?.('alt') || '',
+          dims: r.data.dims,
+          ref: r
+        })),
+        { filterSmall: true }
+      );
+      const keptSet = new Set(kept.map((k) => k.ref));
+      for (const r of resolvedImgs) {
+        if (!keptSet.has(r)) {
+          r.imgInfo.element.remove();
+          const topIdx = Array.isArray(parsed.nodes) ? parsed.nodes.indexOf(r.imgInfo.element) : -1;
+          if (topIdx !== -1) parsed.nodes.splice(topIdx, 1);
+        }
+      }
+      if (keptSet.size < resolvedImgs.length) {
+        onLog(
+          `[COMIC] Cap. ${i + 1}: ${resolvedImgs.length - keptSet.size} ícone(s)/banner(s) pequeno(s) removido(s).`,
+          'debug'
+        );
+      }
+      survivingImgs = resolvedImgs.filter((r) => keptSet.has(r));
+    }
+
+    const pageRecords = [];
+    for (const r of survivingImgs) {
+      const imgRec = commitImageRecord(r.imgInfo, r.data, i);
+      r.imgInfo.element.setAttribute('src', `../${imgRec.href}`);
+      pageRecords.push({
+        imgRec,
+        dims: r.data.dims,
+        alt: r.imgInfo.element?.getAttribute?.('alt') || ''
+      });
+    }
 
     const chNum = String(i + 1).padStart(4, '0');
-    const href = `text/ch_${chNum}.xhtml`;
-    const xhtml = parsed.serialize('../styles/stylesheet.css', epub3, {
-      popupFootnotes: epub3 && options.popupFootnotes !== false
-    });
-    entries.push({ name: `OEBPS/${href}`, data: xhtml });
-
     const navTitle = parsed.chapter.displayTitle || parsed.chapterTitle;
-    chapterRecords.push({
-      id: `ch_${chNum}`,
-      href,
-      navTitle,
-      chapter: parsed.chapter
-    });
+
+    if (fixedLayout && pageRecords.length > 0) {
+      let firstPageHref = '';
+      for (let pIdx = 0; pIdx < pageRecords.length; pIdx++) {
+        const pg = pageRecords[pIdx];
+        const pgNum = String(pIdx + 1).padStart(4, '0');
+        const pageId = `ch_${chNum}_p${pgNum}`;
+        const pageHref = `text/${pageId}.xhtml`;
+        if (!firstPageHref) firstPageHref = pageHref;
+        const pageXhtml = buildFixedLayoutPageXhtml({
+          title: pageRecords.length > 1 ? `${navTitle} (${pIdx + 1}/${pageRecords.length})` : navTitle,
+          imageHref: `../${pg.imgRec.href}`,
+          alt: pg.alt || navTitle,
+          width: pg.dims?.width || 1000,
+          height: pg.dims?.height || 1400,
+          lang: metadata.language || 'pt',
+          stylesheetHref: '../styles/fxl.css'
+        });
+        entries.push({ name: `OEBPS/${pageHref}`, data: pageXhtml });
+        const pageSpread =
+          pg.dims && pg.dims.width > pg.dims.height * 1.15 ? 'rendition:page-spread-center' : '';
+        spineRecords.push({
+          id: pageId,
+          href: pageHref,
+          pageSpread,
+          reflowable: false
+        });
+      }
+      chapterRecords.push({
+        id: `ch_${chNum}`,
+        href: firstPageHref,
+        navTitle,
+        chapter: parsed.chapter
+      });
+    } else {
+      rewriteInternalChapterLinks(parsed.nodes);
+      const href = `text/ch_${chNum}.xhtml`;
+      const xhtml = parsed.serialize('../styles/stylesheet.css', epub3, {
+        popupFootnotes: epub3 && options.popupFootnotes !== false
+      });
+      entries.push({ name: `OEBPS/${href}`, data: xhtml });
+
+      chapterRecords.push({
+        id: `ch_${chNum}`,
+        href,
+        navTitle,
+        chapter: parsed.chapter
+      });
+      spineRecords.push({
+        id: `ch_${chNum}`,
+        href,
+        reflowable: fixedLayout
+      });
+    }
   }
 
   // End-of-Book page (Colophon / Closing)
@@ -487,7 +628,7 @@ export async function buildEpubBlob({
       epub3,
       coverItem,
       hasCoverPage,
-      coverUsesSvg: Boolean(options.useSvgForImages),
+      coverUsesSvg,
       hasInfoPage,
       hasEndPage,
       includeTocPage,
@@ -495,7 +636,10 @@ export async function buildEpubBlob({
       tocHeading,
       startLabel,
       startHref,
+      fixedLayout,
+      pageProgressionDirection,
       chapterRecords,
+      spineRecords,
       imageRecords
     })
   });
@@ -503,8 +647,9 @@ export async function buildEpubBlob({
   onProgress({ phase: 'packaging' });
   const zipBlob = await createZipBlob(entries);
   const buildMs = Date.now() - buildStartedAt;
+  const comicTag = effectiveComicMode !== 'reflowable' ? `, layout=${effectiveComicMode}${fixedLayout ? ' (FXL)' : ''}` : '';
   onLog?.(
-    `[BUILD] EPUB ${epub3 ? '3' : '2'} empacotado em ${buildMs}ms (${chapterRecords.length} caps, capa=${hasCoverPage ? 'sim' : 'não'}, ${imageRecords.length} imagem(ns)${failedImagesCount > 0 ? `, falhasImg=${failedImagesCount}` : ''}, ${(zipBlob.size / 1024).toFixed(1)} KB)`,
+    `[BUILD] EPUB ${epub3 ? '3' : '2'} empacotado em ${buildMs}ms (${chapterRecords.length} caps, ${spineRecords.length} docs spine, capa=${hasCoverPage ? 'sim' : 'não'}, ${imageRecords.length} imagem(ns)${comicTag}${failedImagesCount > 0 ? `, falhasImg=${failedImagesCount}` : ''}, ${(zipBlob.size / 1024).toFixed(1)} KB)`,
     'debug'
   );
   return zipBlob;

@@ -42,6 +42,10 @@ export const DEFAULT_OPTIONS = {
   pdfMargins: 'standard',
   pdfChapterBreak: true,
   mdYamlFrontmatter: false,
+  comicLayoutMode: 'auto',
+  filterSmallComicImages: true,
+  cbzIncludeComicInfo: true,
+  scrollLazyImages: false,
   parserId: 'auto',
   extractionMode: 'auto',
   smartAskAmbiguous: true,
@@ -317,9 +321,14 @@ export function getOriginDomain(rawUrl) {
   return host || 'local';
 }
 
-export function getCacheKey(chapterUrl, parserId = state.activeParser?.id || 'auto') {
+export function getCacheKey(
+  chapterUrl,
+  parserId = state.activeParser?.id || 'auto',
+  { forceIncludeImages = false } = {}
+) {
+  const effectiveSkipImages = forceIncludeImages ? false : Boolean(state.options.skipImages);
   const stripPatterns = String(state.options.customStripPatterns || '').trim();
-  const baseKey = `${normalizeUrl(chapterUrl)}|${parserId || 'auto'}|${Boolean(state.options.skipImages)}|${Boolean(state.options.removeNavLinks)}|${state.options.customContentSelector || ''}|${state.options.customExcludeSelector || ''}`;
+  const baseKey = `${normalizeUrl(chapterUrl)}|${parserId || 'auto'}|${effectiveSkipImages}|${Boolean(state.options.removeNavLinks)}|${state.options.customContentSelector || ''}|${state.options.customExcludeSelector || ''}`;
   return stripPatterns ? `${baseKey}|${stripPatterns}` : baseKey;
 }
 

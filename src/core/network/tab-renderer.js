@@ -285,6 +285,7 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
             const textLen = (document.body?.innerText || '').trim().length;
             const linkCount = document.querySelectorAll('a[href]').length;
             const pCount = document.querySelectorAll('p').length;
+            const imgCount = document.querySelectorAll('img').length;
             let selectorReady = false;
             if (targetSelector) {
               try {
@@ -298,9 +299,10 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
               textLen,
               linkCount,
               pCount,
+              imgCount,
               selectorReady,
               skeletonVisible,
-              sig: `${textLen}:${linkCount}:${pCount}:${selectorReady ? 1 : 0}:${skeletonVisible ? 1 : 0}`
+              sig: `${textLen}:${linkCount}:${pCount}:${imgCount}:${selectorReady ? 1 : 0}:${skeletonVisible ? 1 : 0}`
             };
           };
           const check = () => {
@@ -312,7 +314,7 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
             const nearTimeout = Date.now() - started >= Math.max(800, timeoutMs - 500);
             const hasContent = targetSelector
               ? m.selectorReady && (!m.skeletonVisible || nearTimeout)
-              : (m.textLen >= 220 || m.pCount >= 2 || m.linkCount >= 8) && (!m.skeletonVisible || nearTimeout);
+              : (m.textLen >= 220 || m.pCount >= 2 || m.linkCount >= 8 || m.imgCount >= 3) && (!m.skeletonVisible || nearTimeout);
             if (m.sig !== lastSig) {
               lastSig = m.sig;
               if (stableTimer) clearTimeout(stableTimer);
@@ -357,6 +359,62 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
  * Render a page inside a browser tab (or read an existing open tab) to extract
  * JavaScript/SPA/React-hydrated DOM when plain background fetch() is insufficient.
  */
+async function scrollLazyImagesInTab(tabId, signal) {
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  let abortListener = null;
+  try {
+    const scriptPromise = chrome.scripting.executeScript({
+      target: { tabId },
+      func: () =>
+        new Promise((resolve) => {
+          const started = Date.now();
+          const maxDurationMs = 3500;
+          const maxSteps = 14;
+          let steps = 0;
+          const finish = () => {
+            clearInterval(timer);
+            clearTimeout(hardCap);
+            window.scrollTo?.(0, 0);
+            resolve(true);
+          };
+          const stepScroll = () => {
+            const totalHeight = Math.max(
+              document.body?.scrollHeight || 0,
+              document.documentElement?.scrollHeight || 0
+            );
+            const viewH = Math.max(400, window.innerHeight || 800);
+            const nextY = Math.min(totalHeight, (steps + 1) * Math.round(viewH * 0.85));
+            window.scrollTo?.(0, nextY);
+            steps++;
+            if (nextY >= totalHeight - viewH || steps >= maxSteps || Date.now() - started >= maxDurationMs) {
+              setTimeout(finish, 180);
+            }
+          };
+          const timer = setInterval(stepScroll, 220);
+          const hardCap = setTimeout(finish, maxDurationMs);
+          stepScroll();
+        })
+    });
+    if (signal) {
+      await Promise.race([
+        scriptPromise,
+        new Promise((_, reject) => {
+          abortListener = () => reject(new DOMException('Aborted', 'AbortError'));
+          signal.addEventListener('abort', abortListener, { once: true });
+        })
+      ]);
+    } else {
+      await scriptPromise;
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+  } finally {
+    if (signal && abortListener) {
+      signal.removeEventListener('abort', abortListener);
+    }
+  }
+}
+
 export async function fetchRenderedTabDocument(
   url,
   {
@@ -366,6 +424,7 @@ export async function fetchRenderedTabDocument(
     preferOpenTab = true,
     tabPool = null,
     waitForSelector = '',
+    scrollLazyImages = false,
     onLog = null,
     signal
   } = {}
@@ -457,6 +516,9 @@ export async function fetchRenderedTabDocument(
 
   const extractFromTab = async (targetTabId) => {
     await waitForDomStabilityInTab(targetTabId, waitMs, signal, waitForSelector);
+    if (scrollLazyImages) {
+      await scrollLazyImagesInTab(targetTabId, signal);
+    }
     const injected = await chrome.scripting.executeScript({
       target: { tabId: targetTabId },
       func: () => ({

@@ -112,6 +112,10 @@ export function syncOptionsToUi() {
   $('opt-pdf-margins').value = o.pdfMargins || 'standard';
   $('opt-pdf-chapter-break').checked = o.pdfChapterBreak !== false;
   $('opt-md-yaml').checked = Boolean(o.mdYamlFrontmatter);
+  if ($('opt-comic-layout')) $('opt-comic-layout').value = o.comicLayoutMode || 'auto';
+  if ($('opt-comic-filter-small')) $('opt-comic-filter-small').checked = o.filterSmallComicImages !== false;
+  if ($('opt-cbz-comicinfo')) $('opt-cbz-comicinfo').checked = o.cbzIncludeComicInfo !== false;
+  if ($('opt-scroll-lazy-images')) $('opt-scroll-lazy-images').checked = Boolean(o.scrollLazyImages);
   $('opt-parser').value = o.parserId;
   if ($('adv-extraction-mode')) $('adv-extraction-mode').value = o.extractionMode || 'auto';
   if ($('opt-extraction-mode')) $('opt-extraction-mode').value = o.extractionMode || 'auto';
@@ -240,6 +244,16 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
     pdfMargins: $('opt-pdf-margins').value || 'standard',
     pdfChapterBreak: $('opt-pdf-chapter-break').checked,
     mdYamlFrontmatter: $('opt-md-yaml').checked,
+    comicLayoutMode: $('opt-comic-layout')?.value || state.options.comicLayoutMode || 'auto',
+    filterSmallComicImages: $('opt-comic-filter-small')
+      ? $('opt-comic-filter-small').checked
+      : state.options.filterSmallComicImages !== false,
+    cbzIncludeComicInfo: $('opt-cbz-comicinfo')
+      ? $('opt-cbz-comicinfo').checked
+      : state.options.cbzIncludeComicInfo !== false,
+    scrollLazyImages: $('opt-scroll-lazy-images')
+      ? $('opt-scroll-lazy-images').checked
+      : Boolean(state.options.scrollLazyImages),
     parserId: $('opt-parser').value || 'auto',
     extractionMode: markExtractionCustom
       ? 'custom'

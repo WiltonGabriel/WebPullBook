@@ -58,6 +58,7 @@ export async function fetchDocumentWithOptions(url, options = {}, signal) {
       tabId: options.tabId ?? null,
       preferOpenTab,
       waitForSelector: options.waitForSelector || '',
+      scrollLazyImages: Boolean(options.scrollLazyImages),
       onLog,
       signal
     });
@@ -81,6 +82,7 @@ export async function fetchDocumentWithOptions(url, options = {}, signal) {
         tabId: options.tabId ?? null,
         preferOpenTab,
         waitForSelector: options.waitForSelector || '',
+        scrollLazyImages: Boolean(options.scrollLazyImages),
         onLog,
         signal
       });
