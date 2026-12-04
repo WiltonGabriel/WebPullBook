@@ -1,7 +1,7 @@
 import { AI_PROVIDERS, buildEpubStylesheet, testAiProviderConnection } from '../../core/parser-engine.js';
 import { genericHtmlParser } from '../../parsers/generic-html.js';
 import { $, DEFAULT_OPTIONS, state, t } from '../state.js';
-import { initConfirmModal, openConfirmModal, showBanner } from '../ui/logger.js';
+import { appendLog, initConfirmModal, openConfirmModal, showBanner } from '../ui/logger.js';
 import {
   applyExtractionMode,
   applyThemeChoice,
@@ -200,8 +200,7 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
       state.aiResult = null;
       populateAiModelSuggestions([]);
       if ($('ai-test-result')) $('ai-test-result').classList.add('hidden');
-      if ($('opt-ai-api-key')) $('opt-ai-api-key').type = 'password';
-      if ($('btn-toggle-ai-key-visibility')) $('btn-toggle-ai-key-visibility').setAttribute('aria-pressed', 'false');
+      if ($('opt-ai-api-key')) $('opt-ai-api-key').value = '';
     })
   );
 
@@ -315,7 +314,6 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
   for (const fieldId of [
     'opt-ai-model',
     'opt-ai-base-url',
-    'opt-ai-api-key',
     'opt-request-timeout-sec',
     'opt-spa-timeout-sec',
     'opt-skip-short-chapters',
@@ -327,17 +325,35 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     });
   }
 
-  $('btn-toggle-ai-key-visibility')?.addEventListener('click', () => {
+  $('btn-save-ai-key')?.addEventListener('click', async () => {
     const keyInput = $('opt-ai-api-key');
-    const toggleBtn = $('btn-toggle-ai-key-visibility');
-    if (!keyInput || !toggleBtn) return;
-    const nextType = keyInput.type === 'password' ? 'text' : 'password';
-    keyInput.type = nextType;
-    toggleBtn.setAttribute('aria-pressed', nextType === 'text' ? 'true' : 'false');
+    const draft = (keyInput?.value || '').trim();
+    if (!draft) {
+      showBanner(t('aiKeySaveEmptyMsg'), 'info');
+      return;
+    }
+    state.options.aiApiKey = draft;
+    if (keyInput) keyInput.value = '';
+    readOptionsFromUi();
+    await saveOptions();
+    updateAiProviderFieldsUi();
+    appendLog('[AI] Chave/token de API salvo localmente (modo somente gravação).', 'info');
+    showBanner(t('aiKeySavedBanner'), 'success');
+  });
+
+  $('btn-clear-ai-key')?.addEventListener('click', async () => {
+    state.options.aiApiKey = '';
+    if ($('opt-ai-api-key')) $('opt-ai-api-key').value = '';
+    readOptionsFromUi();
+    await saveOptions();
+    updateAiProviderFieldsUi();
+    appendLog('[AI] Chave/token de API removido.', 'info');
+    showBanner(t('aiKeyClearedBanner'), 'info');
   });
 
   $('btn-test-ai-connection')?.addEventListener('click', async () => {
     readOptionsFromUi();
+    const effectiveKey = ($('opt-ai-api-key')?.value || '').trim() || state.options.aiApiKey;
     const resEl = $('ai-test-result');
     const btn = $('btn-test-ai-connection');
     if (btn) btn.disabled = true;
@@ -348,7 +364,7 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     try {
       const result = await testAiProviderConnection({
         provider: state.options.aiProvider,
-        apiKey: state.options.aiApiKey,
+        apiKey: effectiveKey,
         baseUrl: state.options.aiBaseUrl,
         model: state.options.aiModel
       });

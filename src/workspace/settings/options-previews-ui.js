@@ -162,11 +162,14 @@ export function updateAiProviderFieldsUi() {
   const baseEl = $('opt-ai-base-url');
   const keyEl = $('opt-ai-api-key');
   const keyWrap = $('ai-key-field-wrap');
-  const toggleBtn = $('btn-toggle-ai-key-visibility');
+  const saveKeyBtn = $('btn-save-ai-key');
+  const clearKeyBtn = $('btn-clear-ai-key');
+  const keyStatusEl = $('ai-key-status');
   const helpEl = $('ai-provider-help');
   if (!provEl) return;
   const cfg = AI_PROVIDERS[provEl.value] || AI_PROVIDERS.gemini;
   const keyDisabled = cfg.id === 'ollama';
+  const hasSavedKey = Boolean(String(state.options.aiApiKey || '').trim());
   if (modelEl) {
     modelEl.placeholder = cfg.defaultModel;
   }
@@ -177,14 +180,24 @@ export function updateAiProviderFieldsUi() {
     keyEl.disabled = keyDisabled;
     keyEl.placeholder = keyDisabled
       ? t('placeholderAiKeyNotUsed')
-      : cfg.isLocal
-        ? t('placeholderAiKeyOptional')
-        : cfg.id === 'gemini'
-          ? 'AIza...'
-          : 'sk-...';
+      : hasSavedKey
+        ? t('placeholderAiKeySaved')
+        : cfg.isLocal
+          ? t('placeholderAiKeyOptional')
+          : cfg.id === 'gemini'
+            ? 'AIza...'
+            : 'sk-...';
   }
-  if (toggleBtn) {
-    toggleBtn.disabled = keyDisabled;
+  if (saveKeyBtn) {
+    saveKeyBtn.disabled = keyDisabled;
+  }
+  if (clearKeyBtn) {
+    clearKeyBtn.disabled = keyDisabled;
+    clearKeyBtn.classList.toggle('hidden', keyDisabled || !hasSavedKey);
+  }
+  if (keyStatusEl) {
+    keyStatusEl.textContent = !keyDisabled && hasSavedKey ? t('aiKeySavedStatus') : '';
+    keyStatusEl.classList.toggle('hidden', keyDisabled || !hasSavedKey);
   }
   if (keyWrap) {
     keyWrap.classList.toggle('muted-field', cfg.isLocal);

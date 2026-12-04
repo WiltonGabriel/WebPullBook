@@ -128,7 +128,7 @@ export function syncOptionsToUi() {
   if ($('opt-ai-provider')) $('opt-ai-provider').value = AI_PROVIDERS[o.aiProvider] ? o.aiProvider : 'gemini';
   if ($('opt-ai-model')) $('opt-ai-model').value = o.aiModel ?? '';
   if ($('opt-ai-base-url')) $('opt-ai-base-url').value = o.aiBaseUrl || '';
-  if ($('opt-ai-api-key')) $('opt-ai-api-key').value = o.aiApiKey || '';
+  if ($('opt-ai-api-key')) $('opt-ai-api-key').value = '';
   updateAiProviderFieldsUi();
   $('opt-list-selector').value = o.customListSelector;
   $('opt-content-selector').value = o.customContentSelector;
@@ -262,7 +262,7 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
     aiEnabled: $('opt-ai-enabled') ? $('opt-ai-enabled').checked : Boolean(state.options.aiEnabled),
     aiConsentAccepted: Boolean(state.options.aiConsentAccepted),
     aiProvider: $('opt-ai-provider')?.value || state.options.aiProvider || 'gemini',
-    aiApiKey: ($('opt-ai-api-key')?.value ?? state.options.aiApiKey ?? '').trim(),
+    aiApiKey: String(state.options.aiApiKey || '').trim(),
     aiBaseUrl: ($('opt-ai-base-url')?.value ?? state.options.aiBaseUrl ?? '').trim(),
     aiModel: ($('opt-ai-model')?.value ?? state.options.aiModel ?? '').trim(),
     customListSelector: $('opt-list-selector').value.trim(),

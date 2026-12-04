@@ -360,7 +360,7 @@ test('stripSensitiveOptions removes aiApiKey and sanitizeImportedOptions validat
   assert.equal(invalidProvider.aiProvider, DEFAULT_OPTIONS.aiProvider);
 });
 
-test('Timeout options clamp cleanly and AI key visibility toggle switches input type and aria-pressed', () => {
+test('Timeout options clamp cleanly and AI key saves in write-only mode without reveal', async () => {
   const clampedLow = sanitizeImportedOptions({ requestTimeoutSec: 1, spaTimeoutSec: 0 });
   assert.equal(clampedLow.requestTimeoutSec, 5);
   assert.equal(clampedLow.spaTimeoutSec, 5);
@@ -370,19 +370,46 @@ test('Timeout options clamp cleanly and AI key visibility toggle switches input 
   assert.equal(clampedHigh.spaTimeoutSec, 60);
 
   mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  const stored = {};
+  globalThis.chrome = {
+    storage: {
+      local: {
+        get: async (k) => ({ [k]: stored[k] }),
+        set: async (obj) => Object.assign(stored, obj)
+      }
+    }
+  };
   wireSettingsIoEvents({ applyLanguageChoice: () => {} });
+
   const keyInput = globalThis.document.getElementById('opt-ai-api-key');
-  const toggleBtn = globalThis.document.getElementById('btn-toggle-ai-key-visibility');
-  assert.equal(keyInput.type, 'password');
-  assert.equal(toggleBtn.getAttribute('aria-pressed'), 'false');
+  const saveKeyBtn = globalThis.document.getElementById('btn-save-ai-key');
+  const clearKeyBtn = globalThis.document.getElementById('btn-clear-ai-key');
+  const statusEl = globalThis.document.getElementById('ai-key-status');
 
-  toggleBtn.click();
-  assert.equal(keyInput.type, 'text');
-  assert.equal(toggleBtn.getAttribute('aria-pressed'), 'true');
-
-  toggleBtn.click();
+  assert.equal(globalThis.document.getElementById('btn-toggle-ai-key-visibility'), null);
   assert.equal(keyInput.type, 'password');
-  assert.equal(toggleBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(clearKeyBtn.classList.contains('hidden'), true);
+
+  keyInput.value = 'AIza-Secret-Write-Only-123';
+  saveKeyBtn.click();
+  await new Promise((r) => setTimeout(r, 20));
+
+  assert.equal(state.options.aiApiKey, 'AIza-Secret-Write-Only-123');
+  assert.equal(keyInput.value, '');
+  assert.equal(clearKeyBtn.classList.contains('hidden'), false);
+  assert.equal(statusEl.classList.contains('hidden'), false);
+  assert.match(statusEl.textContent, /não pode ser visualizada/i);
+
+  syncOptionsToUi();
+  assert.equal(keyInput.value, '');
+  assert.equal(state.options.aiApiKey, 'AIza-Secret-Write-Only-123');
+
+  clearKeyBtn.click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(state.options.aiApiKey, '');
+  assert.equal(clearKeyBtn.classList.contains('hidden'), true);
+  assert.equal(statusEl.classList.contains('hidden'), true);
 });
 
 test('Domain Rules v2 support pause/resume, strategic active bar, native-parser conflict guard, and full CRUD modal', async () => {

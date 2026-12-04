@@ -278,9 +278,6 @@ export function buildAiDomDigest({
   }
 
   const h1El = indexDoc?.querySelector?.('h1') || null;
-  const coverHintEl =
-    indexDoc?.querySelector?.('.thumb img, .cover img, .book-cover img, img[class*="cover"], img[itemprop="image"]') ||
-    null;
 
   return {
     index: {
@@ -288,8 +285,7 @@ export function buildAiDomDigest({
       title: normalizeSpaces(indexDoc?.title || '').slice(0, 120),
       h1: normalizeSpaces(h1El?.textContent || '').slice(0, 120),
       metadataHints: {
-        h1Selector: h1El ? buildReadableSelector(h1El, indexDoc) : '',
-        coverSelector: coverHintEl ? buildReadableSelector(coverHintEl, indexDoc) : ''
+        h1Selector: h1El ? buildReadableSelector(h1El, indexDoc) : ''
       },
       hasMain: Boolean(indexDoc?.querySelector?.('main')),
       hasArticle: Boolean(indexDoc?.querySelector?.('article')),

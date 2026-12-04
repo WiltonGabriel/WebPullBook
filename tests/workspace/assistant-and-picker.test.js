@@ -305,9 +305,10 @@ test('AI Assistant shows dismissible inline notice near Analyze button, disables
 
   const provEl = globalThis.document.getElementById('opt-ai-provider');
   const keyInput = globalThis.document.getElementById('opt-ai-api-key');
-  const keyBtn = globalThis.document.getElementById('btn-toggle-ai-key-visibility');
+  const keyBtn = globalThis.document.getElementById('btn-save-ai-key');
   const helpEl = globalThis.document.getElementById('ai-provider-help');
 
+  state.options.aiApiKey = '';
   provEl.value = 'ollama';
   updateAiProviderFieldsUi();
   assert.equal(keyInput.disabled, true);

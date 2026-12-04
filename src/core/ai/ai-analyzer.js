@@ -54,7 +54,7 @@ Additionally, WebPullBook supports Declarative Rule v2 selectors and regex filte
 - "urlIncludeRegex" / "urlExcludeRegex": JS regex strings (without surrounding slashes) filtering extracted chapter URLs (for example urlExcludeRegex: "\\/(?:pdf|epub|comments?)\\/").
 - "titleSelector" / "titleExcludeSelector": CSS selectors inside each list item to keep only the chapter title or strip trailing dates/badges (for example titleExcludeSelector: ".epl-date, time, .new-badge").
 - "chapterOrder": "auto" | "asc" | "desc" (default "auto" sorts chapters ascending automatically).
-- Optional metadata & reading overrides: "bookTitleSelector", "authorSelector", "coverSelector", "synopsisSelector", "chapterTitleSelector", "contentSelector", "excludeSelector", "stripPatterns", plus "requiresTabRender": true when JavaScript must render the page in a tab first.
+- Optional metadata & reading overrides: "bookTitleSelector", "authorSelector", "synopsisSelector", "chapterTitleSelector", "contentSelector", "excludeSelector", "stripPatterns", plus "requiresTabRender": true when JavaScript must render the page in a tab first. Do NOT extract or override book cover images — WebPullBook handles covers natively via the parser and Cover Editor.
 
 WebPullBook CANNOT handle automatically:
 - Interactive JS-only buttons with unpredictable/random UUID/slug URLs and no "Start Reading" or URL pattern.
@@ -86,7 +86,6 @@ Before submitting your final rule, you MAY call a read-only local DOM tool by re
     "chapterOrder": "auto" | "asc" | "desc",
     "bookTitleSelector": string,
     "authorSelector": string,
-    "coverSelector": string,
     "synopsisSelector": string,
     "chapterTitleSelector": string,
     "contentSelector": string,
@@ -138,7 +137,7 @@ function normalizeAiPlan(raw) {
     chapterOrder: order,
     bookTitleSelector: String(src.bookTitleSelector || '').trim().slice(0, 240),
     authorSelector: String(src.authorSelector || '').trim().slice(0, 240),
-    coverSelector: String(src.coverSelector || '').trim().slice(0, 240),
+    coverSelector: '',
     synopsisSelector: String(src.synopsisSelector || '').trim().slice(0, 240),
     chapterTitleSelector: String(src.chapterTitleSelector || '').trim().slice(0, 240),
     contentSelector: String(src.contentSelector || '').trim().slice(0, 240),
@@ -213,7 +212,6 @@ export function validateAiExtractionPlan(
     ['titleExcludeSelector', plan.titleExcludeSelector],
     ['bookTitleSelector', plan.bookTitleSelector],
     ['authorSelector', plan.authorSelector],
-    ['coverSelector', plan.coverSelector],
     ['synopsisSelector', plan.synopsisSelector],
     ['chapterTitleSelector', plan.chapterTitleSelector]
   ]) {
@@ -227,7 +225,7 @@ export function validateAiExtractionPlan(
   }
 
   if (indexDoc) {
-    metadata = extractMetadataWithDeclarativeRule(indexDoc, indexUrl, plan);
+    metadata = extractMetadataWithDeclarativeRule(indexDoc, indexUrl, { ...plan, coverSelector: '' });
   }
 
   if (plan.needsDedicatedParser || plan.strategy === 'unsupported') {

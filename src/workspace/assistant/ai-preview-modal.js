@@ -28,7 +28,6 @@ export function hasSavableAiSelectors(plan) {
       plan?.titleExcludeSelector ||
       plan?.bookTitleSelector ||
       plan?.authorSelector ||
-      plan?.coverSelector ||
       plan?.synopsisSelector ||
       plan?.chapterTitleSelector ||
       plan?.contentSelector ||
@@ -76,7 +75,6 @@ export function renderAiPreviewModal() {
       ['next', plan.nextSelector],
       ['bookTitle', plan.bookTitleSelector],
       ['author', plan.authorSelector],
-      ['cover', plan.coverSelector],
       ['synopsis', plan.synopsisSelector],
       ['tab', plan.requiresTabRender ? 'SPA' : '']
     ]) {

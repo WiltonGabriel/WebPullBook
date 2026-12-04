@@ -1101,9 +1101,11 @@
                   <div class="field" id="ai-key-field-wrap">
                     <label for="opt-ai-api-key" data-i18n="labelAiApiKey">Chave / Token da API</label>
                     <div class="input-with-picker">
-                      <input id="opt-ai-api-key" type="password" autocomplete="off" placeholder="AIza... / sk-...">
-                      <button type="button" id="btn-toggle-ai-key-visibility" class="btn ghost sm" data-wpb-icon="eye" data-wpb-icon-only="true" data-i18n-aria="ariaToggleKeyVisibility" data-i18n-title="ariaToggleKeyVisibility" aria-label="Mostrar/ocultar chave" title="Mostrar/ocultar chave" aria-pressed="false"></button>
+                      <input id="opt-ai-api-key" type="password" autocomplete="new-password" placeholder="AIza... / sk-...">
+                      <button type="button" id="btn-save-ai-key" class="btn secondary sm" data-i18n="btnSaveAiKey">Salvar chave</button>
+                      <button type="button" id="btn-clear-ai-key" class="btn ghost sm hidden" data-i18n="btnClearAiKey">Remover</button>
                     </div>
+                    <p id="ai-key-status" class="muted sm mt-xs hidden" role="status" aria-live="polite"></p>
                   </div>
                 </div>
                 <p id="ai-provider-help" class="muted sm mt-xs"></p>

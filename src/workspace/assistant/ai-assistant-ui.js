@@ -72,14 +72,23 @@ async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
   state.options.customChapterOrder = ['auto', 'asc', 'desc'].includes(plan.chapterOrder) ? plan.chapterOrder : 'auto';
   state.options.customBookTitleSelector = plan.bookTitleSelector || '';
   state.options.customAuthorSelector = plan.authorSelector || '';
-  state.options.customCoverSelector = plan.coverSelector || '';
   state.options.customSynopsisSelector = plan.synopsisSelector || '';
   state.options.customChapterTitleSelector = plan.chapterTitleSelector || '';
   readOptionsFromUi();
 
   const metaOverride = result?.validation?.metadata || {};
-  if (Object.keys(metaOverride).length > 0) {
-    state.metadata = { ...state.metadata, ...metaOverride };
+  const safeMetaPatch = {};
+  if (metaOverride.title && (!state.metadata.title || state.metadata.title === 'WebPullBook')) {
+    safeMetaPatch.title = metaOverride.title;
+  }
+  if (metaOverride.author && (!state.metadata.author || state.metadata.author === '<unknown>')) {
+    safeMetaPatch.author = metaOverride.author;
+  }
+  if (metaOverride.synopsis && !state.metadata.synopsis) {
+    safeMetaPatch.synopsis = metaOverride.synopsis;
+  }
+  if (Object.keys(safeMetaPatch).length > 0) {
+    state.metadata = { ...state.metadata, ...safeMetaPatch };
     syncMetadataToUi();
   }
 

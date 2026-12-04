@@ -6,7 +6,8 @@ import {
   assertSafeAiEndpointUrl,
   buildAiDomDigest,
   listAiProviderModels,
-  testAiProviderConnection
+  testAiProviderConnection,
+  validateAiExtractionPlan
 } from '../../src/core/parser-engine.js';
 
 let restoreDom;
@@ -658,4 +659,35 @@ test('analyzePageWithAi maps request timeouts cleanly, supports AbortController 
   });
   assert.equal(logs.some((l) => /\[AI\] Digest:/.test(l.msg) && l.level === 'debug'), true);
   assert.equal(logs.some((l) => /\[AI\] Etapa 1\/\d+:/.test(l.msg) && l.level === 'debug'), true);
+});
+
+test('AI digest and validator never suggest or override book covers', () => {
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <h1 class="book-title">Título Teste</h1>
+    <div class="thumb"><img src="/img/wrong-cover.jpg" alt="Cover"></div>
+    <ul class="toc"><li><a href="/c/1">Ch 1</a></li><li><a href="/c/2">Ch 2</a></li></ul>
+  </body></html>`);
+
+  const digest = buildAiDomDigest({
+    indexDoc,
+    indexUrl: 'https://cover.example/book'
+  });
+  assert.equal(Object.hasOwn(digest.index.metadataHints || {}, 'coverSelector'), false);
+
+  const val = validateAiExtractionPlan(
+    {
+      supported: true,
+      needsDedicatedParser: false,
+      strategy: 'css_links',
+      listSelector: '.toc a',
+      bookTitleSelector: 'h1.book-title',
+      coverSelector: '.thumb img'
+    },
+    { indexDoc, indexUrl: 'https://cover.example/book' }
+  );
+  assert.equal(val.valid, true);
+  assert.equal(val.plan.coverSelector, '');
+  assert.equal(val.metadata.title, 'Título Teste');
+  assert.equal(val.metadata.coverUrl, undefined);
+  assert.equal(val.metadata.coverThumbUrl, undefined);
 });
