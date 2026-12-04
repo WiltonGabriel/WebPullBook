@@ -5,7 +5,7 @@
 import { AI_PROVIDERS, analyzePageWithAi, fetchDocumentWithOptions } from '../../core/parser-engine.js';
 import { handleSaveDomainRule } from '../settings/domain-rules-ui.js';
 import { appendLog, showBanner } from '../ui/logger.js';
-import { readOptionsFromUi, saveOptions } from '../settings/options-storage.js';
+import { readOptionsFromUi, saveOptions, syncMetadataToUi } from '../settings/options-storage.js';
 import { $, state, switchTab, t } from '../state.js';
 import {
   closeDialogClean,
@@ -55,6 +55,7 @@ async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
   if ($('opt-content-selector') && plan.contentSelector) $('opt-content-selector').value = plan.contentSelector;
   if ($('opt-exclude-selector') && plan.excludeSelector) $('opt-exclude-selector').value = plan.excludeSelector;
   if ($('opt-next-selector') && plan.nextSelector) $('opt-next-selector').value = plan.nextSelector;
+  if ($('opt-strip-regex') && plan.stripPatterns) $('opt-strip-regex').value = plan.stripPatterns;
   if (plan.requiresTabRender) {
     if ($('opt-render-with-tab')) $('opt-render-with-tab').checked = true;
     state.seriesRequiresTab = true;
@@ -64,7 +65,23 @@ async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
     if ($('opt-first-chapter-url')) $('opt-first-chapter-url').value = plan.firstChapterUrl;
     state.options.smartFirstChapterUrl = plan.firstChapterUrl;
   }
+  state.options.customUrlIncludeRegex = plan.urlIncludeRegex || '';
+  state.options.customUrlExcludeRegex = plan.urlExcludeRegex || '';
+  state.options.customTitleSelector = plan.titleSelector || '';
+  state.options.customTitleExcludeSelector = plan.titleExcludeSelector || '';
+  state.options.customChapterOrder = ['auto', 'asc', 'desc'].includes(plan.chapterOrder) ? plan.chapterOrder : 'auto';
+  state.options.customBookTitleSelector = plan.bookTitleSelector || '';
+  state.options.customAuthorSelector = plan.authorSelector || '';
+  state.options.customCoverSelector = plan.coverSelector || '';
+  state.options.customSynopsisSelector = plan.synopsisSelector || '';
+  state.options.customChapterTitleSelector = plan.chapterTitleSelector || '';
   readOptionsFromUi();
+
+  const metaOverride = result?.validation?.metadata || {};
+  if (Object.keys(metaOverride).length > 0) {
+    state.metadata = { ...state.metadata, ...metaOverride };
+    syncMetadataToUi();
+  }
 
   const chapters = result?.validation?.chapters || [];
   if (chapters.length > 0 && assistantHooks.applySmartChaptersList) {
@@ -79,7 +96,7 @@ async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
     usedStrategy: `ai:${plan.strategy || 'css_links'}`
   };
   if (saveRule) {
-    await handleSaveDomainRule();
+    await handleSaveDomainRule({ source: 'ai' });
   }
   if (plan.strategy === 'next_crawl' && chapters.length <= 1 && assistantHooks.handleSmartStartNextCrawl) {
     await assistantHooks.handleSmartStartNextCrawl(plan.firstChapterUrl || '');
@@ -117,10 +134,31 @@ export function showSmartAiNotice(msg, { showSettingsBtn = false, isError = fals
   box.classList.remove('hidden');
 }
 
-export async function handleSmartAnalyzeWithAi() {
+function renderAiProgress(info = null) {
+  const el = $('ai-progress-status');
+  if (!el) return;
+  if (!state.aiRunning || !info) {
+    el.textContent = '';
+    el.classList.add('hidden');
+    return;
+  }
+  const { step = 1, maxSteps = 4, action = 'analyze', detail = '' } = info;
+  let text = t('aiProgressStepAnalyze', { step, maxSteps });
+  if (action === 'inspect_html') {
+    text = t('aiProgressStepInspect', { step, maxSteps, detail });
+  } else if (action === 'test_rule') {
+    text = t('aiProgressStepTest', { step, maxSteps, detail });
+  } else if (action === 'iterate') {
+    text = t('aiProgressStepIterate', { step, maxSteps });
+  }
+  el.textContent = text;
+  el.classList.remove('hidden');
+}
+
+export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
   if (state.aiRunning) return;
   if (!state.options.aiConsentAccepted) {
-    openAiDisclaimerModal(() => handleSmartAnalyzeWithAi());
+    openAiDisclaimerModal(() => handleSmartAnalyzeWithAi({ refine }));
     return;
   }
 
@@ -150,10 +188,14 @@ export async function handleSmartAnalyzeWithAi() {
     return;
   }
 
+  const previousPlan = refine && state.aiResult?.plan ? state.aiResult.plan : null;
   state.aiRunning = true;
-  state.aiResult = null;
+  if (!refine) {
+    state.aiResult = null;
+  }
   state.aiAssistantOpen = true;
   assistantHooks.renderSmartAssistant?.();
+  renderAiProgress({ step: 1, maxSteps: 4, action: 'analyze' });
   appendLog(`[AI] ${t('aiAnalyzingMsg', { provider: providerCfg.label })}`, 'info');
 
   try {
@@ -199,7 +241,9 @@ export async function handleSmartAnalyzeWithAi() {
         parserName: state.activeParser?.name || 'Universal Smart Extractor',
         isDedicatedParser: Boolean(state.activeParser?.id && state.activeParser.id !== 'generic-html'),
         chapterCount: state.chapters?.length || 0
-      }
+      },
+      previousPlan,
+      onProgress: (info) => renderAiProgress(info)
     });
 
     state.aiResult = res;
@@ -224,6 +268,7 @@ export async function handleSmartAnalyzeWithAi() {
     showSmartAiNotice(t('aiAnalyzeErrorMsg', { error: err.message }), { showSettingsBtn: true, isError: true });
   } finally {
     state.aiRunning = false;
+    renderAiProgress(null);
     assistantHooks.renderSmartAssistant?.();
   }
 }
@@ -254,6 +299,15 @@ export function renderAiAssistantCard() {
     const lbl = aiBtn.querySelector('.wpb-btn-label');
     if (lbl) lbl.textContent = state.aiRunning ? t('btnSmartAiAnalyzing') : t('btnSmartAiAnalyze');
   }
+  const refineBtn = $('btn-smart-ai-refine');
+  if (refineBtn) {
+    const canRefine = Boolean(state.aiResult?.plan && !state.aiRunning);
+    refineBtn.classList.toggle('hidden', !canRefine);
+    refineBtn.disabled = Boolean(state.aiRunning);
+  }
+  if (!state.aiRunning) {
+    renderAiProgress(null);
+  }
   if ($('smart-ai-digest-details')) {
     $('smart-ai-digest-details').classList.toggle('hidden', !state.aiResult?.digest);
   }
@@ -273,6 +327,7 @@ export function renderAiAssistantCard() {
   let resultCard;
   if (aiRes.ok) {
     const badges = [];
+    if (aiRes.stepsUsed > 1) badges.push(t('aiBadgeStepsUsed', { count: aiRes.stepsUsed }));
     if (aiRes.validation?.contentChars > 0) badges.push(`~${aiRes.validation.contentChars} chars`);
     if (aiRes.plan?.requiresTabRender) badges.push('SPA / Tab');
     if (aiRes.validation?.reorderedToAscending) badges.push(t('aiBadgeOrderFixed'));
@@ -367,7 +422,8 @@ export function wireAiAssistantEvents() {
     assistantHooks.renderSmartAssistant?.();
   });
 
-  $('btn-smart-ai-analyze')?.addEventListener('click', handleSmartAnalyzeWithAi);
+  $('btn-smart-ai-analyze')?.addEventListener('click', () => handleSmartAnalyzeWithAi({ refine: false }));
+  $('btn-smart-ai-refine')?.addEventListener('click', () => handleSmartAnalyzeWithAi({ refine: true }));
   $('btn-dismiss-smart-ai-notice')?.addEventListener('click', hideSmartAiNotice);
   $('btn-smart-open-ai-settings')?.addEventListener('click', () => {
     hideSmartAiNotice();

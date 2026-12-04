@@ -1724,6 +1724,81 @@ dialog::backdrop {
   line-height: 1.2;
 }
 
+.domain-rules-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.active-domain-rule-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.active-rule-info,
+.active-rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.active-rule-domain {
+  font-size: 0.86rem;
+}
+
+.active-rule-pill {
+  border-color: rgba(22, 163, 74, 0.4);
+  background: rgba(22, 163, 74, 0.12);
+  color: var(--ok, #16a34a);
+}
+
+.domain-rule-chip.is-paused,
+.domain-rule-row-card.is-paused {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
+.domain-rules-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.domain-rules-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.domain-rule-row-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  padding: 0.65rem 0.8rem;
+}
+
+.domain-rule-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .domain-rules-list {
   display: flex;
   flex-wrap: wrap;

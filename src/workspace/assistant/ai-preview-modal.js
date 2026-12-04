@@ -21,7 +21,19 @@ export function closeDialogClean(dialog, value = 'cancel') {
 
 export function hasSavableAiSelectors(plan) {
   return Boolean(
-    plan?.listSelector || plan?.contentSelector || plan?.excludeSelector || plan?.nextSelector
+    plan?.listSelector ||
+      plan?.urlIncludeRegex ||
+      plan?.urlExcludeRegex ||
+      plan?.titleSelector ||
+      plan?.titleExcludeSelector ||
+      plan?.bookTitleSelector ||
+      plan?.authorSelector ||
+      plan?.coverSelector ||
+      plan?.synopsisSelector ||
+      plan?.chapterTitleSelector ||
+      plan?.contentSelector ||
+      plan?.excludeSelector ||
+      plan?.nextSelector
   );
 }
 
@@ -42,6 +54,9 @@ export function renderAiPreviewModal() {
     if (aiRes.validation?.reorderedToAscending) {
       parts.push(t('aiPreviewReorderedNote'));
     }
+    if (aiRes.stepsUsed > 1) {
+      parts.push(t('aiBadgeStepsUsed', { count: aiRes.stepsUsed }));
+    }
     summaryEl.textContent = parts.join(' ');
   }
 
@@ -50,9 +65,19 @@ export function renderAiPreviewModal() {
     const pills = [];
     for (const [label, val] of [
       ['list', plan.listSelector],
+      ['urlExcl', plan.urlExcludeRegex],
+      ['urlIncl', plan.urlIncludeRegex],
+      ['title', plan.titleSelector],
+      ['titleExcl', plan.titleExcludeSelector],
+      ['order', plan.chapterOrder && plan.chapterOrder !== 'auto' ? plan.chapterOrder : ''],
+      ['chTitle', plan.chapterTitleSelector],
       ['content', plan.contentSelector],
       ['exclude', plan.excludeSelector],
       ['next', plan.nextSelector],
+      ['bookTitle', plan.bookTitleSelector],
+      ['author', plan.authorSelector],
+      ['cover', plan.coverSelector],
+      ['synopsis', plan.synopsisSelector],
       ['tab', plan.requiresTabRender ? 'SPA' : '']
     ]) {
       if (!val) continue;

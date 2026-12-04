@@ -13,7 +13,7 @@ import { setButtonLabel } from '../icons.js';
 import { $, normalizeRuleDomain, state, t } from '../state.js';
 import { appendLog, hideBanner, openConfirmModal, showBanner } from '../ui/logger.js';
 import { readOptionsFromUi, syncMetadataToUi, updateResetSeriesButtonState } from '../settings/options-storage.js';
-import { applyDomainRuleForUrl } from '../settings/domain-rules-ui.js';
+import { applyDomainRuleForUrl, renderActiveDomainRuleBar } from '../settings/domain-rules-ui.js';
 import { renderSmartAssistant, shouldAutoOpenSmartAssistant } from '../assistant/smart-assistant-ui.js';
 import { getVolumeGroups, hydrateChaptersFromCache, populateRangeSelects, renderAllChapterViews } from './chapters-ui.js';
 import { generateDefaultCoverDataUrl } from './cover-ui.js';
@@ -65,6 +65,16 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
     if ($('smart-first-url')) $('smart-first-url').value = '';
     if ($('smart-second-url')) $('smart-second-url').value = '';
     $('opt-strip-regex').value = '';
+    state.options.customUrlIncludeRegex = '';
+    state.options.customUrlExcludeRegex = '';
+    state.options.customTitleSelector = '';
+    state.options.customTitleExcludeSelector = '';
+    state.options.customChapterOrder = 'auto';
+    state.options.customBookTitleSelector = '';
+    state.options.customAuthorSelector = '';
+    state.options.customCoverSelector = '';
+    state.options.customSynopsisSelector = '';
+    state.options.customChapterTitleSelector = '';
     state.autoFilledSelectors = null;
     state.appliedRuleDomain = '';
     state.smartDiagnostics = null;
@@ -238,6 +248,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
     populateRangeSelects();
     renderAllChapterViews();
     renderSmartAssistant();
+    renderActiveDomainRuleBar();
 
     const loadMs = Date.now() - loadStartedAt;
     appendLog(
@@ -347,6 +358,17 @@ export function resetCurrentSeriesWorkspace({ clearBatch } = {}) {
     if (el) el.value = '';
   }
 
+  state.options.customUrlIncludeRegex = '';
+  state.options.customUrlExcludeRegex = '';
+  state.options.customTitleSelector = '';
+  state.options.customTitleExcludeSelector = '';
+  state.options.customChapterOrder = 'auto';
+  state.options.customBookTitleSelector = '';
+  state.options.customAuthorSelector = '';
+  state.options.customCoverSelector = '';
+  state.options.customSynopsisSelector = '';
+  state.options.customChapterTitleSelector = '';
+
   if ($('opt-ui-lang')) {
     readOptionsFromUi();
   } else {
@@ -378,6 +400,7 @@ export function resetCurrentSeriesWorkspace({ clearBatch } = {}) {
   populateRangeSelects();
   renderAllChapterViews();
   renderSmartAssistant();
+  renderActiveDomainRuleBar();
   updateResetSeriesButtonState();
   appendLog('[RESET] Obra atual limpa da tela.');
   showBanner(t('msgSeriesReset'), 'success');

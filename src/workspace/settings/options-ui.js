@@ -269,6 +269,18 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
     customContentSelector: $('opt-content-selector').value.trim(),
     customExcludeSelector: $('opt-exclude-selector').value.trim(),
     customStripPatterns: $('opt-strip-regex').value,
+    customUrlIncludeRegex: String(state.options.customUrlIncludeRegex || '').trim(),
+    customUrlExcludeRegex: String(state.options.customUrlExcludeRegex || '').trim(),
+    customTitleSelector: String(state.options.customTitleSelector || '').trim(),
+    customTitleExcludeSelector: String(state.options.customTitleExcludeSelector || '').trim(),
+    customChapterOrder: ['auto', 'asc', 'desc'].includes(state.options.customChapterOrder)
+      ? state.options.customChapterOrder
+      : 'auto',
+    customBookTitleSelector: String(state.options.customBookTitleSelector || '').trim(),
+    customAuthorSelector: String(state.options.customAuthorSelector || '').trim(),
+    customCoverSelector: String(state.options.customCoverSelector || '').trim(),
+    customSynopsisSelector: String(state.options.customSynopsisSelector || '').trim(),
+    customChapterTitleSelector: String(state.options.customChapterTitleSelector || '').trim(),
     crawlNextLinks: $('opt-crawl-next').checked,
     delayMs: Math.max(0, Math.min(30000, parseInt($('opt-delay').value, 10) || 0)),
     concurrency: Number.isNaN(concurrencyParsed) ? 1 : Math.max(1, Math.min(6, concurrencyParsed)),

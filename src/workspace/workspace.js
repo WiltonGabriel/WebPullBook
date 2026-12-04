@@ -41,6 +41,7 @@ import {
   updateResetSeriesButtonState
 } from './settings/options-storage.js';
 import { updatePathPreview, updateSaveLocationUi } from './export/directory-handle.js';
+import { wireDomainRulesModalEvents } from './settings/domain-rules-modal.js';
 import { loadDomainRules, renderDomainRules, sanitizeDomainRules } from './settings/domain-rules-ui.js';
 import {
   confirmNewVolumeModal,
@@ -643,6 +644,9 @@ function wireEvents() {
   wireVolumeAndUrlModalEvents();
   wireSettingsIoEvents({ applyLanguageChoice });
   wireSmartAssistantEvents();
+  wireDomainRulesModalEvents({
+    onReloadCurrentSeries: () => state.onSmartReloadRequested?.()
+  });
 
   for (const filterBtn of document.querySelectorAll('.log-filter-btn')) {
     filterBtn.addEventListener('click', () => {

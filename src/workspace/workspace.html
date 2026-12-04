@@ -213,6 +213,8 @@
             </div>
           </div>
 
+          <div id="active-domain-rule-bar" class="active-domain-rule-bar hidden" role="region" aria-live="polite"></div>
+
           <div class="form-grid">
             <div class="field span-2">
               <label for="meta-title" data-i18n="labelTitle">Título</label>
@@ -354,7 +356,9 @@
               <button type="button" id="btn-smart-ai-analyze" class="btn secondary sm" data-wpb-icon="wand">
                 <span class="wpb-btn-label" data-i18n="btnSmartAiAnalyze">Analisar com IA</span>
               </button>
+              <button type="button" id="btn-smart-ai-refine" class="btn ghost sm hidden" data-i18n="btnSmartAiRefine">Refinar com IA</button>
             </div>
+            <p id="ai-progress-status" class="muted sm mt-xs hidden" role="status" aria-live="polite"></p>
             <div id="smart-ai-notice" class="smart-ai-notice hidden mt-sm" role="alert">
               <span id="smart-ai-notice-msg" class="sm"></span>
               <div class="smart-ai-notice-actions">
@@ -749,7 +753,10 @@
                   <p id="selector-test-result" class="muted sm mt-sm hidden" role="status" aria-live="polite"></p>
                 </div>
                 <div class="field span-2">
-                  <label data-i18n="labelDomainRules">Regras Salvas por Domínio</label>
+                  <div class="domain-rules-field-head">
+                    <label data-i18n="labelDomainRules">Regras Salvas por Domínio</label>
+                    <button type="button" id="btn-open-domain-rules-modal" class="btn secondary sm" data-i18n="btnOpenDomainRulesModal">Gerenciar Regras</button>
+                  </div>
                   <div id="domain-rules-list" class="domain-rules-list"></div>
                 </div>
               </div>
@@ -1773,6 +1780,134 @@
       </form>
       <button type="button" id="btn-ai-preview-apply-once" class="btn secondary" data-i18n="btnSmartApplyAiOnce">Aplicar só nesta obra</button>
       <button type="button" id="btn-ai-preview-apply-save" class="btn primary" data-i18n="btnSmartApplyAiSaveRule">Aplicar e Salvar Regra p/ Domínio</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL: GERENCIADOR DE REGRAS POR DOMÍNIO (CRUD) -->
+  <dialog id="domain-rules-modal" class="wide-dialog" closedby="any" aria-labelledby="domain-rules-modal-title">
+    <div class="dialog-header">
+      <div class="row-gap">
+        <h2 id="domain-rules-modal-title" data-i18n="modalDomainRulesTitle">Gerenciar Regras por Domínio</h2>
+        <span id="domain-rules-count" class="pill muted"></span>
+      </div>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <div class="domain-rules-toolbar">
+        <input id="domain-rules-search" type="search" class="grow" data-i18n-placeholder="placeholderDomainRulesSearch" data-i18n-aria="placeholderDomainRulesSearch" placeholder="Filtrar por domínio ou seletor..." aria-label="Filtrar regras por domínio">
+        <div class="row-gap">
+          <button type="button" id="btn-new-domain-rule" class="btn primary sm" data-i18n="btnNewDomainRule">Nova Regra</button>
+          <button type="button" id="btn-export-domain-rules" class="btn secondary sm" data-i18n="btnExportDomainRules">Exportar JSON</button>
+          <button type="button" id="btn-import-domain-rules" class="btn secondary sm" data-i18n="btnImportDomainRules">Importar JSON</button>
+          <input type="file" id="input-import-domain-rules" accept="application/json,.json" hidden>
+        </div>
+      </div>
+
+      <section id="domain-rule-editor-panel" class="modal-section hidden">
+        <div class="card-header">
+          <h3 id="domain-rule-editor-heading" data-i18n="ruleEditorNewTitle">Nova Regra Declarativa v2</h3>
+          <button type="button" id="btn-cancel-domain-rule-edit" class="btn ghost sm" data-i18n="btnCancelModal">Cancelar</button>
+        </div>
+        <div class="form-grid mt-sm">
+          <div class="field">
+            <label for="rule-edit-domain" data-i18n="labelRuleEditDomain">Domínio</label>
+            <input id="rule-edit-domain" type="text" placeholder="exemplo.com">
+          </div>
+          <div class="field">
+            <label for="rule-edit-order" data-i18n="labelRuleEditOrder">Ordem dos capítulos</label>
+            <select id="rule-edit-order">
+              <option value="auto" data-i18n="ruleOrderAuto">Automática (crescente)</option>
+              <option value="asc" data-i18n="ruleOrderAsc">Preservar ordem da página</option>
+              <option value="desc" data-i18n="ruleOrderDesc">Inverter ordem da página</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <div class="row-gap">
+              <label class="checkbox-row">
+                <input type="checkbox" id="rule-edit-enabled" checked>
+                <span data-i18n="optRuleEditEnabled">Regra ativa automaticamente ao carregar este domínio</span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="rule-edit-spa">
+                <span data-i18n="optRuleEditSpa">Renderizar em aba (SPA)</span>
+              </label>
+            </div>
+          </div>
+          <div class="field span-2">
+            <label for="rule-edit-list" data-i18n="labelRuleEditList">Seletor CSS da lista de capítulos</label>
+            <input id="rule-edit-list" type="text" placeholder="Ex.: ul.chapters li">
+          </div>
+          <div class="field">
+            <label for="rule-edit-url-include" data-i18n="labelRuleEditUrlInclude">Regex incluir URL (opcional)</label>
+            <input id="rule-edit-url-include" type="text" placeholder="Ex.: /capitulo-\d+">
+          </div>
+          <div class="field">
+            <label for="rule-edit-url-exclude" data-i18n="labelRuleEditUrlExclude">Regex excluir URL (opcional)</label>
+            <input id="rule-edit-url-exclude" type="text" placeholder="Ex.: /(pdf|epub|comments)/">
+          </div>
+          <div class="field">
+            <label for="rule-edit-title-sel" data-i18n="labelRuleEditTitleSel">Seletor de título no item (opcional)</label>
+            <input id="rule-edit-title-sel" type="text" placeholder="Ex.: .epl-num, .epl-title">
+          </div>
+          <div class="field">
+            <label for="rule-edit-title-exclude" data-i18n="labelRuleEditTitleExclude">Excluir do título do item (opcional)</label>
+            <input id="rule-edit-title-exclude" type="text" placeholder="Ex.: .epl-date, time, .badge">
+          </div>
+          <div class="field">
+            <label for="rule-edit-content" data-i18n="labelRuleEditContent">Seletor CSS do conteúdo do capítulo</label>
+            <input id="rule-edit-content" type="text" placeholder="Ex.: div.epcontent.entry-content">
+          </div>
+          <div class="field">
+            <label for="rule-edit-chapter-title" data-i18n="labelRuleEditChapterTitle">Seletor do título na página do capítulo</label>
+            <input id="rule-edit-chapter-title" type="text" placeholder="Ex.: h1.entry-title">
+          </div>
+          <div class="field">
+            <label for="rule-edit-exclude" data-i18n="labelRuleEditExclude">Seletor de elementos a excluir</label>
+            <input id="rule-edit-exclude" type="text" placeholder="Ex.: .ads, .author-note">
+          </div>
+          <div class="field">
+            <label for="rule-edit-next" data-i18n="labelRuleEditNext">Seletor botão "Próximo" (opcional)</label>
+            <input id="rule-edit-next" type="text" placeholder="Ex.: a.next-chap">
+          </div>
+          <div class="field span-2">
+            <label for="rule-edit-strip" data-i18n="labelRuleEditStrip">Filtro de texto / Regex a remover</label>
+            <textarea id="rule-edit-strip" class="code-area" rows="2" spellcheck="false"></textarea>
+          </div>
+          <details class="more-meta span-2">
+            <summary data-i18n="summaryRuleEditMeta">Seletores opcionais de metadados (Título, Autor, Capa, Sinopse)</summary>
+            <div class="form-grid mt-sm">
+              <div class="field">
+                <label for="rule-edit-book-title" data-i18n="labelRuleEditBookTitle">Título da obra</label>
+                <input id="rule-edit-book-title" type="text" placeholder="Ex.: h1.entry-title">
+              </div>
+              <div class="field">
+                <label for="rule-edit-author" data-i18n="labelRuleEditAuthor">Autor</label>
+                <input id="rule-edit-author" type="text" placeholder="Ex.: .author a">
+              </div>
+              <div class="field">
+                <label for="rule-edit-cover" data-i18n="labelRuleEditCover">Capa</label>
+                <input id="rule-edit-cover" type="text" placeholder="Ex.: .thumb img">
+              </div>
+              <div class="field">
+                <label for="rule-edit-synopsis" data-i18n="labelRuleEditSynopsis">Sinopse</label>
+                <input id="rule-edit-synopsis" type="text" placeholder="Ex.: .entry-content[itemprop='description']">
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="row-gap mt-sm">
+          <button type="button" id="btn-save-domain-rule-modal" class="btn primary sm" data-i18n="btnSaveDomainRuleModal">Salvar Regra</button>
+        </div>
+      </section>
+
+      <div id="domain-rules-manager-list" class="domain-rules-manager-list"></div>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog" class="row-gap">
+        <button type="submit" value="cancel" class="btn secondary" data-i18n="btnCloseModal">Fechar</button>
+      </form>
     </div>
   </dialog>
 

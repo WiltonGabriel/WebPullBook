@@ -73,7 +73,17 @@ export const SITE_SCOPED_OPTION_KEYS = [
   'customStripPatterns',
   'smartFirstChapterUrl',
   'smartSecondChapterUrl',
-  'customNextSelector'
+  'customNextSelector',
+  'customUrlIncludeRegex',
+  'customUrlExcludeRegex',
+  'customTitleSelector',
+  'customTitleExcludeSelector',
+  'customChapterOrder',
+  'customBookTitleSelector',
+  'customAuthorSelector',
+  'customCoverSelector',
+  'customSynopsisSelector',
+  'customChapterTitleSelector'
 ];
 
 export const SENSITIVE_OPTION_KEYS = ['aiApiKey'];
@@ -81,7 +91,7 @@ export const SENSITIVE_OPTION_KEYS = ['aiApiKey'];
 export function stripSiteScopedOptions(opts) {
   const clean = { ...(opts || {}) };
   for (const key of SITE_SCOPED_OPTION_KEYS) {
-    clean[key] = '';
+    clean[key] = key === 'customChapterOrder' ? 'auto' : '';
   }
   return clean;
 }
@@ -140,7 +150,8 @@ export function sanitizeImportedOptions(raw) {
     tocPageMode: new Set(['always', 'auto', 'none']),
     bookStartPage: new Set(['chapter', 'cover', 'info', 'toc']),
     extractionMode: new Set(['auto', 'assisted', 'manual', 'custom']),
-    aiProvider: new Set(['gemini', 'openai', 'ollama', 'local-openai'])
+    aiProvider: new Set(['gemini', 'openai', 'ollama', 'local-openai']),
+    customChapterOrder: new Set(['auto', 'asc', 'desc'])
   };
 
   for (const key of Object.keys(DEFAULT_OPTIONS)) {
