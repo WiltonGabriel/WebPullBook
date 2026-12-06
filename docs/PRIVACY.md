@@ -12,7 +12,7 @@ This document details what executes inside the browser in **WebPullBook**, how o
 - **No Developer Backend or Accounts:** WebPullBook operates no developer-controlled server, login system, cloud sync (`chrome.storage.sync` is never used), crash reporter, or usage analytics inside the extension.
 - **No Third-Party SDKs or Bundlers:** Dependencies in [package.json](../package.json) are empty (`{}`); vanilla ES modules under `src/` run directly under strict Manifest V3 CSP (`script-src 'self'`).
 - **Mozilla Add-ons Declaration:** Aligns with `data_collection_permissions: { "required": ["none"] }`.
-- **Browser-Side Execution:** HTML fetching, whitelist XHTML sanitization (`HtmlSanitizer`), magic-byte image validation, EPUB/HTML/Markdown/TXT packaging, and ZIP generation execute locally inside the browser sandbox.
+- **Browser-Side Execution:** HTML fetching, whitelist XHTML sanitization (`HtmlSanitizer`), magic-byte image validation, EPUB/CBZ/HTML/Markdown/TXT packaging, and ZIP generation execute locally inside the browser sandbox.
 
 ### What the Extension Never Collects
 
@@ -48,15 +48,15 @@ Before any request is sent, `buildAiDomDigest` extracts a compact JSON structura
 
 | Field | What Is Included | What Is Excluded |
 | :--- | :--- | :--- |
-| `index` | Series URL (HTTP/HTTPS), page `<title>`, `<h1>`, `hasMain`/`hasArticle`, top link clusters (CSS selector, link count, sample link titles/URLs), non-link JS row metadata (`count`, `minNum`, `maxNum`, selector, sample titles), first-chapter CTA links, `<select>` dropdown samples, pagination button selectors | Full HTML document, `<script>` bodies, `<style>` tags, cookies, session tokens, hidden inputs, `<form>` auth fields, other open browser tabs |
-| `chapter` *(optional)* | Sample 1st-chapter URL (if supplied), `<title>`, `<h1>`, top 5 prose container candidates (selector, char/paragraph/image counts, link density, short 110-char excerpt), next-button link candidates | Full chapter prose, user annotations, images/binary payloads |
+| `index` | Series URL (HTTP/HTTPS), page `<title>`, `<h1>`, `hasMain`/`hasArticle`, top link clusters (CSS selector, link count, sample link titles/URLs + pruned structural item skeletons `sampleFirstHtml`/`sampleLastHtml`), non-link JS row metadata (`count`, `minNum`, `maxNum`, selector, sample titles), first-chapter CTA links, `<select>` dropdown samples, pagination button selectors, and optional `metadataHints` (never cover URLs) | Full HTML document, `<script>` bodies, `<style>` tags, cookies, session tokens, hidden inputs, `<form>` auth fields, cover image URLs, and other open browser tabs |
+| `chapter` *(optional)* | Sample 1st-chapter URL (if supplied), `<title>`, `<h1>`, top 5 prose container candidates (selector, char/paragraph/image counts, link density, short 110-char excerpt, pruned structural `sampleHtml`), next-button link candidates | Full chapter prose, user annotations, images/binary payloads |
 | `userHint` *(optional)* | Up to 300 characters typed explicitly by the user in `#smart-ai-hint` | Stored user settings or API keys |
 
 ### Local Validation & Key Protection
 
-1. The AI model returns a structured JSON extraction plan proposing only mechanisms WebPullBook actually supports (`css_links`, `nonlink_rows_with_seed`, `url_template`, `select_dropdown`, `next_crawl`) or `needsDedicatedParser: true` (`strategy: "unsupported"`) when the site relies on unsupported barriers (DRM, `<canvas>`, encrypted APIs, or opaque non-pattern slugs).
-2. `validateAiExtractionPlan` verifies selectors and chapter links locally against real DOM nodes before offering any action card (with at most 1 automatic retry using validation errors).
-3. Any configured `aiApiKey` is stored solely inside local `chrome.storage.local` (`wpbOptions`) and is automatically cleared by `stripSensitiveOptions()` both on configuration export and inside `sanitizeImportedOptions()`.
+1. The AI model returns a structured JSON extraction plan proposing only mechanisms WebPullBook actually supports (`css_links`, `nonlink_rows_with_seed`, `url_template`, `select_dropdown`, `next_crawl`, Declarative Rule v2 regex/title filters, or `needsDedicatedParser: true` when the site relies on unsupported barriers such as DRM, `<canvas>`, encrypted APIs, or opaque non-pattern slugs). Read-only local tool calls (`inspect_html`, `test_rule`) run strictly inside your browser DOM without making extra network calls.
+2. `validateAiExtractionPlan` verifies selectors and chapter links locally against real DOM nodes before offering any action card (preserving native book covers and only filling empty metadata fields).
+3. Any configured `aiApiKey` uses a write-only input (cleared immediately after saving with no reveal toggle), is stored solely inside local `chrome.storage.local` (`wpbOptions`), and is automatically cleared by `stripSensitiveOptions()` both on configuration export and inside `sanitizeImportedOptions()`.
 
 ---
 

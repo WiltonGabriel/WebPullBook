@@ -85,6 +85,56 @@ const NAV_LINK_PATTERNS = [
   /[íi]ndice|sum[áa]rio|table\s+of\s+contents|lista\s+de\s+cap[íi]tulos/i
 ];
 
+const NAV_PROSE_BLOCK_TAGS = new Set([
+  'p', 'li', 'td', 'th', 'dt', 'dd', 'blockquote', 'figcaption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'
+]);
+
+const NAV_CONTAINER_BLOCK_TAGS = new Set([
+  'div', 'section', 'article', 'main', 'aside', 'nav', 'header', 'footer'
+]);
+
+function isStandaloneNavLink(anchorEl) {
+  let cur = anchorEl?.parentElement || null;
+  while (
+    cur &&
+    !NAV_PROSE_BLOCK_TAGS.has(cur.tagName?.toLowerCase()) &&
+    !NAV_CONTAINER_BLOCK_TAGS.has(cur.tagName?.toLowerCase())
+  ) {
+    cur = cur.parentElement;
+  }
+  if (!cur) return true;
+  const tag = cur.tagName?.toLowerCase();
+  if (tag === 'nav') return true;
+
+  const hasBlockChildren =
+    NAV_CONTAINER_BLOCK_TAGS.has(tag) &&
+    Array.from(cur.children || []).some((ch) => {
+      const chTag = ch.tagName?.toLowerCase();
+      return NAV_PROSE_BLOCK_TAGS.has(chTag) || NAV_CONTAINER_BLOCK_TAGS.has(chTag);
+    });
+
+  let nonLinkText = '';
+  if (hasBlockChildren) {
+    for (const child of cur.childNodes || []) {
+      if (child.nodeType === 3) {
+        nonLinkText += child.nodeValue || '';
+      } else if (child.nodeType === 1) {
+        const cTag = child.tagName?.toLowerCase();
+        if (cTag === 'a' || NAV_PROSE_BLOCK_TAGS.has(cTag) || NAV_CONTAINER_BLOCK_TAGS.has(cTag)) continue;
+        const clone = child.cloneNode(true);
+        for (const a of clone.querySelectorAll('a')) a.remove();
+        nonLinkText += clone.textContent || '';
+      }
+    }
+  } else {
+    const clone = cur.cloneNode(true);
+    for (const a of clone.querySelectorAll('a')) a.remove();
+    nonLinkText = clone.textContent || '';
+  }
+
+  return !/[\p{L}\p{N}]/u.test(nonLinkText);
+}
+
 export class HtmlSanitizer {
   constructor(options = {}) {
     this.skipImages = Boolean(options.skipImages);
@@ -146,7 +196,14 @@ export class HtmlSanitizer {
     if (links.length === 0) return false;
     const text = (el.textContent || '').trim();
     if (text.length > 140) return false;
-    return Array.from(links).some((a) => NAV_LINK_PATTERNS.some((rx) => rx.test((a.textContent || '').trim())));
+    const hasNavLink = Array.from(links).some((a) =>
+      NAV_LINK_PATTERNS.some((rx) => rx.test((a.textContent || '').trim()))
+    );
+    if (!hasNavLink) return false;
+    // Only treat the container as pure navigation chrome if stripping its links leaves no prose words
+    const clone = el.cloneNode(true);
+    for (const a of clone.querySelectorAll('a')) a.remove();
+    return !/[\p{L}\p{N}]/u.test(clone.textContent || '');
   }
 
   parseSrcsetBestUrl(rawSrcset) {
@@ -302,7 +359,8 @@ export class HtmlSanitizer {
         if (isHeadingAnchorClass || isHeadingPermalinkGlyph) {
           return null;
         }
-        if (this.removeNavLinks && NAV_LINK_PATTERNS.some((rx) => rx.test(linkText))) {
+        const standaloneNav = this.removeNavLinks && isStandaloneNavLink(node);
+        if (standaloneNav && NAV_LINK_PATTERNS.some((rx) => rx.test(linkText))) {
           return null;
         }
         const rawId = (node.getAttribute('id') || '').trim();
@@ -330,7 +388,7 @@ export class HtmlSanitizer {
           }
         }
         // Remove adjacent Next/Previous chapter links by exact URL match regardless of link text
-        if (this.removeNavLinks && safeHref && this.nextPrevUrls.size > 0 && !node.querySelector('img')) {
+        if (standaloneNav && safeHref && this.nextPrevUrls.size > 0 && !node.querySelector('img')) {
           const normSafe = normalizeHrefForCompare(safeHref, baseUrl);
           if (normSafe && this.nextPrevUrls.has(normSafe)) {
             return null;

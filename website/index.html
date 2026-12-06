@@ -61,14 +61,15 @@
       "https://github.com/WiltonGabriel/WebPullBook"
     ],
     "featureList": [
-      "EPUB 2 and EPUB 3 export validated with W3C EPUBCheck",
+      "EPUB 2 and EPUB 3 (reflowable and Fixed-Layout / Webtoon) export validated with W3C EPUBCheck",
       "Multi-format Export Profiles (Standard, Compact, Text Only, Compatibility)",
-      "PDF, Single-File HTML, Markdown, and Plain Text (TXT) export",
+      "CBZ (ComicInfo.xml v2.0), PDF, Single-File HTML, Markdown, and Plain Text (TXT) export",
+      "Declarative Parser Rules v2 Manager and optional agentic AI DOM assistant",
       "Responsive Cover Editor with zoom, crop, rotate, flip, and zoom-out edge fill",
       "Merge open browser tabs (Merge and Batch modes) with per-tab DOM parser detection",
       "7-day local IndexedDB chapter cache and Adaptive Safe Mode"
     ],
-    "description": "Manifest V3 browser extension with zero runtime dependencies that turns web pages, articles, wikis, multi-chapter books, serialized fiction, and open tabs into clean EPUB 2, EPUB 3, PDF, HTML, Markdown, and TXT ebooks inside the browser."
+    "description": "Manifest V3 browser extension with zero runtime dependencies that turns web pages, articles, wikis, multi-chapter books, serialized fiction, manga/comics, and open tabs into clean EPUB 2, EPUB 3, CBZ, PDF, HTML, Markdown, and TXT ebooks inside the browser."
   }
   </script>
 </head>
@@ -142,7 +143,7 @@
         <div>
           <h1>Turn web pages, multi-chapter books, and open tabs into clean offline ebooks</h1>
           <p class="hero-lead">
-            <strong>WebPullBook</strong> is an open-source browser extension that strips web clutter and packages articles, wikis, documentation, multi-chapter stories, and open tabs into neat <strong>EPUB</strong>, <strong>PDF</strong>, <strong>HTML</strong>, <strong>Markdown</strong>, and <strong>Text</strong> books ready for <strong>Kindle</strong>, <strong>Kobo</strong>, <strong>Calibre</strong>, phones, and tablets.
+            <strong>WebPullBook</strong> is an open-source browser extension that strips web clutter and packages articles, wikis, documentation, multi-chapter stories, manga/comics, and open tabs into neat <strong>EPUB</strong>, <strong>CBZ</strong>, <strong>PDF</strong>, <strong>HTML</strong>, <strong>Markdown</strong>, and <strong>Text</strong> books ready for <strong>Kindle</strong>, <strong>Kobo</strong>, <strong>Calibre</strong>, comic readers, phones, and tablets.
           </p>
           <div class="cta-row">
             <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Add to Firefox (Desktop &amp; Android)</a>
@@ -382,7 +383,7 @@
               <tr>
                 <td><strong>EPUB 3</strong></td>
                 <td><code>.epub</code></td>
-                <td>Full ebook with cover, clickable Table of Contents, volume grouping, pop-up footnotes, info page, and closing page.</td>
+                <td>Full ebook with cover, clickable Table of Contents, volume grouping, pop-up footnotes, info/closing pages, plus optional Fixed-Layout (RTL/LTR) and Webtoon strip modes.</td>
                 <td>Kobo, Calibre (USB transfer to Kindle), Apple Books, Thorium Reader, and phone reading apps.</td>
               </tr>
               <tr>
@@ -390,6 +391,12 @@
                 <td><code>.epub</code></td>
                 <td>Classic ebook format with Table of Contents, clean chapters, and broadly compatible JPEG cover &amp; illustrations.</td>
                 <td>Amazon <em>Send to Kindle</em> (email, web, or app) and older dedicated e-readers.</td>
+              </tr>
+              <tr>
+                <td><strong>CBZ</strong></td>
+                <td><code>.cbz</code></td>
+                <td>Comic archive preserving DOM image order, optional banner/icon filtering, double-page spread detection, and <code>ComicInfo.xml</code> v2.0 metadata.</td>
+                <td>Manga, comic, and webtoon reader apps on desktop, tablets, and phones.</td>
               </tr>
               <tr>
                 <td><strong>PDF</strong></td>
@@ -477,7 +484,7 @@
           <details>
             <summary>What are the known limitations?</summary>
             <div class="details-body">
-              <p data-sync-compat-summary>WebPullBook extracts standard DOM HTML text accessible in your browser session (Central Novel, Madara-based platforms, Royal Road, Novel Mania, Scribble Hub, NovelBin verified end-to-end, plus generic heuristic and SPA tab modes). Known limitations tracked in <a href="compatibility.html">docs/COMPATIBILITY.md</a>: Proprietary DRM platforms, <code>&lt;canvas&gt;</code> or scrambled-image chapters, Locked paywalls without session access, Hard non-bypassable anti-bot / CAPTCHA gates.</p>
+              <p data-sync-compat-summary>WebPullBook extracts standard DOM HTML text accessible in your browser session (Central Novel, Madara-based platforms, Royal Road, Novel Mania, Scribble Hub, NovelBin, MediaWiki wikis, encyclopedias & subpage books verified end-to-end, plus generic heuristic and SPA tab modes). Known limitations tracked in <a href="compatibility.html">docs/COMPATIBILITY.md</a>: Proprietary DRM platforms, <code>&lt;canvas&gt;</code> or scrambled-image chapters, Locked paywalls without session access, Hard non-bypassable anti-bot / CAPTCHA gates.</p>
             </div>
           </details>
         </div>

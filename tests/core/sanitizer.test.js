@@ -464,3 +464,33 @@ test('HtmlSanitizer converts <br>-separated loose prose and giant <p> blocks int
   assert.equal(parsed.querySelectorAll('#ref-br').length, 1);
   assert.equal(parsed.querySelectorAll('#fn-br').length, 1);
 });
+
+test('HtmlSanitizer preserves inline prose links matching nav patterns or nextPrevUrls while stripping standalone nav links', () => {
+  const root = parseHtmlBodyFragment(`
+    <p id="prose-nav">The <a href="https://example.com/02.html">next chapter</a> will start tying these expressions together.</p>
+    <p id="prose-url">Recall from <a href="https://example.com/cap-4">earlier events</a> that the gate was sealed.</p>
+    <p id="standalone-p"><a href="https://example.com/cap-6">Next Chapter</a></p>
+    <div id="direct-wrap"><p>Body paragraph.</p><a href="https://example.com/cap-6">Próximo Capítulo</a></div>
+  `);
+
+  const res = sanitizeChapterContent(root, 'https://example.com/cap-5', {
+    nextPrevUrls: ['https://example.com/cap-4', 'https://example.com/cap-6', 'https://example.com/02.html']
+  });
+
+  const xhtml = serializeChapterXhtml({
+    title: 'Prose Nav Preservation',
+    xmlDoc: res.xmlDoc,
+    nodes: res.nodes,
+    epub3: true
+  });
+
+  const parsed = new DOMParser().parseFromString(xhtml, 'application/xhtml+xml');
+  assert.equal(parsed.querySelector('parsererror'), null);
+
+  const bodyText = parsed.body?.textContent || '';
+  assert.match(bodyText, /The next chapter will start tying/);
+  assert.match(bodyText, /Recall from earlier events that the gate/);
+  assert.doesNotMatch(bodyText, /Next Chapter/);
+  assert.doesNotMatch(bodyText, /Próximo Capítulo/);
+  assert.match(bodyText, /Body paragraph\./);
+});

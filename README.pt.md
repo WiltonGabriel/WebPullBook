@@ -10,7 +10,7 @@
 [![Licença: AGPLv3](https://img.shields.io/badge/Licen%C3%A7a-AGPLv3-f59e0b?style=flat-square)](LICENSE)
 [![CI Validation](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml/badge.svg)](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml)
 
-**WebPullBook** é uma extensão de navegador open source (Chrome, Edge, Brave e Firefox 128+) sem dependências de runtime que transforma **páginas da web, artigos, wikis, livros em capítulos e abas abertas** em e-books offline em **EPUB 2 / EPUB 3**, **PDF**, **HTML Único**, **Markdown** e **TXT** para leitores digitais (**Kindle**, **Kobo**, **PocketBook**, **Calibre**), celulares e computadores.
+**WebPullBook** é uma extensão de navegador open source (Chrome, Edge, Brave e Firefox 128+) sem dependências de runtime que transforma **páginas da web, artigos, wikis, livros em capítulos, mangás/HQs e abas abertas** em e-books offline em **EPUB 2 / EPUB 3** (refluxível ou Layout Fixo), **CBZ**, **PDF**, **HTML Único**, **Markdown** e **TXT** para leitores digitais (**Kindle**, **Kobo**, **PocketBook**, **Calibre**), leitores de quadrinhos, celulares e computadores.
 
 Firefox Add-ons (AMO): https://addons.mozilla.org/firefox/addon/webpullbook/  
 Site oficial: https://wiltongabriel.github.io/WebPullBook/pt/  
@@ -26,9 +26,9 @@ O WebPullBook busca, limpa e empacota capítulos da web diretamente no seu naveg
 
 ### Principais Recursos
 
-- **Extração Inteligente & Captura da Aba:** adaptadores dedicados (incluindo **MediaWiki**) e **Universal Smart Extractor** (inferência por URL, avanço de **Próximo Capítulo**, **Modo SPA** e **Selecionar na página**).
-- **Regras Declarativas & IA Opcional:** **Assistente de IA** opcional (Gemini, OpenAI via HTTPS, Ollama ou LM Studio) e gerenciador de **Regras por Domínio** (pausar/reativar, filtros de título/URL e exportação/importação JSON).
-- **Perfis Multiformato:** quatro perfis independentes do formato (**Padrão**, **Compacto**, **Somente Texto**, **Compatibilidade**) para **EPUB 2/3**, **PDF**, **HTML Único**, **Markdown** e **TXT**.
+- **Extração Inteligente & Captura da Aba:** adaptadores dedicados (incluindo **MediaWiki**) e **Universal Smart Extractor** (inferência por URL, avanço de **Próximo Capítulo**, **Modo SPA** com auto-scroll para imagens lazy, detecção de contêineres de mangá/webtoon e **Selecionar na página**).
+- **Regras Declarativas v2 & IA Agêntica (Opcional):** **Assistente de IA** opcional (chave somente gravação para Gemini/OpenAI via HTTPS, ou Ollama/LM Studio) com ferramentas locais de leitura do DOM e refinamento iterativo, além de gerenciador CRUD de **Regras por Domínio** (filtros regex de URL, limpeza de título, pausar/reativar e importação/exportação JSON).
+- **Perfis Multiformato & Quadrinhos:** quatro perfis independentes do formato (**Padrão**, **Compacto**, **Somente Texto**, **Compatibilidade**) para **EPUB 2/3** (incluindo **Layout Fixo** RTL/LTR e **Webtoon** contínuo), **CBZ** (`ComicInfo.xml` v2.0), **PDF**, **HTML Único**, **Markdown** e **TXT**.
 - **Editor de Capa & Pipeline de Imagens:** recorte, zoom (`30%`–`300%`), rotação, espelhamento e capa padrão automática; imagens passam por checagem de assinatura real, deduplicação e fallbacks.
 - **Volumes & Juntar Abas (`Unificar` / `Lote`):** troca de volume por capítulo, **Editar URLs**, **Remover desmarcados** com **Desfazer**, **Limpar Obra** e **Juntar Abas** (coletânea, livros separados ou fila independente em **Lote**).
 - **Modo Seguro, Biblioteca & Cache Local:** controle de ritmo adaptativo (**Modo Seguro**), **cache de 7 dias no IndexedDB**, acompanhamento de atualizações na **Biblioteca**, logs filtráveis e **4 temas** no Chrome, Firefox 128+ e Firefox para Android 142+.
@@ -87,7 +87,7 @@ Não é necessário compilar código nem instalar pacotes.
 ### Uso Básico
 
 1. Abra o índice ou qualquer capítulo da obra e clique no ícone do **WebPullBook** na barra do navegador.
-2. Escolha **Por Volume** ou **Arquivo Único**, defina o **Perfil de Exportação** e o formato (**EPUB**, **PDF**, **HTML**, **MD**, **TXT**) e ajuste capítulos ou capa se quiser.
+2. Escolha **Por Volume** ou **Arquivo Único**, defina o **Perfil de Exportação** e o formato (**EPUB**, **CBZ**, **PDF**, **HTML**, **MD**, **TXT**) e ajuste capítulos ou capa se quiser.
 3. Clique em **Empacotar EPUB** (ou `Ctrl+Enter`). Os arquivos salvam em `Downloads/WebPullBook/<Título>/` por padrão (personalizável em **Configurações**).
 4. Clique em **Salvar na Biblioteca** para acompanhar novos capítulos no futuro.
 
@@ -97,7 +97,8 @@ Em sites desconhecidos, o **Universal Smart Extractor** oferece **Modo SPA**, in
 
 ### Formatos de Saída
 
-- **EPUB 2 / EPUB 3 (`.epub`):** pacote OCF padrão com capa, sumário clicável, metadados de volume e notas pop-up opcionais.
+- **EPUB 2 / EPUB 3 (`.epub`):** pacote OCF padrão com capa, sumário clicável, metadados de volume, notas pop-up opcionais e modos **EPUB 3 Layout Fixo** (`pre-paginated` RTL/LTR) ou **Webtoon** contínuo para obras visuais.
+- **CBZ (`.cbz`):** arquivo de quadrinhos com ordem estrita das páginas, filtro opcional de banners/ícones pequenos, detecção de página dupla e `ComicInfo.xml` v2.0.
 - **PDF (`.pdf`), HTML (`.html`), Markdown (`.md`), TXT (`.txt`):** PDF paginado pelo diálogo de impressão do navegador, HTML offline autocontido, Markdown com YAML frontmatter opcional ou texto puro.
 
 ---
@@ -120,7 +121,7 @@ WebPullBook/
 ├── src/
 │   ├── background/     # Service worker / script de fundo MV3 + regra DNR Origin no Firefox
 │   ├── core/           # BaseParser, net-fetcher, sanitização XHTML, imagens, EPUB, IndexedDB e ZIP
-│   ├── exporters/      # Exportadores polimórficos (EPUB 2/3, PDF, HTML único, Markdown, TXT)
+│   ├── exporters/      # Exportadores polimórficos (EPUB 2/3, CBZ, PDF, HTML único, Markdown, TXT)
 │   ├── parsers/        # ParserRegistry, GenericHtmlParser e adaptadores (ver docs/COMPATIBILITY.md)
 │   └── workspace/      # UI da extensão, 4 temas adaptativos, Editor de Capa, fila Lote e locales PT/EN
 ├── tests/              # Suítes nativas node:test, fixtures anonimizadas e E2E Playwright Chromium/Firefox

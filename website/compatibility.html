@@ -147,25 +147,25 @@
               <tr>
                 <td><strong>Central Novel</strong></td>
                 <td><code>wp-lightnovel</code></td>
-                <td>2026-11-28</td>
+                <td>2026-12-06</td>
                 <td>End-to-end verified (static SSR, zero SPA tabs): multi-volume detection, cover, synopsis, genres, inline images, and chapter fidelity.</td>
               </tr>
               <tr>
                 <td><strong>Madara-based platforms</strong></td>
                 <td><code>madara-theme</code></td>
-                <td>2026-11-28</td>
-                <td>End-to-end verified (SSR and POST AJAX chapter lists): series metadata, cover, synopsis, genres, status, volume grouping, and chapter fidelity.</td>
+                <td>2026-12-06</td>
+                <td>End-to-end verified (SSR and POST AJAX chapter lists): series metadata, cover, synopsis, genres, status, volume grouping, image/text chapters, and chapter fidelity.</td>
               </tr>
               <tr>
                 <td><strong>Royal Road</strong></td>
                 <td><code>royalroad</code></td>
-                <td>2026-11-28</td>
+                <td>2026-12-06</td>
                 <td>End-to-end verified: volume &amp; chapter metadata, full synopsis, tags, cover, inline images, and hidden <code>&lt;style&gt;</code> watermark filtering.</td>
               </tr>
               <tr>
                 <td><strong>Novel Mania</strong></td>
                 <td><code>novelmania</code></td>
-                <td>2026-11-28</td>
+                <td>2026-12-06</td>
                 <td>End-to-end verified: paginated chapter API &amp; multi-volume detection, full synopsis, genres, status, original cover, inline images, <code>.sr-only</code> heading cleanup, and footnote anchors.</td>
               </tr>
               <tr>
@@ -177,8 +177,14 @@
               <tr>
                 <td><strong>NovelBin</strong></td>
                 <td><code>novelbin</code></td>
-                <td>2026-11-24</td>
+                <td>2026-12-06</td>
                 <td>End-to-end verified (index &amp; direct chapter URL): automatic SPA tab hydration, reusable tab pool, JSON-LD author &amp; full metadata, cover, sr-only/duplicate-heading cleanup, and ad-free chapter XHTML.</td>
+              </tr>
+              <tr>
+                <td><strong>MediaWiki wikis, encyclopedias &amp; subpage books</strong></td>
+                <td><code>mediawiki</code></td>
+                <td>2026-12-06</td>
+                <td>End-to-end verified on live encyclopedia articles and multi-page subpage book indexes: strips editorial notices, navboxes, and edit links while preserving content images and citations for EPUB 3 pop-up footnotes.</td>
               </tr>
             </tbody>
           </table>
@@ -209,12 +215,6 @@
                 <td><code>wp-lightnovel</code></td>
                 <td><span class="badge warn">Structural match</span></td>
                 <td>Shares the same WordPress novel DOM layout as Central Novel; awaiting individual live reports.</td>
-              </tr>
-              <tr>
-                <td><strong>MediaWiki wikis, encyclopedias &amp; subpage books</strong> (<code>.mw-parser-output</code>)</td>
-                <td><code>mediawiki</code></td>
-                <td><span class="badge warn">Structural match</span></td>
-                <td>Single articles and multi-page subpage book indexes; strips editorial notices, navboxes, and edit links while preserving citations for EPUB 3 pop-up footnotes; awaiting broader live reports.</td>
               </tr>
             </tbody>
           </table>

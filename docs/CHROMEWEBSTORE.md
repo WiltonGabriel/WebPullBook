@@ -1,7 +1,7 @@
 # Chrome Web Store & Mozilla Add-ons Listing Readiness — WebPullBook
 
-> Last Updated: 2026-11-29
-> Current Release Status: **Beta (`v1.10.0-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission prepared.
+> Last Updated: 2026-12-06
+> Current Release Status: **Beta (`v1.11.0-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission prepared.
 
 ## Store Listing
 
@@ -15,8 +15,8 @@ Save web articles, multi-chapter pages, and open browser tabs as clean e-books f
 WebPullBook turns web pages and open browser tabs into clean e-books for offline reading directly in your browser.
 
 What you can do:
-- Build organized e-books from multi-page articles, guides, or serialized stories with automatic chapter and volume grouping.
-- Save standard EPUB files for e-readers, generate printable PDF books, or export clean HTML and Markdown copies.
+- Build organized e-books from multi-page articles, guides, comics/manga, or serialized stories with automatic chapter and volume grouping.
+- Save standard EPUB files (reflowable or EPUB 3 Fixed-Layout / Webtoon), export CBZ comic archives (`ComicInfo.xml`), generate printable PDF books, or export clean HTML and Markdown copies.
 - Combine multiple open tabs into one book, or queue each tab as its own separate book.
 - Preview and edit chapters before saving, and adjust your book cover with the built-in crop and zoom editor.
 - Use Extraction Modes, First-Chapter URL hints, the interactive visual selector, or an optional user-configured AI assistant (own API key or local Ollama / LM Studio) to analyze unfamiliar layouts and save reusable domain rules.
@@ -92,7 +92,7 @@ Portuguese (Brazil) & English (Bilingual UI)
 
 **Does the extension collect user data?** No
 
-> **Optional User-Configured AI Assistant Note:** WebPullBook remains entirely developer-server-free with zero data collection. As an optional off-by-default feature inside **Settings -> AI Assistant**, a user may configure their own API key (Google Gemini / OpenAI-compatible) or local model endpoint (Ollama / LM Studio). Only when explicitly invoked by the user—after a disclosure dialog—does the extension send a compact structural DOM digest directly from the browser to that user-chosen endpoint. Stored API keys never leave the user's browser profile via extension telemetry and are stripped from exported JSON backups.
+> **Optional User-Configured AI Assistant Note:** WebPullBook remains entirely developer-server-free with zero data collection. As an optional off-by-default feature inside **Settings -> AI Assistant**, a user may configure their own write-only API key (Google Gemini / OpenAI-compatible) or local model endpoint (Ollama / LM Studio). Only when explicitly invoked by the user—after a disclosure dialog—does the extension send a compact structural DOM digest directly from the browser to that user-chosen endpoint (local `inspect_html` / `test_rule` tool calls execute strictly against the in-memory DOM). Stored API keys never leave the user's browser profile via extension telemetry, have no reveal toggle, and are stripped from exported JSON backups.
 
 | Data Type | Collected? | Transmitted Off-Device? | Purpose | Shared with Third Parties? |
 |-----------|-----------|------------------------|---------|---------------------------|

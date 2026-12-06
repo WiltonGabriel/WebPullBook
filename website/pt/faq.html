@@ -199,9 +199,9 @@
           </details>
 
           <details>
-            <summary>Quando vale exportar em PDF, HTML Único, Markdown ou Texto Puro em vez de EPUB?</summary>
+            <summary>Quando vale exportar em CBZ, PDF, HTML Único, Markdown ou Texto Puro em vez de EPUB?</summary>
             <div class="details-body">
-              <p>Escolha <strong>PDF</strong> quando quiser gerar um PDF formatado como livro pelo diálogo nativo Imprimir / Salvar como PDF do navegador. Escolha <strong>HTML Único</strong> quando quiser abrir o livro completo offline em qualquer navegador do PC ou celular sem precisar de aplicativo leitor. Escolha <strong>Markdown</strong> (<code>.md</code>) para guardar em cofres de notas como Obsidian ou Logseq, ou <strong>Texto Puro</strong> (<code>.txt</code>) para arquivos leves.</p>
+              <p>Escolha <strong>CBZ</strong> (<code>.cbz</code>) para mangás, HQs ou webtoons em aplicativos leitores de quadrinhos (com <code>ComicInfo.xml</code> v2.0 e filtro opcional de banners pequenos), ou ative os modos de leitura EPUB 3 Layout Fixo / Webtoon ao exportar EPUB. Escolha <strong>PDF</strong> para gerar PDF formatado como livro pelo diálogo Imprimir / Salvar como PDF do navegador, <strong>HTML Único</strong> para abrir offline direto no navegador, <strong>Markdown</strong> (<code>.md</code>) para Obsidian ou Logseq, ou <strong>Texto Puro</strong> (<code>.txt</code>) para arquivos leves.</p>
             </div>
           </details>
 
@@ -245,7 +245,7 @@
           <details>
             <summary>Como funciona o Assistente de IA opcional dentro do Universal Smart Extractor?</summary>
             <div class="details-body">
-              <p>Vem desativado por padrão em <strong>Configurações &rarr; Assistente de IA</strong>. Você pode configurar sua própria chave (<strong>Google Gemini</strong> ou endpoint compatível com <strong>OpenAI</strong>) ou apontar para um servidor local (<strong>Ollama</strong> ou <strong>LM Studio</strong>). Após confirmar o aviso inicial, clicar em <strong>Analisar com IA</strong> envia apenas um resumo estrutural compacto da página (sem cookies, credenciais ou outras abas) — inspecionável em <strong>Ver resumo estrutural enviado à IA</strong>, junto com uma dica opcional de 1 linha. O WebPullBook valida o plano retornado localmente no DOM real (com 1 retentativa) ou, se o site exigir recursos não suportados, recomenda reportar no GitHub com o resumo técnico preenchido. Não há servidor do desenvolvedor nem vínculo com os provedores; a chave fica salva apenas no navegador e é excluída ao exportar configurações.</p>
+              <p>Vem desativado por padrão em <strong>Configurações &rarr; Assistente de IA</strong>. Você pode configurar sua própria chave em campo somente gravação (<strong>Google Gemini</strong> ou endpoint compatível com <strong>OpenAI</strong>) ou apontar para um servidor local (<strong>Ollama</strong> ou <strong>LM Studio</strong>). Após confirmar o aviso inicial, clicar em <strong>Analisar com IA</strong> envia esqueletos estruturais podados (sem cookies, credenciais, URLs de capa ou outras abas) — inspecionáveis em <strong>Ver resumo estrutural enviado à IA</strong>, junto com uma dica opcional de 1 linha — e executa ferramentas locais somente leitura (<code>inspect_html</code>, <code>test_rule</code>). Você pode conferir a prévia com selos v2, ajustar com <strong>Refinar com IA</strong> ou relatar no GitHub caso o site exija recursos não suportados. A chave salva não tem botão de revelar e é excluída ao exportar backups.</p>
             </div>
           </details>
 

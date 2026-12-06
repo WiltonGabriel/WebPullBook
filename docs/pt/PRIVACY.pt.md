@@ -12,7 +12,7 @@ Este documento descreve o que é executado no navegador pelo **WebPullBook**, co
 - **Sem Servidor Próprio ou Contas:** O WebPullBook não possui backend mantido pelo desenvolvedor, sistema de login, sincronização em nuvem (`chrome.storage.sync` nunca é usado), relatórios automáticos de erro nem telemetria na extensão.
 - **Sem SDKs de Terceiros ou Bundler:** `dependencies` em [package.json](../../package.json) é vazio (`{}`); módulos ES nativos em `src/` rodam diretamente sob CSP estrita do Manifest V3 (`script-src 'self'`).
 - **Declaração Mozilla Add-ons:** Alinhada com `data_collection_permissions: { "required": ["none"] }`.
-- **Execução no Navegador:** Busca HTML, sanitização XHTML por whitelist (`HtmlSanitizer`), validação de imagens por *magic bytes*, geração de EPUB/HTML/Markdown/TXT e empacotamento ZIP rodam dentro do navegador.
+- **Execução no Navegador:** Busca HTML, sanitização XHTML por whitelist (`HtmlSanitizer`), validação de imagens por *magic bytes*, geração de EPUB/CBZ/HTML/Markdown/TXT e empacotamento ZIP rodam dentro do navegador.
 
 ### O Que a Extensão Nunca Coleta
 
@@ -48,15 +48,15 @@ Antes da chamada, `buildAiDomDigest` gera um resumo JSON compacto (`index`, `cha
 
 | Campo | O Que É Incluído | O Que Fica De Fora |
 | :--- | :--- | :--- |
-| `index` | URL HTTP/HTTPS da série, `<title>`, `<h1>`, `hasMain`/`hasArticle`, principais grupos de links (seletor CSS, quantidade, títulos/URLs de amostra), metadados de linhas JS sem link (`count`, `minNum`, `maxNum`, seletor, amostras), links CTA iniciais, amostras de `<select>` e botões de paginação | HTML completo da página, scripts (`<script>`), estilos (`<style>`), cookies, tokens de sessão, formulários, campos ocultos e outras abas abertas |
-| `chapter` *(opcional)* | URL de amostra do 1º capítulo (se informada), `<title>`, `<h1>`, até 5 blocos candidatos a conteúdo (seletor, contagens de texto/parágrafos/imagens, densidade de links e trecho curto de até 110 caracteres) e candidatos a botão Próximo | Texto integral dos capítulos, anotações do usuário e arquivos de imagem |
+| `index` | URL HTTP/HTTPS da série, `<title>`, `<h1>`, `hasMain`/`hasArticle`, principais grupos de links (seletor CSS, quantidade, títulos/URLs de amostra e esqueletos HTML podados `sampleFirstHtml`/`sampleLastHtml`), metadados de linhas JS sem link (`count`, `minNum`, `maxNum`, seletor, amostras), links CTA iniciais, amostras de `<select>`, botões de paginação e `metadataHints` opcionais (sem URL de capa) | HTML completo da página, scripts (`<script>`), estilos (`<style>`), cookies, tokens de sessão, formulários, campos ocultos, URLs de capa e outras abas abertas |
+| `chapter` *(opcional)* | URL de amostra do 1º capítulo (se informada), `<title>`, `<h1>`, até 5 blocos candidatos a conteúdo (seletor, contagens de texto/parágrafos/imagens, densidade de links, trecho curto de até 110 caracteres e esqueleto `sampleHtml`) e candidatos a botão Próximo | Texto integral dos capítulos, anotações do usuário e arquivos de imagem |
 | `userHint` *(opcional)* | Até 300 caracteres digitados pelo usuário em `#smart-ai-hint` | Configurações salvas ou chaves de API |
 
 ### Validação Local e Proteção da Chave
 
-1. O modelo retorna um plano JSON restrito aos mecanismos reais do WebPullBook (`css_links`, `nonlink_rows_with_seed`, `url_template`, `select_dropdown`, `next_crawl`) ou marca `needsDedicatedParser: true` (`strategy: "unsupported"`) quando o site exige ferramentas inexistentes na extensão (DRM, `<canvas>`, APIs fechadas ou URLs opacas).
-2. `validateAiExtractionPlan` testa o plano contra nós reais do DOM antes de exibir qualquer botão de aplicação (com no máximo 1 retentativa automática).
-3. A chave `aiApiKey` permanece salva exclusivamente em `chrome.storage.local` (`wpbOptions`) e é removida automaticamente por `stripSensitiveOptions()` ao exportar ou importar backups de configuração.
+1. O modelo retorna um plano JSON restrito aos mecanismos reais do WebPullBook (`css_links`, `nonlink_rows_with_seed`, `url_template`, `select_dropdown`, `next_crawl`, filtros regex/título v2 ou `needsDedicatedParser: true` quando o site exige ferramentas inexistentes como DRM, `<canvas>`, APIs fechadas ou URLs opacas). Ferramentas locais de leitura (`inspect_html`, `test_rule`) rodam apenas sobre o DOM em memória, sem novas requisições externas.
+2. `validateAiExtractionPlan` testa o plano contra nós reais do DOM antes de exibir qualquer botão de aplicação (preservando a capa nativa da obra e preenchendo apenas metadados vazios).
+3. A chave `aiApiKey` usa campo somente gravação (limpo imediatamente ao salvar e sem opção de revelar), permanece exclusivamente em `chrome.storage.local` (`wpbOptions`) e é removida automaticamente por `stripSensitiveOptions()` ao exportar ou importar backups de configuração.
 
 ---
 

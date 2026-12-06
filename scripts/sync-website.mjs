@@ -125,8 +125,8 @@ const PT_TRANSLATIONS = {
     'Plataformas baseadas em Madara',
   'End-to-end verified (static SSR, zero SPA tabs): multi-volume detection, cover, synopsis, genres, inline images, and chapter fidelity.':
     'Verificado de ponta a ponta (SSR estático, zero abas SPA): detecção de múltiplos volumes, capa, sinopse, gêneros, imagens internas e fidelidade de capítulos.',
-  'End-to-end verified (SSR and POST AJAX chapter lists): series metadata, cover, synopsis, genres, status, volume grouping, and chapter fidelity.':
-    'Verificado de ponta a ponta (SSR e listas AJAX via POST): metadados da obra, capa, sinopse, gêneros, status, agrupamento por volumes e fidelidade de capítulos.',
+  'End-to-end verified (SSR and POST AJAX chapter lists): series metadata, cover, synopsis, genres, status, volume grouping, image/text chapters, and chapter fidelity.':
+    'Verificado de ponta a ponta (SSR e listas AJAX via POST): metadados da obra, capa, sinopse, gêneros, status, agrupamento por volumes, capítulos de imagem/texto e fidelidade de capítulos.',
   'End-to-end verified: volume & chapter metadata, full synopsis, tags, cover, inline images, and hidden `<style>` watermark filtering.':
     'Verificado de ponta a ponta: metadados de volumes e capítulos, sinopse completa, tags, capa, imagens internas e filtragem de marcas d\'água ocultas em `<style>`.',
   'End-to-end verified: paginated chapter API & multi-volume detection, full synopsis, genres, status, original cover, inline images, `.sr-only` heading cleanup, and footnote anchors.':
@@ -135,6 +135,10 @@ const PT_TRANSLATIONS = {
     'Verificado de ponta a ponta (índice e URL direta de capítulo): sumário completo via AJAX, reaproveitamento de aba aberta, ordenação cronológica, metadados, imagens internas e limpeza de notas de autor.',
   'End-to-end verified (index & direct chapter URL): automatic SPA tab hydration, reusable tab pool, JSON-LD author & full metadata, cover, sr-only/duplicate-heading cleanup, and ad-free chapter XHTML.':
     'Verificado de ponta a ponta (índice e URL direta de capítulo): hidratação automática de SPA via aba, pool reutilizável de abas, autor via JSON-LD e metadados completos, capa, limpeza de sr-only/título duplicado e XHTML de capítulos sem anúncios.',
+  'MediaWiki wikis, encyclopedias & subpage books':
+    'Wikis MediaWiki, enciclopédias e livros em subpáginas',
+  'End-to-end verified on live encyclopedia articles and multi-page subpage book indexes: strips editorial notices, navboxes, and edit links while preserving content images and citations for EPUB 3 pop-up footnotes.':
+    'Verificado de ponta a ponta ao vivo em artigos de enciclopédia e livros em subpáginas: remove avisos editoriais, caixas de navegação e links de edição preservando imagens de conteúdo e citações para notas pop-up EPUB 3.',
 
   // Tier 2
   'Other WordPress novel theme clones (`.eplister`, `.ts-chl-collapsible`, `.epcontent`)':

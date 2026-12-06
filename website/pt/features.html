@@ -103,7 +103,7 @@
     <section class="page-hero">
       <div class="container">
         <h1>Funcionalidades, Perfis de Exportação &amp; Arquitetura</h1>
-        <p>Perfis práticos para EPUB, PDF, HTML, Markdown e TXT, controle adaptativo de velocidade, cache local e motor de extração sem dependências externas.</p>
+        <p>Perfis práticos para EPUB (refluxível, Layout Fixo, Webtoon), CBZ, PDF, HTML, Markdown e TXT, regras declarativas v2 por domínio, cache local e motor de extração sem dependências externas.</p>
       </div>
     </section>
 
@@ -179,8 +179,8 @@
 
         <div class="grid-3" style="margin-block-start: 1.5rem;">
           <article class="card">
-            <h3>EPUB 2 &amp; EPUB 3 (<code>.epub</code>)</h3>
-            <p>Gera arquivos compatíveis com W3C EPUBCheck empacotando <code>mimetype</code> sem compressão primeiro. O EPUB 2 usa XHTML 1.1 estrito com <code>toc.ncx</code>; o EPUB 3 usa XHTML5, <code>nav.xhtml</code> técnico separado da página clicável <code>toc.xhtml</code> no spine de leitura, notas pop-up <code>epub:type="footnote"</code> e metadados de série.</p>
+            <h3>EPUB 2/3, Layout Fixo &amp; CBZ (<code>.epub</code> / <code>.cbz</code>)</h3>
+            <p>Gera arquivos compatíveis com W3C EPUBCheck empacotando <code>mimetype</code> sem compressão primeiro — com suporte a EPUB 2, EPUB 3 refluxível, <strong>EPUB 3 Layout Fixo</strong> (<code>pre-paginated</code> RTL/LTR com dimensões reais por página) e modo <strong>Webtoon</strong> contínuo — além de pacotes <strong>CBZ</strong> para mangás e HQs com filtro opcional de banners e metadados <code>ComicInfo.xml</code> v2.0.</p>
           </article>
 
           <article class="card">
@@ -270,11 +270,11 @@
           </article>
 
           <article class="card">
-            <h3>Análise Opcional com IA Embutida (Chave Própria / Local)</h3>
+            <h3>Análise Opcional com IA Agêntica (Chave Própria / Local)</h3>
             <ul>
-              <li><strong>Configuração Opcional:</strong> Desativada por padrão em <strong>Configurações &rarr; Assistente de IA</strong>. Você pode informar sua própria chave (<strong>Google Gemini</strong>, <strong>OpenAI / ChatGPT</strong> ou API compatível via HTTPS) ou conectar a um modelo local (<strong>Ollama</strong> / <strong>LM Studio</strong>) e testar a conexão antes de usar.</li>
-              <li><strong>Resumo Estrutural Inspecionável:</strong> Após confirmar o aviso inicial, clicar em <strong>Analisar com IA</strong> envia apenas um resumo estrutural compacto da página (junto com uma dica opcional de 1 linha, visível em <strong>Ver resumo estrutural enviado à IA</strong>) — nunca cookies ou histórico de navegação.</li>
-              <li><strong>Validação Local &amp; Limites Claros:</strong> O WebPullBook testa o plano retornado diretamente contra o DOM real da página (com 1 retentativa). Se o site exigir ferramentas que a extensão não possui, a IA aponta essa limitação e sugere abrir um relato pré-preenchido em <strong>Reportar site no GitHub</strong>. Não há servidor do desenvolvedor nem vínculo com provedores externos; chaves permanecem no navegador e são omitidas de backups.</li>
+              <li><strong>Configuração Opcional &amp; Chave Somente Gravação:</strong> Desativada por padrão em <strong>Configurações &rarr; Assistente de IA</strong>. Configure sua própria chave (<strong>Google Gemini</strong>, <strong>OpenAI / ChatGPT</strong> ou API HTTPS compatível — limpa imediatamente ao salvar e sem opção de revelar) ou servidor local (<strong>Ollama</strong> / <strong>LM Studio</strong>) com descoberta de modelos.</li>
+              <li><strong>Digest Cirúrgico &amp; Ferramentas Locais:</strong> Após confirmar o aviso inicial, clicar em <strong>Analisar com IA</strong> envia apenas esqueletos estruturais podados (sem cookies, histórico nem URLs de capa — capas permanecem 100% nativas) e executa ferramentas locais somente leitura (<code>inspect_html</code>, <code>test_rule</code>) com progresso ao vivo e botão <strong>Cancelar</strong>.</li>
+              <li><strong>Refinamento &amp; Limites Claros:</strong> Confira a prévia paginada com selos v2, envie novas dicas por <strong>Refinar com IA</strong> e salve ou aplique localmente. Se o site exigir ferramentas ausentes na extensão, a IA aponta o motivo e orienta o botão sempre visível <strong>Reportar site no GitHub</strong>.</li>
             </ul>
           </article>
         </div>
@@ -300,8 +300,8 @@
           </article>
 
           <article class="card">
-            <h3>Extração, Seletores &amp; Regras por Domínio</h3>
-            <p>Ajuste parser, seletores CSS, limpeza por regex, provedor opcional de IA e <strong>Regras por Domínio</strong> isoladas (seletores e Modo SPA por site), ou alterne entre <strong>Automático</strong>, <strong>Assistido</strong> e <strong>Manual</strong> detalhados na <a href="#smart-extractor">Seção 3 (Universal Smart Extractor)</a>.</p>
+            <h3>Extração, Regras Declarativas v2 &amp; Gerenciador</h3>
+            <p>Ajuste parser, seletores CSS, regex de inclusão/exclusão de URL, limpeza de título por item, ordenação e IA opcional. Gerencie receitas na barra ativa em <strong>Metadados da Obra</strong> (Editar / Pausar / Excluir com alerta de conflito nativo) ou no modal CRUD <strong>Regras por Domínio</strong> (sincronizado com Biblioteca e Cache).</p>
           </article>
 
           <article class="card">

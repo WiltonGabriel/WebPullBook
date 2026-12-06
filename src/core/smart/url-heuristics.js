@@ -59,7 +59,7 @@ export function isTaxonomyUrl(parsedUrl) {
   if (!parsedUrl) return false;
   const rawPath = parsedUrl.pathname || '';
   if (TAXONOMY_PATH_RX.test(rawPath)) return true;
-  let decodedPath = rawPath;
+  let decodedPath;
   try {
     decodedPath = decodeURIComponent(rawPath);
   } catch {

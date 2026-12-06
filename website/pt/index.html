@@ -61,14 +61,15 @@
       "https://github.com/WiltonGabriel/WebPullBook"
     ],
     "featureList": [
-      "Exportação EPUB 2 e EPUB 3 validada com W3C EPUBCheck",
+      "Exportação EPUB 2 e EPUB 3 (refluxível e Layout Fixo / Webtoon) validada com W3C EPUBCheck",
       "Perfis de Exportação Multiformato (Padrão, Compacto, Somente Texto, Compatibilidade)",
-      "Exportação em PDF, HTML Único, Markdown e Texto Puro (TXT)",
+      "Exportação em CBZ (ComicInfo.xml v2.0), PDF, HTML Único, Markdown e Texto Puro (TXT)",
+      "Gerenciador de Regras Declarativas v2 e assistente de IA agêntico opcional",
       "Editor de Capa responsivo com zoom, recorte, rotação, espelhamento e preenchimento de bordas",
       "Juntar abas abertas do navegador (modos Unificar e Lote) com detecção de parser por aba",
       "Cache local IndexedDB de 7 dias e Modo Seguro Adaptativo"
     ],
-    "description": "Extensão de navegador Manifest V3 sem dependências externas que converte páginas da web, artigos, wikis, livros em capítulos, ficções seriadas e abas abertas em ebooks EPUB 2, EPUB 3, PDF, HTML, Markdown e TXT no navegador."
+    "description": "Extensão de navegador Manifest V3 sem dependências externas que converte páginas da web, artigos, wikis, livros em capítulos, ficções seriadas, mangás/HQs e abas abertas em ebooks EPUB 2, EPUB 3, CBZ, PDF, HTML, Markdown e TXT no navegador."
   }
   </script>
 </head>
@@ -142,7 +143,7 @@
         <div>
           <h1>Converta páginas da web, livros em capítulos e abas abertas em ebooks offline</h1>
           <p class="hero-lead">
-            O <strong>WebPullBook</strong> é uma extensão de navegador open source que remove a poluição visual das páginas e empacota artigos, wikis, documentações, histórias em capítulos e abas abertas em arquivos <strong>EPUB</strong>, <strong>PDF</strong>, <strong>HTML</strong>, <strong>Markdown</strong> e <strong>Texto</strong> prontos para <strong>Kindle</strong>, <strong>Kobo</strong>, <strong>Calibre</strong>, celular e tablet.
+            O <strong>WebPullBook</strong> é uma extensão de navegador open source que remove a poluição visual das páginas e empacota artigos, wikis, documentações, histórias em capítulos, mangás/HQs e abas abertas em arquivos <strong>EPUB</strong>, <strong>CBZ</strong>, <strong>PDF</strong>, <strong>HTML</strong>, <strong>Markdown</strong> e <strong>Texto</strong> prontos para <strong>Kindle</strong>, <strong>Kobo</strong>, <strong>Calibre</strong>, leitores de quadrinhos, celular e tablet.
           </p>
           <div class="cta-row">
             <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/webpullbook/" data-wpb-link="firefoxAddons">Adicionar ao Firefox (Desktop e Android)</a>
@@ -382,7 +383,7 @@
               <tr>
                 <td><strong>EPUB 3</strong></td>
                 <td><code>.epub</code></td>
-                <td>Livro digital completo com capa, sumário clicável, separação por volumes, notas de rodapé pop-up e página de resumo.</td>
+                <td>Livro digital completo com capa, sumário clicável, separação por volumes, notas de rodapé pop-up, página de resumo e modos opcionais de Layout Fixo (RTL/LTR) e Webtoon.</td>
                 <td>Kobo, Calibre (envio USB para Kindle), Apple Books, Thorium Reader e leitores de celular.</td>
               </tr>
               <tr>
@@ -390,6 +391,12 @@
                 <td><code>.epub</code></td>
                 <td>Formato clássico com sumário, capítulos limpos e capa e ilustrações ajustadas para máxima compatibilidade.</td>
                 <td>Amazon <em>Send to Kindle</em> (e-mail, site ou app) e leitores digitais antigos.</td>
+              </tr>
+              <tr>
+                <td><strong>CBZ</strong></td>
+                <td><code>.cbz</code></td>
+                <td>Arquivo de quadrinhos que preserva a ordem das imagens no DOM, filtra banners/ícones opcionais, detecta páginas duplas e gera metadados <code>ComicInfo.xml</code> v2.0.</td>
+                <td>Aplicativos leitores de mangá, HQ e webtoon em computador, tablet e celular.</td>
               </tr>
               <tr>
                 <td><strong>PDF</strong></td>
@@ -477,7 +484,7 @@
           <details>
             <summary>Quais são as limitações conhecidas?</summary>
             <div class="details-body">
-              <p data-sync-compat-summary>O WebPullBook extrai texto em DOM HTML padrão acessível na sessão do navegador (Central Novel, Plataformas baseadas em Madara, Royal Road, Novel Mania, Scribble Hub, NovelBin verificados de ponta a ponta, além de suporte heurístico genérico e modo SPA). Limitações mapeadas em <a href="compatibility.html">docs/COMPATIBILITY.md</a>: Plataformas com DRM proprietário, Capítulos em <code>&lt;canvas&gt;</code> ou imagens embaralhadas, Paywalls fechados sem acesso na sessão, Barreiras anti-bot / CAPTCHA estritas.</p>
+              <p data-sync-compat-summary>O WebPullBook extrai texto em DOM HTML padrão acessível na sessão do navegador (Central Novel, Plataformas baseadas em Madara, Royal Road, Novel Mania, Scribble Hub, NovelBin, Wikis MediaWiki, enciclopédias e livros em subpáginas verificados de ponta a ponta, além de suporte heurístico genérico e modo SPA). Limitações mapeadas em <a href="compatibility.html">docs/COMPATIBILITY.md</a>: Plataformas com DRM proprietário, Capítulos em <code>&lt;canvas&gt;</code> ou imagens embaralhadas, Paywalls fechados sem acesso na sessão, Barreiras anti-bot / CAPTCHA estritas.</p>
             </div>
           </details>
         </div>

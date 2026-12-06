@@ -103,7 +103,7 @@
     <section class="page-hero">
       <div class="container">
         <h1>Features, Export Profiles &amp; Architecture</h1>
-        <p>Function-first export profiles across EPUB, PDF, HTML, Markdown, and TXT, adaptive throttling, local caching, and a zero-dependency extraction pipeline.</p>
+        <p>Function-first export profiles across EPUB (reflowable, Fixed-Layout, Webtoon), CBZ, PDF, HTML, Markdown, and TXT, declarative domain rules, local caching, and a zero-dependency extraction pipeline.</p>
       </div>
     </section>
 
@@ -179,8 +179,8 @@
 
         <div class="grid-3" style="margin-block-start: 1.5rem;">
           <article class="card">
-            <h3>EPUB 2 &amp; EPUB 3 (<code>.epub</code>)</h3>
-            <p>Produces W3C-valid EPUB archives packaged locally with an uncompressed <code>mimetype</code> header first. EPUB 2 emits strict XHTML 1.1 and <code>toc.ncx</code>; EPUB 3 emits XHTML5, technical <code>nav.xhtml</code> landmarks alongside a separate clickable <code>toc.xhtml</code> in the reading spine, <code>epub:type="footnote"</code> pop-ups, and collection metadata.</p>
+            <h3>EPUB 2/3 &amp; Fixed-Layout / CBZ (<code>.epub</code> / <code>.cbz</code>)</h3>
+            <p>Produces W3C-valid EPUB archives packaged locally with uncompressed <code>mimetype</code> first—supporting EPUB 2, EPUB 3 reflowable, <strong>EPUB 3 Fixed-Layout</strong> (<code>pre-paginated</code> RTL/LTR with per-page viewport dimensions and wide-spread centering), and gapless <strong>Webtoon</strong> strips—plus native <strong>CBZ</strong> comic archives with strict page ordering, optional banner/icon filtering, and <code>ComicInfo.xml</code> v2.0.</p>
           </article>
 
           <article class="card">
@@ -270,11 +270,11 @@
           </article>
 
           <article class="card">
-            <h3>Embedded Optional AI Analysis (BYOK / Local)</h3>
+            <h3>Embedded Optional Agentic AI Analysis (BYOK / Local)</h3>
             <ul>
-              <li><strong>Opt-In Configuration:</strong> Disabled by default in <strong>Settings &rarr; AI Assistant</strong>. Configure your own API key (<strong>Google Gemini</strong>, <strong>OpenAI / ChatGPT</strong>, or compatible HTTPS endpoint) or a local model server (<strong>Ollama</strong> / <strong>LM Studio</strong>) and test connectivity before use.</li>
-              <li><strong>Structural Digest &amp; Transparency:</strong> After confirming the disclosure dialog, clicking <strong>Analyze with AI</strong> sends only a compact structural DOM summary (along with an optional 1-line user hint and inspectable in <strong>Inspect structural digest</strong>)—never cookies or unrelated browser history.</li>
-              <li><strong>Local Validation &amp; Honest Limits:</strong> WebPullBook validates the returned plan locally against real DOM elements (with 1 retry). If a site requires tools WebPullBook lacks (e.g., encrypted readers or opaque APIs), the AI flags that limitation and recommends opening a pre-filled <strong>Report site on GitHub</strong> issue. WebPullBook uses no developer server and holds no affiliation with external providers; API keys remain in your browser profile and are excluded from backups.</li>
+              <li><strong>Opt-In &amp; Write-Only Key:</strong> Disabled by default in <strong>Settings &rarr; AI Assistant</strong>. Configure your own write-only API key (<strong>Google Gemini</strong>, <strong>OpenAI / ChatGPT</strong>, or compatible HTTPS endpoint—saved with immediate input clearing and no reveal toggle) or a local model server (<strong>Ollama</strong> / <strong>LM Studio</strong>) with model auto-discovery.</li>
+              <li><strong>Surgical Digest &amp; Local Tool Loop:</strong> After confirming the disclosure dialog, clicking <strong>Analyze with AI</strong> sends pruned structural HTML skeletons (excluding cookies, history, and cover URLs—covers stay strictly native) and runs a bounded read-only local DOM tool loop (<code>inspect_html</code>, <code>test_rule</code>) with live step progress and <strong>Cancel</strong>.</li>
+              <li><strong>Refinement &amp; Honest Limits:</strong> Preview matched chapters with v2 badges, pass follow-up hints via <strong>Refine with AI</strong>, and save or apply locally. If a site requires tools WebPullBook lacks (e.g., encrypted readers or opaque APIs), the AI flags that limitation and points to the always-visible <strong>Report site on GitHub</strong> button.</li>
             </ul>
           </article>
         </div>
@@ -300,8 +300,8 @@
           </article>
 
           <article class="card">
-            <h3>Extraction, Selectors &amp; Domain Rules</h3>
-            <p>Adjust parser selection, CSS selectors, regex text cleanup, optional AI provider settings, and isolated <strong>Domain Rules</strong> (per-site selectors and SPA mode toggle), or switch between <strong>Automatic</strong>, <strong>Assisted</strong>, and <strong>Manual</strong> modes documented in <a href="#smart-extractor">Section 3 (Universal Smart Extractor)</a>.</p>
+            <h3>Extraction, Declarative Rules v2 &amp; Domain Manager</h3>
+            <p>Adjust parser selection, CSS selectors, URL include/exclude regex, item title cleanup selectors, chapter ordering, and optional AI settings. Manage per-site recipes via the active domain rule bar in <strong>Book Metadata</strong> (Edit / Pause / Delete with native-parser override guard) or the full <strong>Domain Rules</strong> CRUD modal (synced with Library and Cache).</p>
           </article>
 
           <article class="card">

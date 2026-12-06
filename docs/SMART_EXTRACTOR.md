@@ -18,10 +18,10 @@ When loading a URL through `GenericHtmlParser`:
 2. **Non-Link JS Rows & 1-Hop Next Verification:**
    - Detects clickable chapter rows built without `<a href>` (e.g., `button` or `div` items such as `CAP. 1`, `CAP. 2`) via `detectNonLinkChapterRows`.
    - When landing directly on a chapter without a TOC, locates `"Next Chapter"` links (`findNextChapterCandidate`), previews 1 hop ahead (`verifyNextChapterCandidate`) for reciprocal `"Previous"` and chained `"Next"` verification, and offers user-confirmed crawling with live progress and a **Stop** button (`#btn-smart-stop-crawl`).
-3. **Prose Extraction (`findSmartContentRoot`):**
-   - Rejects deceptive short/navigational containers (`.entry-content` wrappers with low prose/high link noise) and merges conservative sibling prose blocks when split across adjacent containers.
-4. **Automatic SPA Tab Fallback (`TabRenderPool`):**
-   - If a static HTTP fetch returns an empty JS shell (`looksLikeSpaShell`) or a short/incomplete landing page (`shouldRetrySeriesSpaFallback`), WebPullBook automatically retries rendering the DOM in a background tab (tripping `isSpaDomainCircuitOpen` if anti-bot challenges are encountered).
+3. **Prose & Comic Image Extraction (`findSmartContentRoot`, `scoreComicImageContainer`):**
+   - Rejects deceptive short/navigational containers (`.entry-content` wrappers with low prose/high link noise), merges conservative sibling prose blocks when split across adjacent containers, and scores dedicated manga/comic/webtoon image containers while filtering clickable recommendation grids and resolving `data-*` lazy-load attributes.
+4. **Automatic SPA Tab Fallback & Lazy-Load Auto-Scroll (`TabRenderPool`, `scrollLazyImages`):**
+   - If a static HTTP fetch returns an empty JS shell (`looksLikeSpaShell`) or a short/incomplete landing page (`shouldRetrySeriesSpaFallback`), WebPullBook automatically retries rendering the DOM in a background tab (tripping `isSpaDomainCircuitOpen` if anti-bot challenges are encountered) and runs optional bounded lazy-image auto-scrolling for image-heavy chapters.
 
 ---
 
@@ -53,15 +53,26 @@ Launched from the Assistant or **Settings -> Extraction, Parser & Rules** (`src/
 
 ---
 
-## 4. Embedded Optional AI Analysis (`src/core/ai/ai-analyzer.js`)
+## 4. Declarative Parser Rules v2 & Domain Rules Manager (`src/core/parser/declarative-rule.js`)
 
-For layouts where local heuristics still fall short, users can opt in via **Settings -> AI Assistant (Optional)** and click **Analyze with AI** inside the Extraction Assistant:
+Saved per-domain recipes (`wpbDomainRules`) support **Declarative Rule v2** fields alongside backwards-compatible v1 selectors:
 
-1. **Consent & Providers:** Requires one-time acceptance of the notice dialog (`#ai-disclaimer-modal`). Supports Google Gemini (BYOK via `x-goog-api-key`), OpenAI / ChatGPT or compatible HTTPS APIs, and local loopback endpoints (`Ollama` at `http://localhost:11434`, `LM Studio` at `http://localhost:1234/v1`), plus **Test connection** and an API-key visibility toggle.
-2. **Compact Structural Digest & Hint:** Sends only structural metadata (`buildAiDomDigest` — index clusters, non-link row summary, sample chapter prose/next candidates, and optional 1-line `#smart-ai-hint`), inspectable directly in **Inspect structural digest sent to AI** (`#smart-ai-digest-preview`).
-3. **Capability Awareness & Local DOM Validation:**
-   - The system prompt (`AI_CAPABILITY_SYSTEM_PROMPT`) informs the model of the exact tools WebPullBook possesses (`css_links`, `nonlink_rows_with_seed`, `url_template`, `select_dropdown`, `next_crawl`, `contentSelector`, `excludeSelector`, `requiresTabRender`).
-   - Returned plans are checked locally against real DOM nodes (`validateAiExtractionPlan`) with up to 1 self-correction retry. Valid plans offer one-click **Apply & Save Domain Rule** or **Apply to this book only**.
-   - If the website depends on unsupported techniques (DRM, `<canvas>` text, or unpredictable JS APIs), the model sets `needsDedicatedParser: true`, explains the technical reason, and points to **Report site on GitHub** (`04_parser_support.yml`) with the diagnosis pre-filled.
+- **URL & Title Filters:** `urlIncludeRegex` / `urlExcludeRegex`, automatic secondary-action link filtering (ignoring auxiliary `/pdf/`, `/download/`, or comment links unless explicitly targeted), item-level `titleSelector` and `titleExcludeSelector` (stripping trailing dates or badges), `chapterOrder` (`auto` / `asc` / `desc`), and optional metadata/chapter-title overrides (`bookTitleSelector`, `authorSelector`, `coverSelector`, `synopsisSelector`, `chapterTitleSelector`).
+- **Strategic Active Domain Rule Bar & Guard (`#active-domain-rule-bar`):** Displays active/paused status, rule origin (`manual`, `ai`, `imported`), a warning when overriding a dedicated native parser, and one-click **Edit / Pause-Activate / Delete** actions directly inside **Book Metadata** (with confirmation before saving over a dedicated parser).
+- **Full CRUD Manager (`#domain-rules-modal`):** Search, create, edit v2 fields, pause/resume (`enabled`), delete with confirmation, and import/export single JSON rules or rule bundles—synced automatically with Library update checks and cache session restores.
+
+---
+
+## 5. Embedded Optional Agentic AI Analysis (`src/core/ai/ai-analyzer.js`)
+
+For layouts where local heuristics still fall short, users can opt in via **Settings -> AI Assistant (Optional)** and click **Analyze with AI** inside the **AI Assistant** panel:
+
+1. **Consent, Providers & Write-Only API Key:** Requires one-time acceptance of `#ai-disclaimer-modal`. Supports Google Gemini (via `x-goog-api-key`), OpenAI / ChatGPT or compatible HTTPS APIs, and local loopback endpoints (`Ollama` at `http://localhost:11434`, `LM Studio` at `http://localhost:1234/v1`) with model auto-discovery and **Test connection**. Stored API keys use write-only controls (**Save key** / **Remove** with immediate input clearing and masked placeholder, no reveal toggle).
+2. **Surgical DOM Digest & Native Cover Preservation:** Sends only pruned structural HTML skeletons (`buildAiDomDigest` — index clusters, `sampleFirstHtml` / `sampleLastHtml` / `sampleHtml`, `metadataHints`, and optional 1-line `#smart-ai-hint`), inspectable directly in **Inspect structural digest sent to AI** (`#smart-ai-digest-preview`). Cover extraction stays strictly native (AI never receives or overwrites cover URLs, and only fills empty title/author/synopsis fields).
+3. **Read-Only Local Tool Loop, Live Progress & Iterative Refinement:**
+   - The system prompt (`AI_CAPABILITY_SYSTEM_PROMPT`) informs the model of the exact tools WebPullBook possesses (`css_links`, `nonlink_rows_with_seed`, `url_template`, `select_dropdown`, `next_crawl`, Declarative v2 filters, `contentSelector`, `excludeSelector`, `requiresTabRender`).
+   - Across Gemini, OpenAI-compatible, and Ollama providers, a bounded multi-turn loop exposes read-only local DOM tools (`inspect_html`, `test_rule`) with a `75s` per-step timeout, live `#ai-progress-status` updates, **Cancel** (`#btn-smart-ai-cancel`), and `[AI]` logs.
+   - Returned plans are validated locally (`validateAiExtractionPlan`) with paginated **View more** preview (`#ai-preview-modal`, v2 filter badges), **Refine with AI** (`#btn-smart-ai-refine`) to pass user follow-up hints alongside the previous plan, and one-click **Apply & Save Rule for Domain** or **Apply to this book only**.
+   - If the website depends on unsupported techniques (DRM, `<canvas>` text, or unpredictable JS APIs), the model sets `needsDedicatedParser: true`, explains the technical reason, and points to the always-visible **Report site on GitHub** (`04_parser_support.yml`) with the diagnosis pre-filled.
 
 See [docs/PRIVACY.md](PRIVACY.md) for the exact privacy boundaries and local-only API key rules.

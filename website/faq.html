@@ -199,9 +199,9 @@
           </details>
 
           <details>
-            <summary>When should I export Print-to-PDF, Single-File HTML, Markdown, or Plain Text instead of EPUB?</summary>
+            <summary>When should I export CBZ, Print-to-PDF, Single-File HTML, Markdown, or Plain Text instead of EPUB?</summary>
             <div class="details-body">
-              <p>Choose <strong>PDF</strong> when you want a printable PDF book via your browser's native Print / Save-as-PDF dialog. Choose <strong>Single-File HTML</strong> when you want one offline web page (with embedded cover and images) that opens in any browser with no e-reader app needed. Choose <strong>Markdown</strong> (<code>.md</code>) for note-taking tools like Obsidian or Logseq, or <strong>Plain Text</strong> (<code>.txt</code>) for minimal lightweight archives.</p>
+              <p>Choose <strong>CBZ</strong> (<code>.cbz</code>) for manga, comics, or webtoons in dedicated comic apps (with <code>ComicInfo.xml</code> v2.0 and optional small-banner filtering), or pick an EPUB 3 Fixed-Layout / Webtoon reading mode when exporting EPUB. Choose <strong>PDF</strong> for printable books via your browser's Print / Save-as-PDF dialog, <strong>Single-File HTML</strong> for one self-contained offline webpage, <strong>Markdown</strong> (<code>.md</code>) for note vaults like Obsidian or Logseq, or <strong>Plain Text</strong> (<code>.txt</code>) for minimal archives.</p>
             </div>
           </details>
 
@@ -245,7 +245,7 @@
           <details>
             <summary>How does the optional AI Assistant work inside Universal Smart Extractor?</summary>
             <div class="details-body">
-              <p>Disabled by default in <strong>Settings &rarr; AI Assistant</strong>. You can configure your own API key (<strong>Google Gemini</strong> or an <strong>OpenAI-compatible</strong> endpoint) or point to a local model server (<strong>Ollama</strong> or <strong>LM Studio</strong>). After confirming the disclosure dialog, clicking <strong>Analyze with AI</strong> sends only a compact structural DOM summary (never cookies, credentials, or unrelated tabs)—which you can inspect before/after in <strong>Inspect structural digest</strong> alongside an optional 1-line hint. WebPullBook validates the returned plan locally against real DOM elements (with one automatic retry) or, when the site relies on unsupported mechanisms, recommends opening a pre-filled GitHub issue. WebPullBook uses no developer server and holds no affiliation with chosen providers; API keys stay only in your browser profile and are excluded from exported backups.</p>
+              <p>Disabled by default in <strong>Settings &rarr; AI Assistant</strong>. You can configure your own write-only API key (<strong>Google Gemini</strong> or an <strong>OpenAI-compatible</strong> endpoint) or point to a local model server (<strong>Ollama</strong> or <strong>LM Studio</strong>). After confirming the disclosure dialog, clicking <strong>Analyze with AI</strong> sends pruned structural HTML skeletons (never cookies, credentials, cover URLs, or unrelated tabs)—inspectable in <strong>Inspect structural digest</strong> alongside an optional 1-line hint—and runs read-only local DOM tools (<code>inspect_html</code>, <code>test_rule</code>). You can preview matched chapters with Declarative v2 badges, refine results via <strong>Refine with AI</strong>, or open a pre-filled GitHub issue if the site requires unsupported tools. Stored API keys have no reveal toggle and are excluded from exported backups.</p>
             </div>
           </details>
 
