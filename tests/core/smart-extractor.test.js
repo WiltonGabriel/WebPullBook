@@ -681,3 +681,38 @@ test('detectRepeatedChapterBoilerplate detects repeated header/footer notices ac
   assert.equal(filteredHits.length, 1);
   assert.equal(filteredHits[0].position, 'end');
 });
+
+test('findSmartContentRoot extracts legacy table-cell prose and direct-body books without stopping at inner quote boxes', () => {
+  const tableEssayHtml = `
+    <html><body>
+      <table><tr>
+        <td width="100"><a href="/home">Home</a></td>
+        <td width="435">
+          <table><tr><td id="essay-cell">
+            <font face="verdana">
+              First long paragraph of an essay written inside classic HTML tables, with enough sentences, commas, and narrative structure to pass prose scoring.<br><br>
+              Second substantial paragraph continuing the technical discussion across break tags instead of paragraph elements, just like classic essays.<br><br>
+              Third closing paragraph with clear punctuation, multiple clauses, and plenty of readable characters for extraction.
+            </font>
+          </td></tr></table>
+        </td>
+      </tr></table>
+    </body></html>`;
+  const tableRoot = findSmartContentRoot(parseHtml(tableEssayHtml));
+  assert.equal(tableRoot?.id, 'essay-cell');
+
+  const bodyProse = 'It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife. '.repeat(12);
+  const gutenbergLikeHtml = `
+    <html><body>
+      <header class="pg-boilerplate"><p>Project Gutenberg Header Boilerplate</p></header>
+      <p>${bodyProse}</p>
+      <div class="blockquot"><p>A short quoted letter inside the novel that must not steal focus from the main book body.</p></div>
+      <p>${bodyProse}</p>
+      <footer class="pg-boilerplate"><p>End of Project Gutenberg</p></footer>
+    </body></html>`;
+  const bodyRoot = findSmartContentRoot(parseHtml(gutenbergLikeHtml));
+  assert.ok(bodyRoot);
+  assert.doesNotMatch(bodyRoot.textContent, /Project Gutenberg Header Boilerplate/);
+  assert.match(bodyRoot.textContent, /It is a truth universally acknowledged/);
+  assert.match(bodyRoot.textContent, /short quoted letter/);
+});

@@ -494,3 +494,23 @@ test('HtmlSanitizer preserves inline prose links matching nav patterns or nextPr
   assert.doesNotMatch(bodyText, /Próximo Capítulo/);
   assert.match(bodyText, /Body paragraph\./);
 });
+
+test('HtmlSanitizer preserves table <caption> elements instead of unwrapping bare text inside <table>', () => {
+  const root = parseHtmlBodyFragment(`
+    <table>
+      <caption>Orbital periods</caption>
+      <thead><tr><th>Body</th><th>Period</th></tr></thead>
+      <tbody><tr><td>Earth</td><td>1 year</td></tr></tbody>
+    </table>
+  `);
+  const res = sanitizeChapterContent(root, 'https://example.com/wiki/Solar_System');
+  const xhtml = serializeChapterXhtml({
+    title: 'Solar System',
+    xmlDoc: res.xmlDoc,
+    nodes: res.nodes,
+    epub3: true
+  });
+  const parsed = new DOMParser().parseFromString(xhtml, 'application/xhtml+xml');
+  assert.equal(parsed.querySelector('parsererror'), null);
+  assert.equal(parsed.querySelector('table > caption')?.textContent?.trim(), 'Orbital periods');
+});

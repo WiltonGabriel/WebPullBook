@@ -29,7 +29,7 @@ const ALLOWED_TAGS = new Set([
   'blockquote', 'pre', 'code',
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'ul', 'ol', 'li', 'dl', 'dt', 'dd',
-  'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+  'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
   'a', 'img', 'figure', 'figcaption'
 ]);
 

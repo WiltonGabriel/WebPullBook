@@ -144,6 +144,46 @@ function isCleanProseSibling(sib, refTag) {
   return punct >= 2;
 }
 
+function pickInnermostScored(scored) {
+  if (!Array.isArray(scored) || scored.length === 0) return null;
+  scored.sort((a, b) => b.score - a.score);
+  let best = scored[0];
+  for (let i = 1; i < scored.length; i++) {
+    const challenger = scored[i];
+    if (!isDescendantOf(challenger.el, best.el)) continue;
+    if (
+      challenger.pTextLen >= best.pTextLen * 0.85 &&
+      challenger.linkDensity <= best.linkDensity + 0.05 &&
+      challenger.proseScore >= best.proseScore * 0.85
+    ) {
+      best = challenger;
+    }
+  }
+  return best;
+}
+
+function getDirectBodyProseMetrics(doc) {
+  const body = doc?.body;
+  if (!body) return null;
+  const bodyScore = scoreProseElement(body);
+  if (!bodyScore || bodyScore.linkDensity > 0.25) return null;
+  let directPTextLen = 0;
+  for (const child of body.children || []) {
+    if (/^(?:p|blockquote)$/i.test(child.tagName || '') && !isNoiseRegion(child)) {
+      directPTextLen += normalizeSpaces(child.textContent).length;
+    }
+  }
+  return { body, bodyScore, directPTextLen };
+}
+
+function cloneBodyWithoutBoilerplate(doc) {
+  const clone = doc.body.cloneNode(true);
+  for (const noise of clone.querySelectorAll('header, footer, nav, aside, .pg-boilerplate')) {
+    noise.remove();
+  }
+  return normalizeSpaces(clone.textContent).length >= 100 ? clone : doc.body;
+}
+
 /**
  * Safer prose container scorer: validates explicit containers against deceptive link-heavy
  * wrappers, runs Readability-inspired scoring with Innermost Node Wins, and conservatively
@@ -199,6 +239,7 @@ export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
   }
 
   const comicContainer = scoreComicImageContainer(doc);
+  const bodyProse = getDirectBodyProseMetrics(doc);
 
   if (scored.length === 0) {
     if (comicContainer && comicContainer.imgCount >= 3) {
@@ -213,6 +254,19 @@ export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
       (normalizeSpaces(fallbackLandmark.textContent).length > 0 || Boolean(fallbackLandmark.querySelector('img')))
     ) {
       return fallbackLandmark;
+    }
+
+    // Legacy table-based essay/article layouts (e.g. <table><tr><td>...<br><br>...</td></tr></table>)
+    const tdScored = Array.from(doc.querySelectorAll('td'))
+      .map((td) => scoreProseElement(td))
+      .filter((res) => res && res.pTextLen >= 200);
+    const tdBest = pickInnermostScored(tdScored);
+    if (tdBest) {
+      return tdBest.el;
+    }
+
+    if (bodyProse && bodyProse.directPTextLen >= 200) {
+      return cloneBodyWithoutBoilerplate(doc);
     }
 
     const shortScored = [];
@@ -255,22 +309,19 @@ export function findSmartContentRoot(doc, { allowSiblingMerge = true } = {}) {
     return fallbackLandmark;
   }
 
-  scored.sort((a, b) => b.score - a.score);
-  let best = scored[0];
-  for (let i = 1; i < scored.length; i++) {
-    const challenger = scored[i];
-    if (!isDescendantOf(challenger.el, best.el)) continue;
-    if (
-      challenger.pTextLen >= best.pTextLen * 0.85 &&
-      challenger.linkDensity <= best.linkDensity + 0.05 &&
-      challenger.proseScore >= best.proseScore * 0.85
-    ) {
-      best = challenger;
-    }
-  }
+  const best = pickInnermostScored(scored);
 
   if (comicContainer && comicContainer.imgCount >= 3 && best.pTextLen < 300) {
     return comicContainer.el;
+  }
+
+  // If most prose lives directly under <body> (e.g. Project Gutenberg) and only a small quote <div> matched, use <body>
+  if (
+    bodyProse &&
+    bodyProse.directPTextLen > best.pTextLen * 1.5 &&
+    bodyProse.bodyScore.pTextLen > best.pTextLen * 2.5
+  ) {
+    return cloneBodyWithoutBoilerplate(doc);
   }
 
   if (allowSiblingMerge && best.el.tagName.toLowerCase() === 'div' && best.el.parentElement) {
