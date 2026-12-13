@@ -498,15 +498,20 @@ test('Domain Rules v2 support pause/resume, strategic active bar, native-parser 
   assert.equal(state.domainRules['legacy.example'].listSelector, 'div.custom ul a');
   assert.equal(state.domainRules['legacy.example'].source, 'ai');
 
-  // CRUD Modal create & search
-  openDomainRulesModal({ createNew: true });
+  // CRUD Modal create & search (regression: pre-filled starting URL must NOT disable #rule-edit-domain in "New rule")
+  globalThis.document.getElementById('starting-url').value = 'https://prefilled.example/novel';
+  openDomainRulesModal();
+  globalThis.document.getElementById('btn-new-domain-rule').click();
   assert.equal(rulesDialog.hasAttribute('open'), true);
+  assert.equal(globalThis.document.getElementById('rule-edit-domain').value, 'prefilled.example');
+  assert.equal(globalThis.document.getElementById('rule-edit-domain').disabled, false);
   globalThis.document.getElementById('rule-edit-domain').value = 'new-v2.example';
   globalThis.document.getElementById('rule-edit-list').value = '.v2-list li';
   globalThis.document.getElementById('rule-edit-url-exclude').value = '/pdf/';
   globalThis.document.getElementById('rule-edit-title-exclude').value = '.epl-date';
   globalThis.document.getElementById('btn-save-domain-rule-modal').click();
   await new Promise((r) => setTimeout(r, 20));
+  globalThis.document.getElementById('starting-url').value = '';
 
   assert.equal(state.domainRules['new-v2.example'].titleExcludeSelector, '.epl-date');
   assert.equal(state.domainRules['new-v2.example'].urlExcludeRegex, '/pdf/');

@@ -24,7 +24,7 @@ let managerHooks = {
   onReloadCurrentSeries: null
 };
 
-function populateEditorForm(rule = null) {
+function populateEditorForm(rule = null, { isNew = false } = {}) {
   const panel = $('domain-rule-editor-panel');
   if (!panel) return;
   if (!rule) {
@@ -33,7 +33,7 @@ function populateEditorForm(rule = null) {
     return;
   }
   panel.classList.remove('hidden');
-  editingDomain = rule.domain || '';
+  editingDomain = isNew ? '' : rule.domain || '';
   const heading = $('domain-rule-editor-heading');
   if (heading) {
     heading.textContent = editingDomain ? t('ruleEditorEditTitle', { domain: editingDomain }) : t('ruleEditorNewTitle');
@@ -245,7 +245,7 @@ export function openDomainRulesModal({ editDomain = '', createNew = false } = {}
 
   if (createNew) {
     const fallbackDomain = normalizeRuleDomain($('starting-url')?.value?.trim() || state.metadata?.startingUrl || '');
-    populateEditorForm({ domain: fallbackDomain || '', enabled: true, chapterOrder: 'auto' });
+    populateEditorForm({ domain: fallbackDomain || '', enabled: true, chapterOrder: 'auto' }, { isNew: true });
   } else if (editDomain && Object.hasOwn(state.domainRules || {}, editDomain)) {
     populateEditorForm(state.domainRules[editDomain]);
   } else {
@@ -283,7 +283,7 @@ export function wireDomainRulesModalEvents({ onReloadCurrentSeries = null } = {}
 
   $('btn-new-domain-rule')?.addEventListener('click', () => {
     const fallbackDomain = normalizeRuleDomain($('starting-url')?.value?.trim() || state.metadata?.startingUrl || '');
-    populateEditorForm({ domain: fallbackDomain || '', enabled: true, chapterOrder: 'auto' });
+    populateEditorForm({ domain: fallbackDomain || '', enabled: true, chapterOrder: 'auto' }, { isNew: true });
   });
 
   $('btn-cancel-domain-rule-edit')?.addEventListener('click', () => {
