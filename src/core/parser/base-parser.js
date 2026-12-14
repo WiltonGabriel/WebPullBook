@@ -5,7 +5,8 @@ import { HtmlSanitizer, extractHiddenClassesFromStyles, serializeChapterXhtml } 
 import {
   extractChapterWithDeclarativeRule,
   extractChaptersWithDeclarativeRule,
-  extractMetadataWithDeclarativeRule
+  extractMetadataWithDeclarativeRule,
+  resolveCustomContentRoot
 } from './declarative-rule.js';
 import {
   extractCleanHeadingText,
@@ -386,17 +387,8 @@ export class BaseParser {
 
   extractChapter(doc, chapter, options = {}) {
     const customSelector = (options.customContentSelector || '').trim();
-    let contentRoot = null;
-    if (customSelector) {
-      try {
-        contentRoot = doc.querySelector(customSelector);
-      } catch {
-        contentRoot = null;
-      }
-    }
-    if (!contentRoot) {
-      contentRoot = this.findChapterContentRoot(doc);
-    }
+    const contentRoot = (customSelector ? resolveCustomContentRoot(doc, customSelector) : null) ||
+      this.findChapterContentRoot(doc);
 
     const heading = this.extractChapterHeading(doc, chapter);
     const declarativeChapter = extractChapterWithDeclarativeRule(doc, chapter, {

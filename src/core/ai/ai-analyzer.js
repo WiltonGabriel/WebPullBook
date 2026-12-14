@@ -8,11 +8,17 @@ import {
   NON_CHAPTER_FILE_EXT_RX,
   buildAiDomDigest
 } from './ai-digest.js';
-import { executeAiToolCall } from './ai-tools.js';
+import {
+  checkContentCoverageError,
+  computeBaselineChapterCoverage,
+  executeAiToolCall,
+  measureContentRootCoverage
+} from './ai-tools.js';
 import {
   compileOptionalRegex,
   extractChaptersWithDeclarativeRule,
-  extractMetadataWithDeclarativeRule
+  extractMetadataWithDeclarativeRule,
+  resolveCustomContentRoot
 } from '../parser/declarative-rule.js';
 import {
   extractSelectChapters,
@@ -65,6 +71,7 @@ Selector precision rules (CRITICAL):
 - Target ONLY primary reading links. NEVER include secondary download/export/action/icon links such as /pdf/, /epub/, /download/, /print/, comment links, or empty-text icon <a> tags inside list rows (use narrow "listSelector" like "... li > a:first-of-type" or set "urlExcludeRegex").
 - Inspect "sampleFirstHtml", "sampleLastHtml", "sampleHtml", "multiLinkRows", "emptyTextCount", "actionLinkCount", and "primaryLinkSelectorHint" carefully! If a row puts a date inside <a> (e.g. <span class="epl-date">junho 21, 2026</span>), set "titleExcludeSelector" (or "titleSelector") so dates are NOT included in chapter titles.
 - If "existingExtraction.isDedicatedParser" is true in the digest, a native adapter is already active; do not propose a noisier or broader selector than what already works.
+- For "contentSelector", pick the wrapper covering the ENTIRE chapter prose/images (NEVER a single intro paragraph, summary box, or header cell). Always inspect "chapterPreview.chars" vs "chapterPreview.baselineChars" via "test_rule", and leave "contentSelector" empty ("") if default extraction already captures the full chapter.
 
 Read-only DOM tools (OPTIONAL — max 4 steps total):
 Before submitting your final rule, you MAY call a read-only local DOM tool by returning ONE JSON object:
@@ -191,12 +198,29 @@ export function validateAiExtractionPlan(
       const nodes = targetDoc.querySelectorAll(plan.contentSelector);
       if (chapterDoc && nodes.length === 0) {
         errors.push(`contentSelector "${plan.contentSelector}" matched 0 elements on the sample chapter.`);
+      } else if (chapterDoc) {
+        const resolvedRoot = resolveCustomContentRoot(chapterDoc, plan.contentSelector);
+        const baseline = computeBaselineChapterCoverage(chapterDoc, chapterUrl || indexUrl);
+        const cov = measureContentRootCoverage(resolvedRoot, {
+          chapterUrl: chapterUrl || indexUrl,
+          excludeSelector: plan.excludeSelector
+        });
+        contentChars = cov.chars;
+        const truncErr = checkContentCoverageError({
+          selector: plan.contentSelector,
+          chars: cov.chars,
+          images: cov.images,
+          baselineChars: baseline.chars
+        });
+        if (truncErr) errors.push(truncErr);
       } else {
         contentChars = Array.from(nodes).reduce((sum, n) => sum + normalizeSpaces(n.textContent).length, 0);
       }
     } catch {
       errors.push(`Invalid CSS syntax in contentSelector: "${plan.contentSelector}"`);
     }
+  } else if (chapterDoc) {
+    contentChars = computeBaselineChapterCoverage(chapterDoc, chapterUrl || indexUrl).chars;
   }
 
   if (plan.excludeSelector && indexDoc) {

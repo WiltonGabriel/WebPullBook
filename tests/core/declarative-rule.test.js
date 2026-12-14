@@ -5,6 +5,7 @@ import {
   BaseParser,
   extractChaptersWithDeclarativeRule,
   extractMetadataWithDeclarativeRule,
+  resolveCustomContentRoot,
   serializeSurgicalHtmlSnippet
 } from '../../src/core/parser-engine.js';
 
@@ -157,4 +158,43 @@ test('serializeSurgicalHtmlSnippet removes scripts/styles/svg, preserves structu
   assert.match(snippet, /class="epl-date"/);
   assert.match(snippet, /href="\/read\/1\/pdf\/"/);
   assert.equal(snippet.length <= 420, true);
+});
+
+test('resolveCustomContentRoot merges split blocks without truncating and selects dominant cell over spacer chrome', () => {
+  const splitDoc = parseHtml(`<!doctype html><html><body>
+    <header><p class="prose-line">Site tagline</p></header>
+    <div class="chapter-wrap">
+      <p class="prose-line">First paragraph of the real story chapter.</p>
+      <p class="prose-line">Second paragraph continuing the plot.</p>
+      <p class="prose-line">Third paragraph finishing the scene cleanly.</p>
+    </div>
+  </body></html>`);
+  const parser = new BaseParser({ id: 'test-multi', name: 'TestMulti' });
+  const extracted = parser.extractChapter(splitDoc, { url: 'https://site.example/c1', displayTitle: 'Ch 1' }, {
+    customContentSelector: '.prose-line'
+  });
+  const text = extracted.contentRoot?.textContent || '';
+  assert.equal(extracted.contentRoot?.className, 'wpb-multi-content');
+  assert.match(text, /First paragraph/);
+  assert.match(text, /Second paragraph/);
+  assert.match(text, /Third paragraph/);
+  assert.equal(text.includes('Site tagline'), false);
+
+  const tableEssayDoc = parseHtml(`<!doctype html><html><body><table><tbody><tr>
+    <td><small>Tiny menu</small></td>
+    <td>${'Long essay prose paragraph sentence. '.repeat(25)}</td>
+  </tr></tbody></table></body></html>`);
+  const dominant = resolveCustomContentRoot(tableEssayDoc, 'td');
+  assert.equal(dominant?.tagName.toLowerCase(), 'td');
+  assert.equal((dominant?.textContent || '').includes('Long essay prose'), true);
+
+  const mangaDoc = parseHtml(`<!doctype html><html><body>
+    <div class="pages">
+      <img src="https://cdn.example/p1.webp">
+      <img src="https://cdn.example/p2.webp">
+      <img src="https://cdn.example/p3.webp">
+    </div>
+  </body></html>`);
+  const comicRoot = resolveCustomContentRoot(mangaDoc, '.pages img');
+  assert.equal(comicRoot?.querySelectorAll('img').length, 3);
 });

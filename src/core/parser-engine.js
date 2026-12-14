@@ -44,6 +44,7 @@ export {
   extractChaptersWithDeclarativeRule,
   extractMetadataWithDeclarativeRule,
   isSecondaryActionUrl,
+  resolveCustomContentRoot,
   serializeSurgicalHtmlSnippet
 } from './parser/declarative-rule.js';
 export {

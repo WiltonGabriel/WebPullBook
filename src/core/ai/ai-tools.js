@@ -9,7 +9,7 @@ import {
   serializeSurgicalHtmlSnippet
 } from '../parser/declarative-rule.js';
 import { HtmlSanitizer } from '../sanitizer/sanitizer.js';
-import { isTaxonomyUrl } from '../smart/smart-extractor.js';
+import { isTaxonomyUrl, findSmartContentRoot } from '../smart/smart-extractor.js';
 import { normalizeSpaces } from '../text-utils.js';
 
 export const DATE_IN_TITLE_RX =
@@ -72,6 +72,50 @@ function handleInspectHtml(args, { indexDoc, chapterDoc }) {
   };
 }
 
+/**
+ * Measures sanitized text characters and image count for a candidate chapter content root.
+ */
+export function measureContentRootCoverage(root, { chapterUrl = '', excludeSelector = '', chapterTitle = '' } = {}) {
+  if (!root) return { chars: 0, images: 0, cleanText: '' };
+  let cleanText = normalizeSpaces(root.textContent || '');
+  let images = root.tagName?.toUpperCase?.() === 'IMG' ? 1 : root.querySelectorAll?.('img')?.length || 0;
+  try {
+    const sanitizer = new HtmlSanitizer({
+      removeNavLinks: true,
+      excludeSelector: String(excludeSelector || '').trim(),
+      chapterTitle: chapterTitle || ''
+    });
+    const clean = sanitizer.sanitize(root, chapterUrl || 'https://localhost/');
+    cleanText = normalizeSpaces((clean.nodes || []).map((n) => n.textContent || '').join(' '));
+    images = Array.isArray(clean.images) ? clean.images.length : images;
+  } catch {
+    // Keep raw normalized text length if sanitizer throws on edge fixture
+  }
+  return { chars: cleanText.length, images, cleanText };
+}
+
+/**
+ * Computes baseline sanitized coverage from the built-in smart content root detector.
+ */
+export function computeBaselineChapterCoverage(chapterDoc, chapterUrl = '') {
+  if (!chapterDoc) return { chars: 0, images: 0 };
+  const root = findSmartContentRoot(chapterDoc);
+  if (!root) return { chars: 0, images: 0 };
+  const cov = measureContentRootCoverage(root, { chapterUrl });
+  return { chars: cov.chars, images: cov.images };
+}
+
+/**
+ * Flags selectors that silently capture less than 45% of readable prose compared to baseline.
+ */
+export function checkContentCoverageError({ selector = '', chars = 0, images = 0, baselineChars = 0 } = {}) {
+  const cleanSel = String(selector || '').trim();
+  if (!cleanSel || baselineChars < 600 || images >= 3) return '';
+  if (chars >= baselineChars * 0.45) return '';
+  const pct = Math.max(0, Math.round((chars / baselineChars) * 100));
+  return `contentSelector "${cleanSel}" captured only ${chars} chars (~${pct}% of the ${baselineChars}-char baseline chapter body). Target the container wrapping the ENTIRE chapter body or leave contentSelector empty.`;
+}
+
 function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl }) {
   const rule = args?.rule && typeof args.rule === 'object' ? args.rule : args || {};
   const errors = [];
@@ -104,26 +148,30 @@ function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl }) {
   let chapterPreview = null;
   if (chapterDoc) {
     const chRes = extractChapterWithDeclarativeRule(chapterDoc, chapters[0] || { url: chapterUrl }, rule);
+    const baseline = computeBaselineChapterCoverage(chapterDoc, chapterUrl || indexUrl);
     if (String(rule.contentSelector || '').trim() && !chRes.contentRoot) {
       errors.push(`contentSelector "${rule.contentSelector}" matched 0 elements on sample chapter.`);
     } else if (chRes.contentRoot) {
-      let cleanText = normalizeSpaces(chRes.contentRoot.textContent || '');
-      try {
-        const sanitizer = new HtmlSanitizer({
-          removeNavLinks: true,
-          excludeSelector: String(rule.excludeSelector || '').trim(),
-          chapterTitle: chRes.chapterTitle || ''
-        });
-        const clean = sanitizer.sanitize(chRes.contentRoot, chapterUrl || indexUrl);
-        cleanText = normalizeSpaces((clean.nodes || []).map((n) => n.textContent || '').join(' '));
-      } catch {
-        // Keep raw normalized text length if sanitizer throws on edge fixture
-      }
+      const cov = measureContentRootCoverage(chRes.contentRoot, {
+        chapterUrl: chapterUrl || indexUrl,
+        excludeSelector: rule.excludeSelector,
+        chapterTitle: chRes.chapterTitle || ''
+      });
+      const truncErr = checkContentCoverageError({
+        selector: rule.contentSelector,
+        chars: cov.chars,
+        images: cov.images,
+        baselineChars: baseline.chars
+      });
+      if (truncErr) errors.push(truncErr);
       chapterPreview = {
         chapterTitle: chRes.chapterTitle || '',
-        chars: cleanText.length,
-        excerptStart: cleanText.slice(0, 140),
-        excerptEnd: cleanText.length > 160 ? cleanText.slice(-140) : ''
+        chars: cov.chars,
+        images: cov.images,
+        baselineChars: baseline.chars,
+        coverageRatio: baseline.chars > 0 ? Number((cov.chars / baseline.chars).toFixed(2)) : 1,
+        excerptStart: cov.cleanText.slice(0, 140),
+        excerptEnd: cov.cleanText.length > 160 ? cov.cleanText.slice(-140) : ''
       };
     }
   }

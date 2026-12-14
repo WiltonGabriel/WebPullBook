@@ -19,6 +19,7 @@ export const NON_CHAPTER_FILE_EXT_RX =
   /\.(?:pdf|epub|mobi|azw3?|zip|rar|7z|doc|docx|txt|mp3|mp4|jpg|jpeg|png|webp|gif|svg)$/i;
 
 const SURGICAL_SKIP_TAGS = new Set(['script', 'style', 'noscript', 'svg', 'iframe', 'template']);
+const CHROME_CONTENT_TAGS = new Set(['NAV', 'HEADER', 'FOOTER', 'ASIDE', 'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
 const SURGICAL_VOID_TAGS = new Set(['img', 'br', 'hr', 'input', 'meta', 'link']);
 const SURGICAL_KEEP_ATTRS = new Set([
   'id',
@@ -386,10 +387,74 @@ export function extractMetadataWithDeclarativeRule(doc, targetUrl, rule = {}) {
   return meta;
 }
 
+function isLayoutChromeNode(el) {
+  const tag = el?.tagName?.toUpperCase?.() || '';
+  if (CHROME_CONTENT_TAGS.has(tag)) return true;
+  if (tag !== 'BODY' && el?.closest?.('nav, header, footer, aside, script, style, noscript, template')) {
+    return true;
+  }
+  return false;
+}
+
+function scoreContentNode(el) {
+  const textLen = normalizeSpaces(el?.textContent || '').length;
+  const imgCount =
+    el?.tagName?.toUpperCase?.() === 'IMG' ? 1 : el?.querySelectorAll?.('img')?.length || 0;
+  return textLen + imgCount * 400;
+}
+
+/**
+ * Resolves a custom content CSS selector into a single DOM root without silently
+ * truncating multi-node selectors (e.g. `.chapter p`, `.pages img`) or picking
+ * a tiny navigation/spacer match ahead of the main prose container.
+ */
+export function resolveCustomContentRoot(doc, selector) {
+  const clean = String(selector || '').trim();
+  if (!doc || !clean) return null;
+
+  let matches = [];
+  try {
+    matches = Array.from(doc.querySelectorAll(clean));
+  } catch {
+    return null;
+  }
+  if (matches.length === 0) return null;
+  if (matches.length === 1) return matches[0];
+
+  const topMatches = matches.filter((el) => !matches.some((other) => other !== el && other.contains(el)));
+  if (topMatches.length === 1) return topMatches[0];
+
+  const nonChrome = topMatches.filter((el) => !isLayoutChromeNode(el));
+  const candidates = nonChrome.length > 0 ? nonChrome : topMatches;
+  if (candidates.length === 1) return candidates[0];
+
+  const scored = candidates.map((el) => ({ el, score: scoreContentNode(el) }));
+  let totalScore = 0;
+  let best = scored[0];
+  for (const item of scored) {
+    totalScore += item.score;
+    if (item.score > best.score) best = item;
+  }
+  if (totalScore > 0 && best.score >= totalScore * 0.65) {
+    return best.el;
+  }
+
+  const nonEmpty = scored.filter((item) => item.score > 0);
+  if (nonEmpty.length === 0) return best.el;
+  if (nonEmpty.length === 1) return nonEmpty[0].el;
+
+  const wrapper = doc.createElement('div');
+  wrapper.className = 'wpb-multi-content';
+  for (const item of nonEmpty) {
+    wrapper.appendChild(item.el.cloneNode(true));
+  }
+  return wrapper;
+}
+
 export function extractChapterWithDeclarativeRule(doc, chapter, rule = {}) {
   if (!doc) return {};
   const out = {};
-  const contentEl = querySafeSingle(doc, rule.contentSelector);
+  const contentEl = resolveCustomContentRoot(doc, rule.contentSelector);
   if (contentEl) out.contentRoot = contentEl;
   const titleEl = querySafeSingle(doc, rule.chapterTitleSelector);
   const title = titleEl ? extractCleanHeadingText(titleEl) : '';

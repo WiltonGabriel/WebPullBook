@@ -5,6 +5,7 @@ import {
   analyzePageWithAi,
   assertSafeAiEndpointUrl,
   buildAiDomDigest,
+  executeAiToolCall,
   listAiProviderModels,
   testAiProviderConnection,
   validateAiExtractionPlan
@@ -690,4 +691,67 @@ test('AI digest and validator never suggest or override book covers', () => {
   assert.equal(val.metadata.title, 'Título Teste');
   assert.equal(val.metadata.coverUrl, undefined);
   assert.equal(val.metadata.coverThumbUrl, undefined);
+});
+
+test('AI validation and test_rule reject truncated contentSelector and trigger self-correction against baseline', async () => {
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <ul class="toc">
+      <li><a href="https://novel.example/ch-1">Chapter 1</a></li>
+      <li><a href="https://novel.example/ch-2">Chapter 2</a></li>
+    </ul>
+  </body></html>`);
+  const fullBody = Array.from({ length: 12 }, (_, i) =>
+    `<p>Paragraph ${i + 1}: This is substantial narrative prose inside the actual chapter body with enough detail to exceed six hundred characters cleanly.</p>`
+  ).join('');
+  const chapterDoc = parseHtml(`<!doctype html><html><body>
+    <div class="chapter-summary"><p>Brief 80-char teaser note before the real text starts.</p></div>
+    <article class="chapter-body">${fullBody}</article>
+  </body></html>`);
+
+  const toolOut = executeAiToolCall(
+    {
+      action: 'test_rule',
+      rule: { listSelector: '.toc a', contentSelector: '.chapter-summary' }
+    },
+    { indexDoc, indexUrl: 'https://novel.example/book', chapterDoc, chapterUrl: 'https://novel.example/ch-1' }
+  );
+  assert.equal(toolOut.ok, false);
+  assert.equal(toolOut.chapterPreview.baselineChars > 1000, true);
+  assert.equal(toolOut.errors.some((e) => /captured only \d+ chars/.test(e)), true);
+
+  let attempt = 0;
+  const res = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc,
+    indexUrl: 'https://novel.example/book',
+    chapterDoc,
+    chapterUrl: 'https://novel.example/ch-1',
+    fetchImpl: async () => {
+      attempt++;
+      const bad = {
+        supported: true,
+        needsDedicatedParser: false,
+        strategy: 'css_links',
+        listSelector: '.toc a',
+        contentSelector: '.chapter-summary'
+      };
+      const good = {
+        supported: true,
+        needsDedicatedParser: false,
+        strategy: 'css_links',
+        listSelector: '.toc a',
+        contentSelector: '.chapter-body'
+      };
+      return jsonResponse({
+        choices: [{ message: { content: JSON.stringify(attempt === 1 ? bad : good) } }]
+      });
+    }
+  });
+
+  assert.equal(attempt, 2);
+  assert.equal(res.retried, true);
+  assert.equal(res.ok, true);
+  assert.equal(res.plan.contentSelector, '.chapter-body');
+  assert.equal(res.validation.contentChars > 1000, true);
 });
