@@ -1,7 +1,7 @@
 # Chrome Web Store & Mozilla Add-ons Listing Readiness — WebPullBook
 
-> Last Updated: 2026-12-06
-> Current Release Status: **Beta (`v1.11.0-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission prepared.
+> Last Updated: 2026-12-13
+> Current Release Status: **Beta (`v1.11.0-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission updated (`Yellow Argon` keyword-spam fix applied).
 
 ## Store Listing
 
@@ -12,14 +12,14 @@ WebPullBook
 Save web articles, multi-chapter pages, and open browser tabs as clean e-books for offline reading.
 
 **Detailed Description** [REQUIRED]
-WebPullBook turns web pages and open browser tabs into clean e-books for offline reading directly in your browser.
+WebPullBook turns web pages, articles, serialized stories, manga, and open browser tabs into clean e-books for offline reading directly inside your browser.
 
 What you can do:
-- Build organized e-books from multi-page articles, guides, comics/manga, or serialized stories with automatic chapter and volume grouping.
-- Save standard EPUB files (reflowable or EPUB 3 Fixed-Layout / Webtoon), export CBZ comic archives (`ComicInfo.xml`), generate printable PDF books, or export clean HTML and Markdown copies.
-- Combine multiple open tabs into one book, or queue each tab as its own separate book.
-- Preview and edit chapters before saving, and adjust your book cover with the built-in crop and zoom editor.
-- Use Extraction Modes, First-Chapter URL hints, the interactive visual selector, or an optional user-configured AI assistant (own API key or local Ollama / LM Studio) to analyze unfamiliar layouts and save reusable domain rules.
+- Build organized e-books from multi-page articles, documentation, comics, or serialized stories with automatic chapter and volume grouping.
+- Save standard reflowable or fixed-layout EPUB books, comic archives for manga and webtoons, or printable PDF and standalone offline reading files.
+- Combine multiple open browser tabs into one compiled book, or queue each open tab as its own separate book.
+- Preview and edit chapters before saving, and adjust your book cover with the built-in crop, zoom, and rotation editor.
+- Use guided extraction modes, first-chapter hints, an interactive point-and-click selector, or an optional user-configured AI assistant (using your own API key or local model server) to handle unfamiliar layouts and save reusable per-site rules.
 - Keep a local library of saved books to check for new chapters and resume interrupted downloads.
 
 How it works:
@@ -80,7 +80,7 @@ Portuguese (Brazil) & English (Bilingual UI)
 | `tabs` | permissions | `activeTab` is insufficient because clicking the toolbar icon opens a dedicated `src/workspace/workspace.html` tab rather than acting solely inside a popup. `tabs` is needed to read the originating tab's URL, list open HTTP/HTTPS tabs in the user-triggered "Merge Tabs" dialog, focus the target tab during the visual selector picker, and manage a single reusable background tab when rendering dynamic single-page application (SPA) chapters. |
 | `scripting` | permissions | WebPullBook declares zero automatic `content_scripts` in `manifest.json`. `chrome.scripting.executeScript` runs strictly on explicit user interaction: capturing the live rendered DOM of the originating tab when opening the workspace, reading hydrated HTML in SPA mode, and injecting the temporary point-and-click CSS selector picker overlay on demand. |
 | `storage` | permissions | Persists user preferences (`wpbOptions`), tracked Library series (`wpbLibrary`), and user-defined domain rules (`wpbDomainRules`) strictly on the local device via `chrome.storage.local` (`chrome.storage.sync` is never used). |
-| `downloads` | permissions | Saves user-generated `.epub`, `.html`, `.md`, `.txt`, and diagnostic log files into the user's Downloads folder and configured relative subfolders. |
+| `downloads` | permissions | Saves user-generated e-book, comic archive, printable document, plain offline copy, and diagnostic log files into the user's Downloads folder and configured relative subfolders. |
 | `declarativeNetRequestWithHostAccess` | permissions | Applies temporary session-scoped rules (IDs `100..129`) only during active extraction so navigation headers and hotlink-protected cover/chapter image `Referer` fallbacks succeed on origin servers. Rules are automatically cleared when extraction ends or workspace tabs close, never affecting unrelated browsing traffic. |
 | `https://*/*`, `http://*/*` | host_permissions | WebPullBook is a general-purpose Web-to-EPUB converter designed for any website, personal blog, documentation portal, or local archive selected by the user. `activeTab` alone cannot fetch multi-chapter sequences, cross-origin CDN images, or saved Library update checks across domains chosen dynamically by the user at runtime. |
 
@@ -158,7 +158,7 @@ Mozilla Add-ons (`addons.mozilla.org`) does not charge a developer registration 
 - **Submission Package:** Upload `WebPullBook-v<version>-firefox.zip` from GitHub Releases directly at `https://addons.mozilla.org/developers/` (no separate source code archive is required because WebPullBook uses native ES modules with zero build steps, zero bundlers, and zero minification)
 - **Listing Metadata:**
   - **License:** GNU AGPLv3 (`AGPL-3.0-or-later`)
-  - **Summary (≤ 250 chars):** Extract web novels, serialized fiction, articles, and open browser tabs into volume-organized EPUB 2/3, single-file HTML, Markdown, and TXT ebooks offline in your browser.
+  - **Summary (≤ 250 chars):** Extract web novels, serialized fiction, manga, documentation, and open browser tabs into clean volume-organized EPUB books, comic archives, and offline reading files in your browser.
   - **Categories:** *Download Management*, *Other*
   - **Homepage / Support / Privacy Policy:** `https://wiltongabriel.github.io/WebPullBook/`, `https://github.com/WiltonGabriel/WebPullBook/issues`, `https://wiltongabriel.github.io/WebPullBook/privacy.html`
   - **Screenshots (`1280×800` PNG):** Reuse the 5 screenshots listed under `website/assets/screenshots/`
@@ -177,42 +177,42 @@ Use os campos abaixo na aba **Português (Brasil) (`pt-BR`)** do Mozilla Add-ons
 **Nome da Extensão** [OBRIGATÓRIO]
 WebPullBook
 
-**Descrição Curta (Chrome Web Store / `_locales/pt_BR`)** (129 caracteres — limite ≤ 132)
-Extraia web novels, ficções seriadas e páginas com múltiplos capítulos em ebooks EPUB organizados por volume direto no navegador.
+**Descrição Curta (Chrome Web Store / `_locales/pt_BR`)** (101 caracteres — limite ≤ 132)
+Salve artigos, páginas em capítulos e abas abertas do navegador como e-books limpos para ler offline.
 
-**Resumo (AMO — Firefox Add-ons)** (128 caracteres — limite ≤ 250)
-Extraia web novels, ficções seriadas, artigos e abas abertas do navegador em ebooks EPUB 2/3, HTML único, Markdown e TXT offline.
+**Resumo (AMO — Firefox Add-ons)** (139 caracteres — limite ≤ 250)
+Converta artigos, documentações, mangás, histórias em capítulos e abas abertas em e-books EPUB ou arquivos offline direto no navegador.
 
 **Descrição Detalhada** [OBRIGATÓRIO]
-O WebPullBook converte web novels, ficções seriadas publicadas por autores, artigos, documentações, blogs e abas abertas do navegador em arquivos EPUB 2, EPUB 3, PDF pronto para impressão, HTML único, Markdown e texto puro (TXT) organizados por volume para leitura offline.
+O WebPullBook transforma páginas da web, artigos, documentações, histórias em capítulos, mangás e abas abertas do navegador em e-books limpos e organizados por volume para leitura offline.
 
 FUNCIONALIDADES
-• Extração por Capítulos e Volumes — Abra a página de sumário ou um capítulo da obra e carregue automaticamente os capítulos agrupados por volume.
-• Perfis de Exportação Multiformato — Escolha Padrão, Compacto, Somente Texto, Compatibilidade (EPUB 2) ou Personalizado válidos em EPUB, PDF, HTML, Markdown e TXT sem alterar o formato escolhido.
-• Estrutura Completa & Editor de Capa — Gera capa (com Editor de Capa responsivo de zoom, recorte, rotação/espelhamento e preenchimento ou capa padrão automática), Página de Informações, Sumário clicável, escolha de onde o livro abre, notas pop-up em EPUB 3 e Página Final com prévia ao vivo.
+• Extração por Capítulos e Volumes — Abra a página de índice ou um capítulo da obra e carregue automaticamente os capítulos agrupados por volume.
+• Perfis de Exportação Multiformato — Escolha Padrão, Compacto, Somente Texto, Compatibilidade ou Personalizado válidos em livros EPUB refluíveis ou de layout fixo, arquivos CBZ para quadrinhos e cópias para impressão ou leitura offline sem alterar o formato escolhido.
+• Estrutura Completa & Editor de Capa — Gera capa (com Editor de Capa responsivo de zoom, recorte, rotação e preenchimento ou capa padrão automática), Página de Informações, Sumário clicável, escolha de onde o livro abre, notas de rodapé em pop-up e Página Final com prévia ao vivo.
 • Pré-visualização, Edição Rápida e Mesclagem — Revise capítulos antes de exportar, edite títulos ou parágrafos diretamente ou mescle vários capítulos selecionados em um só.
-• Juntar Abas Abertas (Unificar & Lote) — Reúna abas abertas em um único livro ou livros separados (Unificar), ou carregue várias obras independentes com parser e capa próprios (Lote).
-• Seletor Visual e Regras por Domínio — Aponte diretamente na página para capturar lista de capítulos, corpo do texto ou elementos a excluir e salve regras por domínio.
-• Modo Seguro Adaptativo e Cache Local Retomável — Adapta o ritmo das requisições quando o servidor responde devagar e permite retomar downloads interrompidos a partir do cache local sem baixar tudo de novo.
-• Biblioteca Salva e Atualizações — Acompanhe obras em andamento localmente e identifique novos capítulos com um clique.
+• Juntar Abas Abertas (Unificar & Lote) — Reúna abas abertas em um único livro ou livros separados, ou carregue várias obras independentes com capa e metadados próprios em fila.
+• Assistente Inteligente, Seletor Visual & IA Opcional — Use modos guiados de extração, aponte diretamente na página para capturar capítulos ou texto e, se quiser, use sua própria chave de IA ou modelo local para sugerir e salvar regras reutilizáveis por site.
+• Modo Seguro Adaptativo & Cache Local Retomável — Adapta o ritmo das requisições quando o servidor responde devagar e permite retomar downloads interrompidos sem baixar tudo de novo.
+• Biblioteca Salva & Atualizações — Acompanhe obras em andamento localmente e identifique novos capítulos com um clique.
 
 COMO USAR
 1. Acesse a página de índice ou um capítulo da obra desejada, ou deixe abertos os artigos que quer reunir.
 2. Clique no ícone do WebPullBook na barra do navegador para abrir a aba de trabalho.
-3. Escolha o Perfil de Leitor e o formato de saída (EPUB, PDF, HTML, Markdown ou TXT).
-4. Selecione todos os volumes ou capítulos específicos com Ctrl+Clique e Shift+Clique.
-5. Clique em Empacotar EPUB para salvar o arquivo na pasta Downloads.
+3. Escolha o Perfil de Exportação e o formato de saída desejado.
+4. Selecione os volumes ou capítulos específicos com Ctrl+Clique e Shift+Clique.
+5. Clique para empacotar e salvar o livro na sua pasta Downloads.
 
 PRIVACIDADE E USO RESPONSÁVEL
-O WebPullBook processa extração, limpeza e geração dos livros dentro do próprio navegador, sem servidor do desenvolvedor, telemetria ou rastreamento. Suas preferências e obras salvas permanecem no seu dispositivo, e as requisições vão diretamente para os sites escolhidos por você (e, caso você opte por ativar e acionar manualmente o Assistente de IA no Universal Smart Extractor, apenas um resumo estrutural da página é enviado ao provedor configurado por você ou a um modelo local como Ollama/LM Studio, sem incluir chaves em arquivos exportados). O WebPullBook funciona apenas em páginas acessíveis normalmente e nunca contorna DRM, paywalls ou verificações anti-robô.
+O WebPullBook processa extração, limpeza e geração dos livros dentro do próprio navegador, sem servidor do desenvolvedor, telemetria ou rastreamento. Suas preferências e obras salvas permanecem no seu dispositivo, e as requisições vão diretamente para os sites escolhidos por você (e, caso você opte por ativar e acionar manualmente o Assistente de IA, apenas um resumo estrutural da página é enviado diretamente ao provedor configurado por você, sem incluir chaves em backups exportados). O WebPullBook funciona apenas em páginas acessíveis normalmente e nunca contorna DRM, paywalls ou verificações anti-robô.
 
 RESUMO DAS PERMISSÕES
 • Abas abertas — Lê a URL da página inicial ao abrir a extensão, lista abas abertas em Juntar Abas e usa uma única aba auxiliar quando necessário em páginas dinâmicas.
 • Captura da página — Captura o conteúdo já renderizado da página escolhida e executa o seletor visual apenas quando você aciona.
 • Sites escolhidos por você — Baixa capítulos e ilustrações diretamente dos endereços selecionados por você durante a extração.
 • Cabeçalhos temporários — Ajuda o carregamento de capas e imagens durante a extração ativa sem afetar o restante da navegação.
-• Downloads — Salva os arquivos EPUB, HTML, Markdown, TXT e logs na sua pasta Downloads.
-• Armazenamento local — Guarda seus Perfis de Leitor, preferências, Biblioteca e regras por domínio no próprio dispositivo.
+• Downloads — Salva os e-books gerados, arquivos de imagem empacotados, cópias offline e logs na sua pasta Downloads.
+• Armazenamento local — Guarda seus Perfis de Exportação, preferências, Biblioteca e regras por domínio no próprio dispositivo.
 
 SUPORTE
 Encontrou algum problema ou deseja sugerir melhoria? Abra uma issue em https://github.com/WiltonGabriel/WebPullBook/issues ou visite https://wiltongabriel.github.io/WebPullBook/pt/
@@ -223,6 +223,7 @@ Encontrou algum problema ou deseja sugerir melhoria? Abra uma issue em https://g
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
+| `1.11.0` (`1.11.0-beta`) | 2026-12-13 | Manga/CBZ (`ComicInfo.xml` v2.0) & EPUB 3 Fixed-Layout (`manga-rtl`, `comic-ltr`, gapless `webtoon`), SPA lazy-image auto-scroll, Declarative Parser Rules v2 & full Domain Rules CRUD modal, Agentic AI v2 (`inspect_html`/`test_rule` tool loop, write-only API key, multi-match `resolveCustomContentRoot` & anti-truncation guard), Universal Smart Extractor extraction modes & MediaWiki verified adapter, plus `Yellow Argon` store description cleanup. | Prepared for Release (`v1.11.0`) & CWS/AMO Resubmission |
 | `1.10.0` (`1.10.0-beta`) | 2026-11-28 | Multi-format Export Profiles (`standard`, `compact`, `textonly`, `compat`), `<br />` → `<p>` paragraph normalization, clickable `toc.xhtml` & `bookStartPage` navigation, Merge Tabs `Merge`/`Batch` with per-tab parser detection, responsive Cover Editor, and confirmation modals. | Released (GitHub Release Beta) |
 | `1.9.0` (`1.9.0-beta`) | 2026-11-28 | Settings reorganization (`Files & Destination` / `Export & Formats`), PDF & Markdown YAML options, expanded About tab, post-export path toast, log reset confirmation, and verified Firefox for Android downloads. | Released (GitHub Release Beta) |
 | `1.8.1` (`1.8.1-beta`) | 2026-11-28 | Tab SVG icons, localized output formats, Sphinx/MkDocs heading anchor stripping, and reorganized browser download cards. | Released (GitHub Release Beta) |
