@@ -58,16 +58,16 @@ Portuguese (Brazil) & English (Bilingual UI)
 | Marquee Promo Tile | 1400×560 | Not created | Optional for future featured placements |
 
 ### Screenshot Notes (Chrome Web Store max = 5; Mozilla Add-ons = all 6)
-- **Screenshot 1 (`workspace-main.png`):** Main Workspace showing book metadata, generated cover with edit button, Compact Export Profile, Output Format selector, and detected volume chips.
-  - *PT-BR:* Tela principal mostrando metadados da obra, capa com botão de edição, Perfil de Exportação Compacto, Formato de Saída e volumes detectados.
+- **Screenshot 1 (`workspace-main.png`):** Main Workspace showing book metadata, generated cover with edit button, Clear Series button, Compact Export Profile, segmented Export Mode, and Chapters toolbar with Assistant, AI, and Report site on GitHub controls.
+  - *PT-BR:* Tela principal mostrando metadados da obra, capa com botão de edição, Limpar Obra, Perfil de Exportação Compacto, modo de saída compacto e barra de capítulos com Assistente, IA e Reportar site no GitHub.
 - **Screenshot 2 (`workspace-cover-editor.png`):** Responsive Cover Editor modal with corner crop handles, `30%–300%` zoom slider, blurred border fill, aspect presets, rotation, and flip controls.
   - *PT-BR:* Editor de Capa responsivo com alças de recorte nos cantos, zoom de 30% a 300%, preenchimento desfocado nas bordas, proporções, rotação e espelhamento.
 - **Screenshot 3 (`workspace-preview-edit.png`):** Chapter Preview and inline Quick Edit modal showing sanitized prose, footnotes, word/image counts, and parser badge.
   - *PT-BR:* Pré-visualização e edição rápida de capítulo com texto limpo, notas de rodapé, contagem de palavras/imagens e indicador de parser.
 - **Screenshot 4 (`workspace-library.png`):** Library & Local Cache tab displaying local IndexedDB resume storage and tracked series with `+1 new` chapter update badge.
   - *PT-BR:* Aba Biblioteca e Cache Local exibindo sessões retomáveis em IndexedDB e obras acompanhadas com selo de atualização (+1 novo).
-- **Screenshot 5 (`workspace-settings.png`):** Settings tab showing General & Export Profile, Interface Language/Theme, Files & Destination templates, and Export & Book Structure controls.
-  - *PT-BR:* Aba Configurações exibindo Perfis de Exportação, Idioma/Tema, Arquivos & Destino e controles de estrutura do EPUB e formatos.
+- **Screenshot 5 (`workspace-settings.png`):** Settings tab showing General & Profiles (Export Profile and Extraction Mode), Interface Language/Theme, Files & Destination templates, Export & Formats controls, and write-only AI key feedback.
+  - *PT-BR:* Aba Configurações exibindo Geral & Perfis (Perfil de Exportação e Modo de Extração), Idioma/Tema, Arquivos & Destino, Exportação & Formatos e confirmação de chave da IA somente gravação.
 - **Screenshot 6 (`workspace-epub-export.png` — AMO):** Completed EPUB packaging showing volume export mode, Safe Mode toggle, progress bar, and per-chapter download/cache badges.
   - *PT-BR:* Exportação EPUB concluída com modo por volume, Modo Seguro, barra de progresso e status por capítulo.
 
