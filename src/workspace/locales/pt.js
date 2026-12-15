@@ -333,6 +333,9 @@ export const PT_MESSAGES = {
   msgAntiBotPaused:
     'Verificação humana (anti-bot/Cloudflare) exigida pelo site em {url}. Abra essa página em uma aba normal do navegador, conclua a verificação ("Eu não sou um robô") e clique em Retomar.',
   btnOpenVerifyPage: 'Abrir página para verificar',
+  msgDecoyContentPaused:
+    'O servidor retornou texto-isca em {url} (bloqueio silencioso por limite de requisições — pode não haver tela de CAPTCHA). Aguarde alguns minutos, ative o Modo Seguro e confira se o final do capítulo carrega normal antes de clicar em Retomar.',
+  btnOpenChapterPage: 'Abrir capítulo',
   msgSessionRestored: 'Sessão de "{title}" restaurada do cache ({cached} capítulos já prontos em disco!).',
   msgCacheCleared: 'Cache local limpo com sucesso.',
   msgCacheAlreadyEmpty: 'O cache local já está vazio.',

@@ -864,6 +864,8 @@ test('Regression snapshot: bookkor chapter-to-index resolution, paginated ascend
   );
   assert.equal(bookkorParser.findChapterContentRoot(ch2DecoyDoc), null);
 
+  assert.equal(bookkorParser.minDelayMs, 3500);
+
   globalThis.chrome = {
     tabs: {
       query: async () => [],
@@ -881,6 +883,6 @@ test('Regression snapshot: bookkor chapter-to-index resolution, paginated ascend
         { url: decoyUrl, displayTitle: '1화 시작' },
         { renderWithTab: true, renderWaitMs: 0 }
       ),
-    (err) => err.isAntiBotChallenge === true && err.status === 403
+    (err) => err.isAntiBotChallenge === true && err.isDecoyContent === true && err.status === 403
   );
 });

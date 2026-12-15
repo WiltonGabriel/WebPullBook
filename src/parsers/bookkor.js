@@ -59,7 +59,7 @@ export class BookkorParser extends BaseParser {
       name: 'Bookkor',
       maxIndexPages: 100
     });
-    this.minDelayMs = 2500;
+    this.minDelayMs = 3500;
   }
 
   getIndexWaitSelector() {
@@ -450,10 +450,11 @@ export class BookkorParser extends BaseParser {
         (doc?._wpbRenderedByTab || options.renderWithTab)
       ) {
         const err = new Error(
-          `Proteção anti-bot (texto-isca) detectada em ${chapter.url}. Abra o capítulo em uma aba normal ou aguarde antes de retomar.`
+          `Texto-isca silencioso detectado em ${chapter.url} (limite de taxa do servidor, sem tela de CAPTCHA). Aguarde alguns minutos e confira o final da página antes de retomar.`
         );
         err.status = 403;
         err.isAntiBotChallenge = true;
+        err.isDecoyContent = true;
         throw err;
       }
       return extracted;

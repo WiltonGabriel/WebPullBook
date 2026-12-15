@@ -333,6 +333,9 @@ export const EN_MESSAGES = {
   msgAntiBotPaused:
     'Human verification (anti-bot/Cloudflare) requested by site at {url}. Open that page in a normal browser tab, complete the check, and click Resume.',
   btnOpenVerifyPage: 'Open page to verify',
+  msgDecoyContentPaused:
+    'The server returned decoy text at {url} (silent rate/anti-bot throttling — no CAPTCHA prompt may appear). Wait a few minutes, enable Safe Mode, and verify the end of the chapter loads normally before clicking Resume.',
+  btnOpenChapterPage: 'Open chapter',
   msgSessionRestored: 'Restored "{title}" from local cache ({cached} chapters already ready on disk!).',
   msgCacheCleared: 'Local cache cleared.',
   msgCacheAlreadyEmpty: 'Local cache is already empty.',

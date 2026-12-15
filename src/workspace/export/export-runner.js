@@ -389,18 +389,22 @@ export async function handlePackEpub(arg = {}) {
           ch.status = 'error';
           ch.errorMsg = err.message;
           ch.logId = appendLog(
-            err.isAntiBotChallenge
-              ? `VERIFICAÇÃO ANTI-BOT detectada em "${ch.displayTitle}" (${ch.url}) — pausando fila automaticamente!`
-              : `BLOQUEIO DE TAXA (${err.status || 503}) detectado em "${ch.displayTitle}" (${ch.url}) — pausando fila automaticamente!`,
+            err.isDecoyContent
+              ? `TEXTO-ISCA (anti-bot silencioso) detectado em "${ch.displayTitle}" (${ch.url}) — pausando fila automaticamente!`
+              : err.isAntiBotChallenge
+                ? `VERIFICAÇÃO ANTI-BOT detectada em "${ch.displayTitle}" (${ch.url}) — pausando fila automaticamente!`
+                : `BLOQUEIO DE TAXA (${err.status || 503}) detectado em "${ch.displayTitle}" (${ch.url}) — pausando fila automaticamente!`,
             'error'
           );
           return {
             kind: 'pause',
             ch,
             fromNetwork: true,
-            pauseTrigger: err.isAntiBotChallenge
-              ? { kind: 'antibot', url: ch.url }
-              : { kind: 'ratelimit', status: err.status || 429, url: ch.url }
+            pauseTrigger: err.isDecoyContent
+              ? { kind: 'decoy', url: ch.url }
+              : err.isAntiBotChallenge
+                ? { kind: 'antibot', url: ch.url }
+                : { kind: 'ratelimit', status: err.status || 429, url: ch.url }
           };
         }
         if (err.status === 404 && state.options.skip404) {
@@ -475,13 +479,19 @@ export async function handlePackEpub(arg = {}) {
             await tabPool.close();
             state.paused = true;
             $('btn-pause').textContent = t('btnResume');
+            const pauseMessage =
+              res.pauseTrigger.kind === 'decoy'
+                ? t('msgDecoyContentPaused', { url: res.pauseTrigger.url })
+                : res.pauseTrigger.kind === 'antibot'
+                  ? t('msgAntiBotPaused', { url: res.pauseTrigger.url })
+                  : t('msgRateLimitPaused', { status: res.pauseTrigger.status });
+            const pauseBtnLabel =
+              res.pauseTrigger.kind === 'decoy' ? t('btnOpenChapterPage') : t('btnOpenVerifyPage');
             showBanner(
-              res.pauseTrigger.kind === 'antibot'
-                ? t('msgAntiBotPaused', { url: res.pauseTrigger.url })
-                : t('msgRateLimitPaused', { status: res.pauseTrigger.status }),
+              pauseMessage,
               'error',
               res.pauseTrigger.url
-                ? { label: t('btnOpenVerifyPage'), url: res.pauseTrigger.url }
+                ? { label: pauseBtnLabel, url: res.pauseTrigger.url }
                 : null
             );
             await state.onCacheChanged?.();
