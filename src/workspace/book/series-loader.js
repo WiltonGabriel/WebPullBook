@@ -4,7 +4,6 @@
  */
 import {
   fetchDocumentWithOptions,
-  normalizeUrl,
   sanitizeFilename
 } from '../../core/parser-engine.js';
 import { loadSeriesWithParser } from '../../parsers/index.js';
@@ -52,9 +51,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
   setLoadingOverlay(true, url);
   const loadStartedAt = Date.now();
   const currentDomain = normalizeRuleDomain(url);
-  if (!state.metadata?.startingUrl || normalizeUrl(state.metadata.startingUrl) !== normalizeUrl(url)) {
-    state.seriesRequiresTab = false;
-  }
+  state.seriesRequiresTab = false;
   if (state.lastLoadedDomain && currentDomain && state.lastLoadedDomain !== currentDomain) {
     $('opt-list-selector').value = '';
     $('opt-content-selector').value = '';

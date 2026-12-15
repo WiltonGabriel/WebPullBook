@@ -429,44 +429,55 @@ export async function fetchRenderedTabDocument(
     return fetchWithRetry(safeUrl, { retries: 2, timeoutMs: Math.max(timeoutMs, 30000), signal, onLog });
   }
 
-  // Try reading an already-open tab (explicit tabId or matching open tab URL) before spawning a background tab
+  // Try reading an already-open user tab (explicit tabId or matching open tab URL) before spawning a background tab
   const hasExplicitTabId = typeof tabId === 'number';
-  let candidateTabId = hasExplicitTabId ? tabId : null;
+  const poolTabId = typeof tabPool?._tabId === 'number' ? tabPool._tabId : null;
+  const candidateTabIds = [];
   if (hasExplicitTabId && chrome?.tabs?.get) {
     try {
-      const tb = await chrome.tabs.get(candidateTabId);
+      const tb = await chrome.tabs.get(tabId);
       if (
-        !tb?.url ||
-        (tb.status && tb.status !== 'complete') ||
-        normalizeUrl(tb.url) !== normalizeUrl(safeUrl)
+        tb?.url &&
+        (!tb.status || tb.status === 'complete') &&
+        normalizeUrl(tb.url) === normalizeUrl(safeUrl)
       ) {
-        candidateTabId = null;
+        candidateTabIds.push(tabId);
       }
     } catch {
-      candidateTabId = null;
+      // Ignore stale tabId
     }
   }
-  if (candidateTabId === null && preferOpenTab && chrome?.tabs?.query) {
+  if (candidateTabIds.length === 0 && preferOpenTab && chrome?.tabs?.query) {
     try {
       const normTarget = normalizeUrl(safeUrl);
       const openTabs = await chrome.tabs.query({});
-      const matched = (openTabs || []).find(
-        (tb) =>
-          typeof tb.id === 'number' &&
-          tb.status === 'complete' &&
-          tb.url &&
-          normalizeUrl(tb.url) === normTarget
-      );
-      if (matched) candidateTabId = matched.id;
+      const matchedTabs = (openTabs || [])
+        .filter(
+          (tb) =>
+            typeof tb.id === 'number' &&
+            tb.id !== poolTabId &&
+            tb.status === 'complete' &&
+            tb.url &&
+            normalizeUrl(tb.url) === normTarget
+        )
+        .sort(
+          (a, b) =>
+            Number(Boolean(b.active)) - Number(Boolean(a.active)) ||
+            (Number(b.lastAccessed) || 0) - (Number(a.lastAccessed) || 0) ||
+            b.id - a.id
+        );
+      for (const tb of matchedTabs) {
+        candidateTabIds.push(tb.id);
+      }
     } catch {
       // Ignore query errors and fall back to opening a background tab
     }
   }
 
-  if (typeof candidateTabId === 'number') {
+  for (const candId of candidateTabIds) {
     try {
       const results = await chrome.scripting.executeScript({
-        target: { tabId: candidateTabId },
+        target: { tabId: candId },
         func: () => document.documentElement.outerHTML
       });
       const liveHtml = results?.[0]?.result;
@@ -487,7 +498,7 @@ export async function fetchRenderedTabDocument(
         }
       }
     } catch {
-      // Fall back to opening a background tab below
+      // Try next open tab or fall back to opening a background tab below
     }
   }
 

@@ -472,6 +472,7 @@ export async function handlePackEpub(arg = {}) {
             renderChaptersTable();
             await persistSessionSnapshot();
             rateLimiter.timestamps.length = 0;
+            await tabPool.close();
             state.paused = true;
             $('btn-pause').textContent = t('btnResume');
             showBanner(

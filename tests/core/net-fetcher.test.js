@@ -363,6 +363,39 @@ test('TabRenderPool ignores premature loading/complete events while URL stays on
   await pool.close();
 });
 
+test('fetchRenderedTabDocument skips TabRenderPool worker tab and prefers newest user-opened tab', async () => {
+  const targetUrl = 'https://spa.example.org/read/book/chapter-1';
+  const executedTabIds = [];
+  const pool = new TabRenderPool();
+  pool._tabId = 500;
+  pool._lastUrl = targetUrl;
+
+  globalThis.chrome = {
+    tabs: {
+      onUpdated: { addListener() {}, removeListener() {} },
+      query: async () => [
+        { id: 500, status: 'complete', url: targetUrl, active: false, lastAccessed: 9999 },
+        { id: 501, status: 'complete', url: targetUrl, active: false, lastAccessed: 1000 },
+        { id: 502, status: 'complete', url: targetUrl, active: true, lastAccessed: 2000 }
+      ]
+    },
+    scripting: {
+      executeScript: async ({ target }) => {
+        executedTabIds.push(target.tabId);
+        return [
+          {
+            result: `<html><body><article><p>Content from tab ${target.tabId}</p></article></body></html>`
+          }
+        ];
+      }
+    }
+  };
+
+  const doc = await fetchRenderedTabDocument(targetUrl, { waitMs: 0, preferOpenTab: true, tabPool: pool });
+  assert.deepEqual(executedTabIds, [502]);
+  assert.match(doc.body.textContent, /Content from tab 502/);
+});
+
 test('PageDomCache keeps query parameters distinct, long prose does not trip anti-bot detection, and DNR image slots are ref-counted', async () => {
   const domCache = new PageDomCache();
   const d1 = new DOMParser().parseFromString('<p>Page 1</p>', 'text/html');
