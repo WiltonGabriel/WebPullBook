@@ -298,6 +298,71 @@ test('TabRenderPool waits until tab URL transitions off previous chapter when ta
   assert.ok(pollCount >= 2, 'Should poll until tab URL transitions off chapter-1');
 });
 
+test('TabRenderPool ignores premature loading/complete events while URL stays on previousUrl and rejects stuck navigation', async () => {
+  const ch1Url = 'https://spa.example.org/read/book/chapter-1';
+  const ch2Url = 'https://spa.example.org/read/book/chapter-2';
+  const ch3Url = 'https://spa.example.org/read/book/chapter-3';
+  let activeTabUrl = ch1Url;
+  const listeners = new Set();
+
+  globalThis.chrome = {
+    tabs: {
+      onUpdated: {
+        addListener(fn) {
+          listeners.add(fn);
+        },
+        removeListener(fn) {
+          listeners.delete(fn);
+        }
+      },
+      query: async () => [],
+      create: async ({ url }) => {
+        activeTabUrl = url;
+        return { id: 902, status: 'complete', url };
+      },
+      update: async (id, { url }) => {
+        if (url === ch2Url) {
+          // Emit premature loading + complete events while tab URL is STILL ch1Url
+          setTimeout(() => {
+            for (const fn of listeners) fn(id, { status: 'loading' }, { id, status: 'loading', url: ch1Url });
+            for (const fn of listeners) fn(id, { status: 'complete' }, { id, status: 'complete', url: ch1Url });
+          }, 20);
+          setTimeout(() => {
+            activeTabUrl = ch2Url;
+            for (const fn of listeners) fn(id, { status: 'complete' }, { id, status: 'complete', url: ch2Url });
+          }, 160);
+        }
+        // For ch3Url, simulate a stuck navigation where URL remains ch2Url past timeout
+        return { id, status: 'complete', url: activeTabUrl };
+      },
+      get: async (id) => ({ id, status: 'complete', url: activeTabUrl }),
+      remove: async () => {}
+    },
+    scripting: {
+      executeScript: async () => [
+        {
+          result: {
+            html: `<html><body><article><p>Rendered for ${activeTabUrl}</p></article></body></html>`,
+            finalUrl: activeTabUrl
+          }
+        }
+      ]
+    }
+  };
+
+  const pool = new TabRenderPool();
+  const d1 = await fetchRenderedTabDocument(ch1Url, { waitMs: 0, tabPool: pool });
+  const d2 = await fetchRenderedTabDocument(ch2Url, { waitMs: 0, timeoutMs: 2000, tabPool: pool });
+  assert.match(d1.body.textContent, /chapter-1/);
+  assert.match(d2.body.textContent, /chapter-2/);
+
+  await assert.rejects(
+    () => fetchRenderedTabDocument(ch3Url, { waitMs: 0, timeoutMs: 180, tabPool: pool }),
+    /não concluiu a navegação/
+  );
+  await pool.close();
+});
+
 test('PageDomCache keeps query parameters distinct, long prose does not trip anti-bot detection, and DNR image slots are ref-counted', async () => {
   const domCache = new PageDomCache();
   const d1 = new DOMParser().parseFromString('<p>Page 1</p>', 'text/html');

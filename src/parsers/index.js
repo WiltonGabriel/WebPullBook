@@ -12,6 +12,7 @@ import { scribbleHubParser } from './scribblehub.js';
 import { novelManiaParser } from './novelmania.js';
 import { novelBinParser } from './novelbin.js';
 import { mediaWikiParser } from './mediawiki.js';
+import { bookkorParser } from './bookkor.js';
 import { genericHtmlParser } from './generic-html.js';
 
 /**
@@ -66,6 +67,7 @@ export const parserRegistry = new ParserRegistry([
   novelManiaParser,
   novelBinParser,
   mediaWikiParser,
+  bookkorParser,
   genericHtmlParser
 ]);
 
@@ -133,7 +135,7 @@ export function resolveParserForChapterUrl(
 }
 
 const KNOWN_SSR_CONTENT_SELECTOR =
-  '.eplister, .epcontent, .ts-chl-collapsible, .wp-manga-chapter, .reading-content, table#chapters, .chapter-inner, ol.toc_ol, #chp_raw, .fic_title, [data-testid="novel-synopsis"], #reader-chapter-title, .chapter-list a.chapter-item';
+  '.eplister, .epcontent, .ts-chl-collapsible, .wp-manga-chapter, .reading-content, table#chapters, .chapter-inner, ol.toc_ol, #chp_raw, .fic_title, [data-testid="novel-synopsis"], #reader-chapter-title, .chapter-list a.chapter-item, ul.ep-chunk, article.novel-reader';
 
 function analyzeVisibleBodyDom(doc) {
   const body = doc?.body;

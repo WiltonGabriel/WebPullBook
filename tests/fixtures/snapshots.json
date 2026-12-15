@@ -214,5 +214,33 @@
         "volume": "Volume 01"
       }
     ]
+  },
+  "bookkor": {
+    "parserId": "bookkor",
+    "startingUrl": "https://novel.example.org/starlight-chronicle",
+    "title": "이세계의 별빛 연대기",
+    "author": "강하늘",
+    "language": "ko",
+    "status": "완결",
+    "genres": ["판타지", "성장"],
+    "coverUrl": "https://novel.example.org/storage/cover-starlight.jpg",
+    "synopsis": "별빛 아래 깨어난 마법사의 여정.",
+    "chapters": [
+      {
+        "url": "https://novel.example.org/starlight-chronicle/7514-ep-1001",
+        "displayTitle": "1화 첫 번째 별빛",
+        "volume": "Volume 01"
+      },
+      {
+        "url": "https://novel.example.org/starlight-chronicle/7514-ep-1002",
+        "displayTitle": "2화 어둠 속의 등불",
+        "volume": "Volume 01"
+      },
+      {
+        "url": "https://novel.example.org/starlight-chronicle/7514-ep-1003",
+        "displayTitle": "3화 여명의 문",
+        "volume": "Volume 01"
+      }
+    ]
   }
 }

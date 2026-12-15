@@ -150,6 +150,10 @@ const PT_TRANSLATIONS = {
     'Wikis MediaWiki, enciclopédias e livros em subpáginas (`.mw-parser-output`)',
   'Single articles and multi-page subpage book indexes; strips editorial notices, navboxes, and edit links while preserving citations for EPUB 3 pop-up footnotes; awaiting broader live reports.':
     'Artigos únicos e índices de livros em subpáginas; remove avisos editoriais, caixas de navegação e links de edição preservando citações para notas pop-up EPUB 3; aguardando mais relatos em uso real.',
+  'Bookkor-style Laravel/Inertia SSR novel portals (`.ep-chunk`, `article.novel-reader`)':
+    'Portais de novels Laravel/Inertia SSR no estilo Bookkor (`.ep-chunk`, `article.novel-reader`)',
+  'Extracts JSON-LD/Inertia metadata, paginated ascending episode lists (`?order=asc&page=`), `.nv-say` dialogue formatting, chapter-to-index resolution, and anti-scraping decoy fallback; awaiting broader live reports.':
+    'Extrai metadados JSON-LD/Inertia, listas paginadas em ordem crescente (`?order=asc&page=`), formatação de diálogos `.nv-say`, resolução capítulo-para-índice e fallback contra texto-isca anti-scraping; aguardando mais relatos em uso real.',
 
   // Tier 3
   'Static HTML chapter indexes, blogs & paginated lists (`rel="next"`)':

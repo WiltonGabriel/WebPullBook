@@ -19,6 +19,7 @@ import { royalRoadParser } from '../../src/parsers/royalroad.js';
 import { novelManiaParser } from '../../src/parsers/novelmania.js';
 import { scribbleHubParser } from '../../src/parsers/scribblehub.js';
 import { novelBinParser } from '../../src/parsers/novelbin.js';
+import { bookkorParser } from '../../src/parsers/bookkor.js';
 import { genericHtmlParser } from '../../src/parsers/generic-html.js';
 
 let restoreDom;
@@ -747,4 +748,139 @@ test('loadSeriesWithParser triggers automatic SPA tab hydration for NovelBin eve
   assert.equal(series.chapters.length, 2);
   assert.equal(series.chapters[0].titleText, 'Chapter 1: Wake');
   assert.equal(series.chapters[1].titleText, 'Chapter 2: Dawn');
+});
+
+test('Regression snapshot: bookkor chapter-to-index resolution, paginated ascending TOC, dialogue quotes & decoy guard', async () => {
+  const expected = SNAPSHOTS.bookkor;
+  mockFetchRoutes({
+    [expected.startingUrl]: readFixture('bookkor-index.html'),
+    [expected.chapters[0].url]: readFixture('bookkor-chapter.html')
+  });
+
+  // 1. Loading from chapter URL resolves back to the series index
+  const { parser, series } = await loadSeriesWithParser(expected.chapters[0].url);
+  assertParserSnapshot(expected, { parser, series });
+  assert.equal(series.language, 'ko');
+  assert.equal(series.requiresTabRender, true);
+
+  // 2. Chapter extraction strips series prefix, deduplicates leading <p> title, and keeps .nv-say quotes
+  const parsedCh1 = await parser.downloadChapter(series.chapters[0]);
+  assert.equal(parsedCh1.chapterTitle, '1화 첫 번째 별빛');
+  const chXhtml = parsedCh1.serialize('../styles/stylesheet.css', true);
+  assert.match(chXhtml, /<p>"이제 깨어날 시간이다\."<\/p>/);
+  assert.match(chXhtml, /차가운 바람이 창문을 스쳤다\./);
+  assert.equal((chXhtml.match(/1화 첫 번째 별빛/g) || []).length, 2, 'Title should only appear in <title> and <h1>, not duplicated as <p>');
+
+  // 3. Bare 10-item descending index triggers ?order=asc&page=1 -> page=2 pagination
+  const bareUrl = 'https://novel.example.org/starlight-saga';
+  const bareHtml = `<!DOCTYPE html><html lang="ko"><body>
+    <section><h1>Starlight Saga</h1></section>
+    <script data-page="app" type="application/json">
+      {"component":"contents/List","props":{"episodeOrder":"desc","episodesTotal":3,"epPages":{"current":null,"last":2,"size":1}}}
+    </script>
+    <ul class="ep-chunk">
+      <li><a class="ep-a" data-ep href="/starlight-saga/9-ep-3">3화 끝</a></li>
+    </ul>
+    <nav aria-label="회차 목록"><a href="/starlight-saga?page=1">1</a><a href="/starlight-saga?page=2">2</a></nav>
+  </body></html>`;
+  const ascPage1Html = `<!DOCTYPE html><html lang="ko"><body>
+    <section><h1>Starlight Saga</h1></section>
+    <ul class="ep-chunk">
+      <li><a class="ep-a" data-ep href="/starlight-saga/9-ep-1">1화 시작</a></li>
+      <li><a class="ep-a" data-ep href="/starlight-saga/9-ep-2">2화 전개</a></li>
+    </ul>
+    <nav aria-label="회차 목록"><span aria-current="page">1</span><a href="/starlight-saga?page=2">2</a></nav>
+  </body></html>`;
+  const ascPage2Html = `<!DOCTYPE html><html lang="ko"><body>
+    <section><h1>Starlight Saga</h1></section>
+    <ul class="ep-chunk">
+      <li><a class="ep-a" data-ep href="/starlight-saga/9-ep-3">3화 끝</a></li>
+    </ul>
+    <nav aria-label="회차 목록"><a href="/starlight-saga?order=asc&amp;page=1">1</a><span aria-current="page">2</span></nav>
+  </body></html>`;
+
+  mockFetchRoutes({
+    [bareUrl]: bareHtml,
+    [`${bareUrl}?order=asc&page=1`]: ascPage1Html,
+    [`${bareUrl}?order=asc&page=2`]: ascPage2Html
+  });
+
+  const pagedRes = await loadSeriesWithParser(bareUrl);
+  assert.equal(pagedRes.parser.id, bookkorParser.id);
+  assert.deepEqual(
+    pagedRes.series.chapters.map((c) => c.displayTitle),
+    ['1화 시작', '2화 전개', '3화 끝']
+  );
+
+  // 4. Decoy-truncated static response is rejected and falls back to rendered tab document
+  const decoyUrl = 'https://novel.example.org/starlight-saga/9-ep-1';
+  const decoyHtml = `<!DOCTYPE html><html lang="ko"><body>
+    <h1>Starlight Saga · 1화 시작</h1>
+    <div class="drm-protected"><article class="novel-reader">
+      <p>1화 시작</p>
+      <p>여기부터의 내용은 '북코'에서 무료로 이어 보실 수 있습니다. 주소창에 '북코 소설'이나 '툰코'를 검색해 찾아 주세요.</p>
+      <p>건우가 한결을 만났다.</p>
+    </article></div>
+  </body></html>`;
+  const cleanTabHtml = `<!DOCTYPE html><html lang="ko"><body>
+    <h1>Starlight Saga · 1화 시작</h1>
+    <div class="drm-protected"><article class="novel-reader">
+      <p>1화 시작</p>
+      <p>진짜 본문 첫 문단입니다.</p>
+    </article></div>
+  </body></html>`;
+
+  mockFetchRoutes({ [decoyUrl]: decoyHtml });
+  let tabUsed = false;
+  globalThis.chrome = {
+    tabs: {
+      query: async () => [],
+      create: async ({ url }) => {
+        tabUsed = true;
+        return { id: 88, status: 'complete', url };
+      },
+      get: async () => ({ id: 88, status: 'complete', url: decoyUrl }),
+      remove: async () => {}
+    },
+    scripting: {
+      executeScript: async () => [{ result: cleanTabHtml }]
+    }
+  };
+
+  const recoveredCh = await bookkorParser.downloadChapter(
+    { url: decoyUrl, displayTitle: '1화 시작' },
+    { renderWaitMs: 0 }
+  );
+  assert.equal(tabUsed, true, 'Decoy chapter response must trigger real-tab fallback');
+  assert.match(recoveredCh.serialize('../styles/stylesheet.css', true), /진짜 본문 첫 문단입니다/);
+
+  // 5. Chapter 2 decoy phrasing is also rejected, and decoy inside a rendered tab raises isAntiBotChallenge for auto-pause
+  const ch2DecoyDoc = new DOMParser().parseFromString(
+    `<!DOCTYPE html><html lang="ko"><body><div class="drm-protected"><article class="novel-reader">
+      <p>2화 전개</p>
+      <p>이어지는 내용은 '북코'에서 무료로 보실 수 있습니다.</p>
+    </article></div></body></html>`,
+    'text/html'
+  );
+  assert.equal(bookkorParser.findChapterContentRoot(ch2DecoyDoc), null);
+
+  globalThis.chrome = {
+    tabs: {
+      query: async () => [],
+      create: async ({ url }) => ({ id: 89, status: 'complete', url }),
+      get: async () => ({ id: 89, status: 'complete', url: decoyUrl }),
+      remove: async () => {}
+    },
+    scripting: {
+      executeScript: async () => [{ result: decoyHtml }]
+    }
+  };
+  await assert.rejects(
+    () =>
+      bookkorParser.downloadChapter(
+        { url: decoyUrl, displayTitle: '1화 시작' },
+        { renderWithTab: true, renderWaitMs: 0 }
+      ),
+    (err) => err.isAntiBotChallenge === true && err.status === 403
+  );
 });

@@ -30,6 +30,7 @@ Adapters or structural layouts already implemented (with unit fixtures), awaitin
 | Site / Layout | Adapter | Status | Reference Fixture | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | Other WordPress novel theme clones (`.eplister`, `.ts-chl-collapsible`, `.epcontent`) | `wp-lightnovel` | Structural match | [wp-lightnovel-index.html](../tests/fixtures/wp-lightnovel-index.html) | Shares the same WordPress novel DOM layout as Central Novel; awaiting individual live reports. |
+| Bookkor-style Laravel/Inertia SSR novel portals (`.ep-chunk`, `article.novel-reader`) | `bookkor` | Structural match | [bookkor-index.html](../tests/fixtures/bookkor-index.html) | Extracts JSON-LD/Inertia metadata, paginated ascending episode lists (`?order=asc&page=`), `.nv-say` dialogue formatting, chapter-to-index resolution, and anti-scraping decoy fallback; awaiting broader live reports. |
 
 ## Potentially Compatible (Potencialmente Compatíveis)
 
@@ -64,4 +65,5 @@ Authoritative inventory of every parser module registered in [src/parsers/index.
 | `scribblehub` | 2026-11-28 | [scribblehub-index-p1.html](../tests/fixtures/scribblehub-index-p1.html) | [scribblehub-chapter.html](../tests/fixtures/scribblehub-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
 | `novelbin` | 2026-12-06 | [novelbin-index.html](../tests/fixtures/novelbin-index.html) | [novelbin-chapter.html](../tests/fixtures/novelbin-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
 | `mediawiki` | 2026-12-06 | [mediawiki-article.html](../tests/fixtures/mediawiki-article.html) | [mediawiki-book-index.html](../tests/fixtures/mediawiki-book-index.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
+| `bookkor` | 2026-12-15 | [bookkor-index.html](../tests/fixtures/bookkor-index.html) | [bookkor-chapter.html](../tests/fixtures/bookkor-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
 | `generic-html` | 2026-12-06 | [generic-index-p1.html](../tests/fixtures/generic-index-p1.html) | [generic-chapter.html](../tests/fixtures/generic-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |

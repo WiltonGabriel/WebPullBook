@@ -18,13 +18,13 @@ export function canUseTabScripting() {
 
 function isTabNavigationComplete(
   tab,
-  { expectedUrl = '', previousUrl = '', sawLoading = false } = {}
+  { expectedUrl = '', previousUrl = '' } = {}
 ) {
   if (!(tab?.status === 'complete' && tab?.url && tab.url !== 'about:blank')) {
     return false;
   }
   if (previousUrl && expectedUrl && normalizeUrl(previousUrl) !== normalizeUrl(expectedUrl)) {
-    return sawLoading || normalizeUrl(tab.url) !== normalizeUrl(previousUrl);
+    return normalizeUrl(tab.url) !== normalizeUrl(previousUrl);
   }
   return true;
 }
@@ -33,7 +33,7 @@ export async function waitForTabComplete(
   tabId,
   initialTab = null,
   signal = null,
-  timeoutMs = 12000,
+  timeoutMs = 20000,
   navOpts = {}
 ) {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -41,7 +41,6 @@ export async function waitForTabComplete(
 
   await new Promise((resolve, reject) => {
     let settled = false;
-    let sawLoading = initialTab?.status === 'loading';
     const finish = () => {
       if (settled) return;
       settled = true;
@@ -66,13 +65,10 @@ export async function waitForTabComplete(
 
     function listener(updatedId, changeInfo, tab) {
       if (updatedId !== tabId) return;
-      if (changeInfo.status === 'loading' || tab?.status === 'loading') {
-        sawLoading = true;
-      }
       const effectiveUrl = tab?.url || changeInfo?.url || '';
       if (
         changeInfo.status === 'complete' &&
-        isTabNavigationComplete({ status: 'complete', url: effectiveUrl }, { ...navOpts, sawLoading })
+        isTabNavigationComplete({ status: 'complete', url: effectiveUrl }, navOpts)
       ) {
         finish();
       }
@@ -83,10 +79,7 @@ export async function waitForTabComplete(
     const poller = setInterval(async () => {
       try {
         const tabInfo = await chrome.tabs.get(tabId);
-        if (tabInfo?.status === 'loading') {
-          sawLoading = true;
-        }
-        if (isTabNavigationComplete(tabInfo, { ...navOpts, sawLoading })) finish();
+        if (isTabNavigationComplete(tabInfo, navOpts)) finish();
       } catch {
         finish();
       }
@@ -160,7 +153,7 @@ export class TabRenderPool {
     }
   }
 
-  async navigate(url, signal, timeoutMs = 12000) {
+  async navigate(url, signal, timeoutMs = 20000) {
     const safeUrl = assertSafeHttpUrl(url);
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     if (typeof this._tabId === 'number' && chrome?.tabs?.update) {
@@ -419,7 +412,7 @@ export async function fetchRenderedTabDocument(
   url,
   {
     waitMs = 950,
-    timeoutMs = 12000,
+    timeoutMs = 20000,
     tabId = null,
     preferOpenTab = true,
     tabPool = null,
@@ -514,7 +507,7 @@ export async function fetchRenderedTabDocument(
 
   const expectedHost = getHostKey(safeUrl);
 
-  const extractFromTab = async (targetTabId) => {
+  const extractFromTab = async (targetTabId, previousUrl = '') => {
     await waitForDomStabilityInTab(targetTabId, waitMs, signal, waitForSelector);
     if (scrollLazyImages) {
       await scrollLazyImagesInTab(targetTabId, signal);
@@ -531,6 +524,14 @@ export async function fetchRenderedTabDocument(
     const finalUrl = typeof payload === 'object' ? payload?.finalUrl || '' : '';
     if (!renderedHtml) {
       throw new Error(`Não foi possível extrair o DOM renderizado da aba para ${safeUrl}`);
+    }
+    if (
+      previousUrl &&
+      finalUrl &&
+      normalizeUrl(previousUrl) !== normalizeUrl(safeUrl) &&
+      normalizeUrl(finalUrl) === normalizeUrl(previousUrl)
+    ) {
+      throw new Error(`A aba não concluiu a navegação para ${safeUrl} (permaneceu em ${finalUrl}).`);
     }
     if (finalUrl) {
       const finalHost = getHostKey(finalUrl);
@@ -566,8 +567,9 @@ export async function fetchRenderedTabDocument(
   if (tabPool) {
     return tabPool.runExclusive(async () => {
       assertCircuitClosed();
+      const prevUrl = tabPool._lastUrl || '';
       const targetTabId = await tabPool.navigate(safeUrl, signal, timeoutMs);
-      return extractFromTab(targetTabId);
+      return extractFromTab(targetTabId, prevUrl);
     });
   }
 

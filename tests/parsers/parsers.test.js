@@ -431,7 +431,7 @@ test('resolveParserForChapterUrl does not lock onto generic-html and downloadCha
   assert.ok(parsed.pageMetadata);
 });
 
-test('All 8 registered parsers work cleanly across Normal, Unificar (mixed tabs), and Lote (multi-series) workflows', async () => {
+test('All 9 registered parsers work cleanly across Normal, Unificar (mixed tabs), and Lote (multi-series) workflows', async () => {
   const fixtureCases = [
     { id: 'wp-lightnovel', indexFixture: 'wp-lightnovel-index.html', chapterFixture: 'wp-lightnovel-chapter.html' },
     { id: 'madara-theme', indexFixture: 'madara-index.html', chapterFixture: 'madara-chapter.html' },
@@ -440,6 +440,7 @@ test('All 8 registered parsers work cleanly across Normal, Unificar (mixed tabs)
     { id: 'novelmania', indexFixture: 'novelmania-index.html', chapterFixture: 'novelmania-chapter.html' },
     { id: 'novelbin', indexFixture: 'novelbin-index.html', chapterFixture: 'novelbin-chapter.html' },
     { id: 'mediawiki', indexFixture: 'mediawiki-article.html', chapterFixture: 'mediawiki-article.html' },
+    { id: 'bookkor', indexFixture: 'bookkor-index.html', chapterFixture: 'bookkor-chapter.html' },
     { id: 'generic-html', indexFixture: 'generic-index-p1.html', chapterFixture: 'generic-chapter.html' }
   ];
 
