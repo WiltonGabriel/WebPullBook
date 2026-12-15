@@ -4,6 +4,12 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [Unreleased]
+
+### Parsers & Network Resilience
+- **Bookkor Structural Parser (`src/parsers/bookkor.js`, `src/parsers/index.js`, `docs/COMPATIBILITY.md`):** Added the `bookkor` adapter (`Added / Not Officially Tested` tier) for Laravel/Inertia/Vue 3 SSR novel portals (`.ep-chunk`, `article.novel-reader`), supporting JSON-LD/Inertia metadata extraction, ascending paginated chapter lists (`?order=asc&page=` preserving `order=asc` across pagination links), chapter-to-index resolution, `.nv-say` / `span.nv-q` dialogue quote unwrapping, duplicate leading title `<p>` removal, and anti-bot decoy detection (`isAntiBotChallenge` auto-pause).
+- **`TabRenderPool` Stale-DOM Navigation Fix (`src/core/network/tab-renderer.js`):** Hardened `isTabNavigationComplete()` so `tabs.update()` waits until `tab.url` actually transitions off `previousUrl` (ignoring premature `loading`/`complete` events on the old page), raised default navigation timeout to `20s`, and added a `finalUrl === previousUrl` guard in `extractFromTab()` so slow chapters can never reuse the previous chapter's DOM.
+
 ## [1.11.0] - 2026-12-13 (Beta)
 
 ### Manga, Comic & Webtoon Support (CBZ & EPUB 3 Fixed-Layout)
