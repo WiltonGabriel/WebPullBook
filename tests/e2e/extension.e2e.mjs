@@ -703,7 +703,7 @@ async function runE2E() {
     await page.selectOption('#opt-ui-lang', 'en');
     assert.equal(
       await page.textContent('#opt-parser option[value="auto"]'),
-      'Automatic (DOM Scoring)',
+      'Automatic',
       'Switching to English should translate #opt-parser auto option'
     );
     assert.equal(await page.inputValue('#reader-preset'), 'compact', 'Changing language must preserve active preset');
