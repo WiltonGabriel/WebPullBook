@@ -1,7 +1,7 @@
 # Chrome Web Store & Mozilla Add-ons Listing Readiness — WebPullBook
 
-> Last Updated: 2026-12-13
-> Current Release Status: **Beta (`v1.11.0-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission updated (`Yellow Argon` keyword-spam fix applied).
+> Last Updated: 2026-12-17
+> Current Release Status: **Beta (`v1.12.0-beta`)** — published on [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases); Chrome Web Store submission updated (`Yellow Argon` keyword-spam fix applied).
 
 ## Store Listing
 
@@ -223,7 +223,8 @@ Encontrou algum problema ou deseja sugerir melhoria? Abra uma issue em https://g
 
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
-| `1.11.0` (`1.11.0-beta`) | 2026-12-13 | Manga/CBZ (`ComicInfo.xml` v2.0) & EPUB 3 Fixed-Layout (`manga-rtl`, `comic-ltr`, gapless `webtoon`), SPA lazy-image auto-scroll, Declarative Parser Rules v2 & full Domain Rules CRUD modal, Agentic AI v2 (`inspect_html`/`test_rule` tool loop, write-only API key, multi-match `resolveCustomContentRoot` & anti-truncation guard), Universal Smart Extractor extraction modes & MediaWiki verified adapter, plus `Yellow Argon` store description cleanup. | Prepared for Release (`v1.11.0`) & CWS/AMO Resubmission |
+| `1.12.0` (`1.12.0-beta`) | 2026-12-17 | Bookkor structural parser, `TabRenderPool` stale-DOM & pause cleanup fixes, smart silent-decoy pause banner, Firefox OOM crash fix (in-place table updates, cooperative yields, parallel ZIP deflate, progressive DOM release), windowed 150-row table with event delegation & lazy volume selects, key-only IndexedDB checks (`hasChapterKeys`), streamlined Library **Load in Book** / conditional **Cached Only** workflow, and configurable Output Mode preference/persistence. | Prepared for Release (`v1.12.0`) & AMO Update |
+| `1.11.0` (`1.11.0-beta`) | 2026-12-13 | Manga/CBZ (`ComicInfo.xml` v2.0) & EPUB 3 Fixed-Layout (`manga-rtl`, `comic-ltr`, gapless `webtoon`), SPA lazy-image auto-scroll, Declarative Parser Rules v2 & full Domain Rules CRUD modal, Agentic AI v2 (`inspect_html`/`test_rule` tool loop, write-only API key, multi-match `resolveCustomContentRoot` & anti-truncation guard), Universal Smart Extractor extraction modes & MediaWiki verified adapter, plus `Yellow Argon` store description cleanup. | Released (GitHub Release Beta & Firefox Add-ons) |
 | `1.10.0` (`1.10.0-beta`) | 2026-11-28 | Multi-format Export Profiles (`standard`, `compact`, `textonly`, `compat`), `<br />` → `<p>` paragraph normalization, clickable `toc.xhtml` & `bookStartPage` navigation, Merge Tabs `Merge`/`Batch` with per-tab parser detection, responsive Cover Editor, and confirmation modals. | Released (GitHub Release Beta) |
 | `1.9.0` (`1.9.0-beta`) | 2026-11-28 | Settings reorganization (`Files & Destination` / `Export & Formats`), PDF & Markdown YAML options, expanded About tab, post-export path toast, log reset confirmation, and verified Firefox for Android downloads. | Released (GitHub Release Beta) |
 | `1.8.1` (`1.8.1-beta`) | 2026-11-28 | Tab SVG icons, localized output formats, Sphinx/MkDocs heading anchor stripping, and reorganized browser download cards. | Released (GitHub Release Beta) |
