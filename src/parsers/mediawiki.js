@@ -69,7 +69,7 @@ export class MediaWikiParser extends BaseParser {
   constructor() {
     super({
       id: 'mediawiki',
-      name: 'MediaWiki / Wikipedia (Auto)'
+      name: 'MediaWiki / Wikipedia'
     });
   }
 

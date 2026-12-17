@@ -20,7 +20,7 @@ export class WpNovelThemeParser extends BaseParser {
   constructor() {
     super({
       id: 'wp-lightnovel',
-      name: 'WordPress Novel Theme (Auto)'
+      name: 'WordPress Novel Theme'
     });
   }
 

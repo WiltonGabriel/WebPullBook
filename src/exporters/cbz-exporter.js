@@ -16,7 +16,7 @@ export class CbzExporter extends BaseExporter {
   constructor() {
     super({
       id: 'cbz',
-      name: 'CBZ (Mangá / HQ)',
+      name: 'CBZ',
       extension: 'cbz',
       mimeType: 'application/vnd.comicbook+zip'
     });

@@ -52,13 +52,13 @@ async function runFirefoxE2E() {
     await ff.selectOption('#opt-ui-lang', 'en');
     assert.equal(
       await ff.execAsync(`return document.querySelector('#opt-parser option[value="auto"]')?.textContent?.trim();`),
-      'Automatic (DOM Scoring)'
+      'Automatic'
     );
     assert.equal(await ff.execAsync(`return document.querySelector('#reader-preset').value;`), 'compact');
     await ff.selectOption('#opt-ui-lang', 'pt');
     assert.equal(
       await ff.execAsync(`return document.querySelector('#opt-parser option[value="auto"]')?.textContent?.trim();`),
-      'Automático (Pontuação DOM)'
+      'Automático'
     );
     await ff.selectOption('#opt-theme', 'midnight');
     assert.equal(await ff.execAsync(`return document.documentElement.dataset.theme;`), 'midnight');

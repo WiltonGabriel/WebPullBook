@@ -120,7 +120,7 @@ test('getCacheKey separates entries by explicit parserId and applyThemeChoice pr
       <head><meta name="color-scheme" content="dark"></head>
       <body>
         <select id="opt-theme">
-          <option value="system">Sistema (Automático)</option>
+          <option value="system">Sistema</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
@@ -192,25 +192,28 @@ test('populateRegistries tags parser auto option and output formats with data-i1
   populateRegistries();
   const autoOpt = doc.querySelector('#opt-parser option[value="auto"]');
   assert.equal(autoOpt.getAttribute('data-i18n'), 'parserAutoOption');
-  assert.equal(autoOpt.textContent, 'Automático (Pontuação DOM)');
+  assert.equal(autoOpt.textContent, 'Automático');
 
   const fmtOptsPt = Object.fromEntries(
     Array.from(doc.querySelectorAll('#output-format option')).map((o) => [o.value, o])
   );
   assert.equal(fmtOptsPt.epub.getAttribute('data-i18n'), 'formatEpub');
+  assert.equal(fmtOptsPt.cbz.getAttribute('data-i18n'), 'formatCbz');
   assert.equal(fmtOptsPt.pdf.getAttribute('data-i18n'), 'formatPdf');
   assert.equal(fmtOptsPt.html.getAttribute('data-i18n'), 'formatHtml');
   assert.equal(fmtOptsPt.md.getAttribute('data-i18n'), 'formatMd');
   assert.equal(fmtOptsPt.txt.getAttribute('data-i18n'), 'formatTxt');
   assert.equal(fmtOptsPt.epub.textContent, 'EPUB');
+  assert.equal(fmtOptsPt.cbz.textContent, 'CBZ');
   assert.equal(fmtOptsPt.pdf.textContent, 'PDF');
   assert.equal(fmtOptsPt.html.textContent, 'HTML Único');
   assert.equal(fmtOptsPt.md.textContent, 'Markdown');
   assert.equal(fmtOptsPt.txt.textContent, 'Texto Puro');
 
   applyI18nToDom('en');
-  assert.equal(autoOpt.textContent, 'Automatic (DOM Scoring)');
+  assert.equal(autoOpt.textContent, 'Automatic');
   assert.equal(fmtOptsPt.epub.textContent, 'EPUB');
+  assert.equal(fmtOptsPt.cbz.textContent, 'CBZ');
   assert.equal(fmtOptsPt.pdf.textContent, 'PDF');
   assert.equal(fmtOptsPt.html.textContent, 'Single-File HTML');
   assert.equal(fmtOptsPt.md.textContent, 'Markdown');
@@ -487,7 +490,7 @@ test('Domain Rules v2 support pause/resume, strategic active bar, native-parser 
   assert.match(activeBar.textContent, /Regra pausada/);
 
   // Native-parser conflict triggers confirmation modal before saving custom rule
-  state.activeParser = { id: 'wp-lightnovel', name: 'WordPress Novel Theme (Auto)' };
+  state.activeParser = { id: 'wp-lightnovel', name: 'WordPress Novel Theme' };
   globalThis.document.getElementById('opt-list-selector').value = 'div.custom ul a';
   const immediateSave = await handleSaveDomainRule({ source: 'ai' });
   assert.equal(immediateSave, false);
