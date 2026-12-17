@@ -79,6 +79,26 @@ export function syncOptionsToUi() {
   const o = state.options;
   $('opt-ui-lang').value = o.uiLang || 'pt';
   $('output-format').value = o.outputFormat || 'epub';
+  if ($('opt-default-pack-mode')) {
+    $('opt-default-pack-mode').value = ['auto', 'by-volume', 'single'].includes(o.defaultPackMode)
+      ? o.defaultPackMode
+      : 'auto';
+  }
+  if ($('opt-remember-pack-mode')) {
+    $('opt-remember-pack-mode').checked = o.rememberLastPackMode !== false;
+  }
+  if (state.chapters.length === 0 && typeof document !== 'undefined') {
+    const pref = o.defaultPackMode || 'auto';
+    const remember = o.rememberLastPackMode !== false;
+    const initialMode =
+      remember && (o.lastPackMode === 'by-volume' || o.lastPackMode === 'single')
+        ? o.lastPackMode
+        : pref === 'by-volume' || pref === 'single'
+          ? pref
+          : 'by-volume';
+    const modeRadio = document.querySelector(`input[name="pack-mode"][value="${initialMode}"]`);
+    if (modeRadio) modeRadio.checked = true;
+  }
   $('opt-theme').value = o.theme || 'system';
   if ($('opt-library-view-mode')) {
     $('opt-library-view-mode').value = o.libraryViewMode === 'by-site' ? 'by-site' : 'unified';
@@ -211,6 +231,11 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
     theme: $('opt-theme').value || 'system',
     libraryViewMode: $('opt-library-view-mode')?.value === 'by-site' ? 'by-site' : 'unified',
     outputFormat: $('output-format').value || 'epub',
+    defaultPackMode: $('opt-default-pack-mode')?.value || state.options.defaultPackMode || 'auto',
+    rememberLastPackMode: $('opt-remember-pack-mode')
+      ? $('opt-remember-pack-mode').checked
+      : state.options.rememberLastPackMode !== false,
+    lastPackMode: state.options.lastPackMode || '',
     saveTargetMode: state.options.saveTargetMode || 'downloads',
     customDirName: state.options.customDirName || '',
     rootFolderName: $('opt-root-folder').value.trim(),

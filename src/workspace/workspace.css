@@ -947,6 +947,20 @@ input:focus, select:focus, textarea:focus {
   color: var(--danger, #dc2626);
 }
 
+.chap-load-more-row td {
+  padding: 0.65rem 0.75rem;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+}
+
+.chap-load-more-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
 .chapters-undo-bar {
   display: flex;
   flex-wrap: wrap;

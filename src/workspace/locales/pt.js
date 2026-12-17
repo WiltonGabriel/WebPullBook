@@ -132,8 +132,9 @@ export const PT_MESSAGES = {
     'Nenhum download em cache no momento. Quando você baixar uma obra, o progresso fica salvo aqui temporariamente.',
   cacheProgressInfo: '{cached} / {total} capítulos em cache ({size})',
   cacheExpiresInfo: 'Expira em {time}',
-  btnResumeDownload: 'Retomar Download',
-  btnPackCachedOnly: 'Empacotar Só Baixados',
+  btnLoadCachedSession: 'Carregar na Obra',
+  btnOpenCachedOnly: 'Só Baixados',
+  btnOpenCachedOnlyTitle: 'Carregar na aba Obra marcando apenas os capítulos já salvos no cache',
   btnPurgeSeriesCache: 'Apagar Cache',
   libraryOrgHeading: 'Organização da Biblioteca & Histórico',
   libraryOrgSub:
@@ -336,7 +337,7 @@ export const PT_MESSAGES = {
   msgDecoyContentPaused:
     'O servidor retornou texto-isca em {url} (bloqueio silencioso por limite de requisições — pode não haver tela de CAPTCHA). Aguarde alguns minutos, ative o Modo Seguro e confira se o final do capítulo carrega normal antes de clicar em Retomar.',
   btnOpenChapterPage: 'Abrir capítulo',
-  msgSessionRestored: 'Sessão de "{title}" restaurada do cache ({cached} capítulos já prontos em disco!).',
+  msgSessionRestored: 'Sessão de "{title}" restaurada do cache do navegador ({cached} capítulos já salvos no cache!).',
   msgCacheCleared: 'Cache local limpo com sucesso.',
   msgCacheAlreadyEmpty: 'O cache local já está vazio.',
   modalClearCacheTitle: 'Limpar todo o cache local?',
@@ -952,5 +953,13 @@ export const PT_MESSAGES = {
   aiProgressStepInspect: 'Etapa {step}/{maxSteps}: inspecionando HTML ({detail})...',
   aiProgressStepTest: 'Etapa {step}/{maxSteps}: testando regra localmente ({detail} caps)...',
   aiProgressStepIterate: 'Etapa {step}/{maxSteps}: refinando seletores e filtros...',
-  aiCancelledMsg: 'Análise com IA cancelada.'
+  aiCancelledMsg: 'Análise com IA cancelada.',
+  labelDefaultPackMode: 'Modo de Saída padrão',
+  packModeAuto: 'Automático (Por Volume se houver vários, senão Arquivo Único)',
+  packModeAlwaysByVolume: 'Sempre Por Volume',
+  packModeAlwaysSingle: 'Sempre Arquivo Único',
+  optRememberPackMode: 'Lembrar o último Modo de Saída usado (Por Volume / Arquivo Único)',
+  chaptersWindowStatus: 'Mostrando {shown} de {total} capítulos',
+  btnLoadMoreChapters: 'Carregar mais (+{step})',
+  btnShowAllChapters: 'Mostrar todos'
 };

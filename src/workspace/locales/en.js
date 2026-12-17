@@ -132,8 +132,9 @@ export const EN_MESSAGES = {
     'No cached downloads yet. Once you download a series, partial progress is temporarily saved here.',
   cacheProgressInfo: '{cached} / {total} chapters cached ({size})',
   cacheExpiresInfo: 'Expires in {time}',
-  btnResumeDownload: 'Resume Download',
-  btnPackCachedOnly: 'Pack Cached Only',
+  btnLoadCachedSession: 'Load in Book',
+  btnOpenCachedOnly: 'Cached Only',
+  btnOpenCachedOnlyTitle: 'Load in the Book tab selecting only chapters already saved in cache',
   btnPurgeSeriesCache: 'Delete Cache',
   libraryOrgHeading: 'Library & History Organization',
   libraryOrgSub:
@@ -336,7 +337,7 @@ export const EN_MESSAGES = {
   msgDecoyContentPaused:
     'The server returned decoy text at {url} (silent rate/anti-bot throttling — no CAPTCHA prompt may appear). Wait a few minutes, enable Safe Mode, and verify the end of the chapter loads normally before clicking Resume.',
   btnOpenChapterPage: 'Open chapter',
-  msgSessionRestored: 'Restored "{title}" from local cache ({cached} chapters already ready on disk!).',
+  msgSessionRestored: 'Restored "{title}" from browser cache ({cached} chapters already saved in cache!).',
   msgCacheCleared: 'Local cache cleared.',
   msgCacheAlreadyEmpty: 'Local cache is already empty.',
   modalClearCacheTitle: 'Clear all local cache?',
@@ -952,5 +953,13 @@ export const EN_MESSAGES = {
   aiProgressStepInspect: 'Step {step}/{maxSteps}: inspecting HTML ({detail})...',
   aiProgressStepTest: 'Step {step}/{maxSteps}: dry-running rule ({detail} ch)...',
   aiProgressStepIterate: 'Step {step}/{maxSteps}: refining selectors and filters...',
-  aiCancelledMsg: 'AI analysis cancelled.'
+  aiCancelledMsg: 'AI analysis cancelled.',
+  labelDefaultPackMode: 'Default Output Mode',
+  packModeAuto: 'Automatic (By Volume when multiple volumes exist, otherwise Single File)',
+  packModeAlwaysByVolume: 'Always By Volume',
+  packModeAlwaysSingle: 'Always Single File',
+  optRememberPackMode: 'Remember the last used Output Mode (By Volume / Single File)',
+  chaptersWindowStatus: 'Showing {shown} of {total} chapters',
+  btnLoadMoreChapters: 'Load more (+{step})',
+  btnShowAllChapters: 'Show all'
 };

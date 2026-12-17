@@ -18,7 +18,13 @@ import { parserRegistry, resolveParserForChapterUrl } from '../../parsers/index.
 import { $, getCacheKey, getCurrentSeriesKey, state, t } from '../state.js';
 import { appendLog, hideBanner, renderExportReport, showBanner, showToast } from '../ui/logger.js';
 import { readMetadataFromUi, readOptionsFromUi, saveOptions, updateResetSeriesButtonState } from '../settings/options-storage.js';
-import { getChapterFromCaches, persistSessionSnapshot, renderChaptersTable } from '../book/chapters-ui.js';
+import {
+  getChapterFromCaches,
+  persistSessionSnapshot,
+  renderChaptersTable,
+  setChapterDeleteButtonsDisabled,
+  updateChapterRowsInTable
+} from '../book/chapters-ui.js';
 import { generateDefaultCoverDataUrl } from '../book/cover-ui.js';
 import { renderSmartAssistant } from '../assistant/smart-assistant-ui.js';
 import {
@@ -170,6 +176,7 @@ export async function handlePackEpub(arg = {}) {
   }
 
   state.running = true;
+  setChapterDeleteButtonsDisabled(true);
   state.lastDownloadBrowserPrompted = false;
   $('btn-pack-epub').disabled = true;
   updateResetSeriesButtonState();
@@ -322,15 +329,16 @@ export async function handlePackEpub(arg = {}) {
       );
       const cachedHydrated = await getChapterFromCaches(ch, cacheKey);
       if (cachedHydrated) {
+        const statusChanged = ch.status !== 'ok' || Boolean(ch.errorMsg);
         ch.status = 'ok';
         ch.errorMsg = '';
         ch.logId = '';
         cacheHits++;
-        return { kind: 'ok', ch, hydrated: cachedHydrated, fromNetwork: false };
+        return { kind: 'ok', ch, hydrated: cachedHydrated, fromNetwork: false, statusChanged };
       }
 
       ch.status = 'downloading';
-      renderChaptersTable();
+      updateChapterRowsInTable([ch]);
 
       const fetchStartedAt = Date.now();
       try {
@@ -361,24 +369,31 @@ export async function handlePackEpub(arg = {}) {
           contentXml: serializeNodesForCache(parsed.nodes),
           ...(Object.keys(imageFallbacks).length > 0 ? { imageFallbacks } : {})
         };
-        state.chapterCache.set(cacheKey, cacheRec);
-        await cacheStore.putChapter({
-          key: cacheKey,
-          seriesKey,
-          chapterUrl: ch.url,
-          chapterTitle: cacheRec.chapterTitle,
-          subtitle: cacheRec.subtitle,
-          nodes: parsed.nodes,
-          imageFallbacks,
-          ttlDays: state.options.cacheTtlDays
-        });
+        const savedToDisk =
+          state.options.cacheTtlDays > 0
+            ? await cacheStore.putChapter({
+                key: cacheKey,
+                seriesKey,
+                chapterUrl: ch.url,
+                chapterTitle: cacheRec.chapterTitle,
+                subtitle: cacheRec.subtitle,
+                nodes: parsed.nodes,
+                imageFallbacks,
+                ttlDays: state.options.cacheTtlDays
+              })
+            : false;
+        if (savedToDisk) {
+          state.cachedChapterKeys.add(cacheKey);
+        } else {
+          state.chapterCache.set(cacheKey, cacheRec);
+        }
 
         ch.status = 'ok';
         ch.errorMsg = '';
         ch.logId = '';
         const hydrated = hydrateCachedChapter(ch, cacheRec);
         if (parsed.pageMetadata) hydrated.pageMetadata = parsed.pageMetadata;
-        return { kind: 'ok', ch, hydrated, fromNetwork: true };
+        return { kind: 'ok', ch, hydrated, fromNetwork: true, statusChanged: true };
       } catch (err) {
         if (err.name === 'AbortError') {
           if (fatalChapterError) return { kind: 'aborted-by-fatal', ch, fromNetwork: true };
@@ -400,6 +415,7 @@ export async function handlePackEpub(arg = {}) {
             kind: 'pause',
             ch,
             fromNetwork: true,
+            statusChanged: true,
             pauseTrigger: err.isDecoyContent
               ? { kind: 'decoy', url: ch.url }
               : err.isAntiBotChallenge
@@ -411,7 +427,7 @@ export async function handlePackEpub(arg = {}) {
           ch.status = 'skipped';
           ch.errorMsg = 'HTTP 404';
           ch.logId = appendLog(`404 pulado: ${ch.url}`, 'warn');
-          return { kind: 'skipped', ch, fromNetwork: true };
+          return { kind: 'skipped', ch, fromNetwork: true, statusChanged: true };
         }
         if (!err.status || err.status >= 500) {
           rateLimiter.recordThrottle();
@@ -423,7 +439,7 @@ export async function handlePackEpub(arg = {}) {
           if (!fatalChapterError) fatalChapterError = err;
           packController.abort();
         }
-        return { kind: 'error', ch, err, fatal, fromNetwork: true };
+        return { kind: 'error', ch, err, fatal, fromNetwork: true, statusChanged: true };
       }
     };
 
@@ -444,6 +460,7 @@ export async function handlePackEpub(arg = {}) {
       };
 
       let c = 0;
+      let lastUiYieldAt = Date.now();
       while (c < job.chapters.length) {
         await waitWhilePaused(signal);
         if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -473,7 +490,7 @@ export async function handlePackEpub(arg = {}) {
           if (res.fromNetwork) waveHadNetwork = true;
           if (res.kind === 'pause') {
             pausedAtOffset = k;
-            renderChaptersTable();
+            updateChapterRowsInTable([res.ch]);
             await persistSessionSnapshot();
             rateLimiter.timestamps.length = 0;
             await tabPool.close();
@@ -530,6 +547,7 @@ export async function handlePackEpub(arg = {}) {
                 `[SKIP] Capítulo muito curto pulado (${wordCount} < ${minWords} palavras): "${res.ch.displayTitle}" (${res.ch.url})`,
                 'warn'
               );
+              res.statusChanged = true;
             } else {
               if (isShort) {
                 const shortMsg = t('shortChapterWarnMsg', { words: wordCount });
@@ -549,6 +567,7 @@ export async function handlePackEpub(arg = {}) {
                 res.ch.warnings = res.ch.warnings || [];
                 res.ch.warnings.push(shortWarn);
                 imageWarnings.push(shortWarn);
+                res.statusChanged = true;
               }
               parsedChapters.push(res.hydrated);
               allPackagedChapters.push(res.ch);
@@ -560,7 +579,13 @@ export async function handlePackEpub(arg = {}) {
         }
 
         setJobProgress('chapters', jobChaptersDone, job.chapters.length);
-        renderChaptersTable();
+        const dirtyChapters = [];
+        for (const res of waveResults) {
+          if (res.statusChanged && res.ch) dirtyChapters.push(res.ch);
+        }
+        if (dirtyChapters.length > 0) {
+          updateChapterRowsInTable(dirtyChapters);
+        }
         if (pausedAtOffset >= 0) {
           c = waveStart + pausedAtOffset;
           continue;
@@ -571,6 +596,9 @@ export async function handlePackEpub(arg = {}) {
         c += wave.length;
         if (waveHadNetwork && completedGlobal < totalChaptersAll) {
           await enforceSafeThrottle(rateLimiter, networkFetchCount, signal);
+        } else if (!waveHadNetwork && Date.now() - lastUiYieldAt >= 32) {
+          await new Promise((r) => setTimeout(r, 0));
+          lastUiYieldAt = Date.now();
         }
       }
 
@@ -621,7 +649,10 @@ export async function handlePackEpub(arg = {}) {
         seriesName: job.seriesName,
         seriesIndex: job.seriesIndex,
         parsedChapters,
-        options: state.options,
+        options: {
+          ...state.options,
+          _releaseChapterDomAfterSerialize: true
+        },
         groupNestedVolumes: job.groupNestedVolumes,
         onLog: appendLog,
         onProgress: ({ phase, done = 0, total = 0 }) => {
@@ -645,6 +676,8 @@ export async function handlePackEpub(arg = {}) {
         },
         signal
       });
+      const exportedChapterCount = parsedChapters.length;
+      parsedChapters.length = 0;
 
       const outName = formatOutputFilename({
         baseFilename: isSeparateTabBook
@@ -663,7 +696,7 @@ export async function handlePackEpub(arg = {}) {
       savedPaths.push(savedPath);
       filesGenerated++;
       chaptersBeforeJob += job.chapters.length;
-      appendLog(`Arquivo salvo: ${savedPath} (${(outBlob.size / 1024).toFixed(1)} KB, ${parsedChapters.length} caps)`);
+      appendLog(`Arquivo salvo: ${savedPath} (${(outBlob.size / 1024).toFixed(1)} KB, ${exportedChapterCount} caps)`);
     }
 
     if (allPackagedChapters.length > 0) {

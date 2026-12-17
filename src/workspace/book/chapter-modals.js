@@ -130,6 +130,7 @@ export async function handleSavePreviewEdit() {
   };
 
   state.chapterCache.set(key, rec);
+  state.cachedChapterKeys.add(key);
   if (state.options.cacheTtlDays > 0) {
     await cacheStore.putChapter({
       key,
@@ -246,6 +247,7 @@ export async function applyMergeSelectedChapters() {
     };
 
     state.chapterCache.set(key, rec);
+    state.cachedChapterKeys.add(key);
     if (state.options.cacheTtlDays > 0) {
       await cacheStore.putChapter({
         key,

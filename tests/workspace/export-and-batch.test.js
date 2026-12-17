@@ -2,7 +2,12 @@ import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mountRealWorkspaceBody, registerWorkspaceTestHooks } from '../helpers/workspace-env.js';
 import { SNAPSHOTS, mockFetchRoutes, readFixture } from '../helpers/parser-snapshot.js';
-import { DEFAULT_OPTIONS, state } from '../../src/workspace/state.js';
+import { installIdbGlobals } from '../helpers/idb-env.js';
+import { cacheStore } from '../../src/core/cache-store.js';
+import { DEFAULT_OPTIONS, applyResolvedPackMode, getCacheKey, resolvePackMode, state } from '../../src/workspace/state.js';
+import { renderAllChapterViews } from '../../src/workspace/book/chapters-ui.js';
+import { renderCacheSessions, restoreCachedSession } from '../../src/workspace/library/cache-sessions-ui.js';
+import { genericHtmlParser } from '../../src/parsers/generic-html.js';
 import {
   sanitizeImportedOptions,
   syncMetadataToUi,
@@ -15,7 +20,7 @@ import {
   selectBatchQueueItem
 } from '../../src/workspace/export/batch-queue-ui.js';
 import { wireSettingsIoEvents } from '../../src/workspace/settings/settings-io.js';
-import { computeExportProgressPct, evaluateShortChapter } from '../../src/workspace/export/export-runner.js';
+import { computeExportProgressPct, evaluateShortChapter, handlePackEpub } from '../../src/workspace/export/export-runner.js';
 import { findSmartContentRoot } from '../../src/core/smart/smart-extractor.js';
 import { resetCurrentSeriesWorkspace } from '../../src/workspace/book/series-loader.js';
 import { applyI18nToDom } from '../../src/workspace/i18n.js';
@@ -570,4 +575,279 @@ test('Top notices dismiss immediately for success/clean and confirm for errors/w
   const job2Mid = computeExportProgressPct({ jobStartPct: 50, jobEndPct: 100, phase: 'chapters', done: 1, total: 2 });
   assert.ok(job1End <= 50);
   assert.ok(job2Mid > job1End && job2Mid < 99);
+});
+
+test('restoreCachedSession syncs Smart Assistant visibility, clears stale diagnostics, and prunes unrelated chapterCache entries', async () => {
+  const restoreIdb = installIdbGlobals();
+  cacheStore._dbPromise = null;
+  await cacheStore.clearAll();
+
+  try {
+    mountRealWorkspaceBody();
+    applyI18nToDom('pt');
+    state.options = { ...DEFAULT_OPTIONS, uiLang: 'pt', cacheTtlDays: 7 };
+    state.activeParser = genericHtmlParser;
+    state.smartDiagnostics = { reason: 'no_list', extractionMode: 'assisted' };
+    state.smartAssistantOpen = true;
+    state.aiResult = { ok: false };
+    state.aiAssistantOpen = true;
+    state.chapterCache.set('https://other-series.example/c1|auto|false|true||', {
+      chapterTitle: 'Old',
+      subtitle: '',
+      contentXml: '<p>Old</p>'
+    });
+
+    const targetUrl = 'https://novel.example/series/hail-the-king/cap-1/';
+    const parserId = 'wp-lightnovel';
+    const targetKey = getCacheKey(targetUrl, parserId);
+    await cacheStore.putChapter({
+      key: targetKey,
+      seriesKey: 'https://novel.example/series/hail-the-king/',
+      chapterUrl: targetUrl,
+      chapterTitle: 'Cap 1',
+      subtitle: '',
+      nodes: [globalThis.document.createElement('p')]
+    });
+
+    await restoreCachedSession(
+      {
+        seriesKey: 'https://novel.example/series/hail-the-king/',
+        parserId,
+        metadata: {
+          startingUrl: 'https://novel.example/series/hail-the-king/',
+          title: 'Hail the King',
+          author: 'Author',
+          language: 'pt'
+        },
+        chapters: [
+          {
+            id: 'c1',
+            index: 1,
+            url: targetUrl,
+            displayTitle: 'Cap 1',
+            volume: 'Volume 01',
+            included: true,
+            status: 'ok'
+          }
+        ]
+      },
+      true
+    );
+
+    assert.equal(state.activeParser.id, 'wp-lightnovel');
+    assert.equal(globalThis.document.getElementById('smart-seed-section').classList.contains('hidden'), true);
+    assert.equal(state.smartDiagnostics, null);
+    assert.equal(state.smartAssistantOpen, false);
+    assert.equal(state.aiResult, null);
+    assert.equal(state.aiAssistantOpen, false);
+    assert.equal(state.chapterCache.has('https://other-series.example/c1|auto|false|true||'), false);
+    assert.equal(state.cachedChapterKeys.has(targetKey), true);
+    assert.equal(state.chapterCache.has(targetKey), false, 'Session restore should index keys without eagerly loading all XML bodies into RAM');
+  } finally {
+    cacheStore._dbPromise = null;
+    restoreIdb();
+  }
+});
+
+test('renderCacheSessions shows only Carregar na Obra for 100% cached sessions and shows Só Baixados for partial caches', async () => {
+  const restoreIdb = installIdbGlobals();
+  cacheStore._dbPromise = null;
+  await cacheStore.clearAll();
+
+  try {
+    mountRealWorkspaceBody();
+    applyI18nToDom('pt');
+    state.options = { ...DEFAULT_OPTIONS, uiLang: 'pt', cacheTtlDays: 7 };
+
+    const kFull = getCacheKey('https://full.example/c1', 'auto');
+    const kPart1 = getCacheKey('https://part.example/c1', 'auto');
+    await cacheStore.putChapter({
+      key: kFull,
+      seriesKey: 'https://full.example/',
+      chapterUrl: 'https://full.example/c1',
+      chapterTitle: 'C1',
+      subtitle: '',
+      nodes: [globalThis.document.createElement('p')]
+    });
+    await cacheStore.putSession({
+      seriesKey: 'https://full.example/',
+      metadata: { startingUrl: 'https://full.example/', title: 'Complete Cached Book' },
+      parserId: 'auto',
+      chapters: [{ id: 'f1', index: 1, url: 'https://full.example/c1', displayTitle: 'C1', volume: 'Volume 01' }]
+    });
+
+    await cacheStore.putChapter({
+      key: kPart1,
+      seriesKey: 'https://part.example/',
+      chapterUrl: 'https://part.example/c1',
+      chapterTitle: 'P1',
+      subtitle: '',
+      nodes: [globalThis.document.createElement('p')]
+    });
+    await cacheStore.putSession({
+      seriesKey: 'https://part.example/',
+      metadata: { startingUrl: 'https://part.example/', title: 'Partial Cached Book' },
+      parserId: 'auto',
+      chapters: [
+        { id: 'p1', index: 1, url: 'https://part.example/c1', displayTitle: 'P1', volume: 'Volume 01' },
+        { id: 'p2', index: 2, url: 'https://part.example/c2', displayTitle: 'P2', volume: 'Volume 01' }
+      ]
+    });
+
+    await renderCacheSessions();
+    const cards = Array.from(globalThis.document.querySelectorAll('#cache-sessions-grid .lib-card'));
+    assert.equal(cards.length, 2);
+
+    const fullCard = cards.find((c) => c.textContent.includes('Complete Cached Book'));
+    const partCard = cards.find((c) => c.textContent.includes('Partial Cached Book'));
+    assert.ok(fullCard && partCard);
+
+    const fullBtns = Array.from(fullCard.querySelectorAll('.lib-actions button')).map((b) => b.textContent.trim());
+    const partBtns = Array.from(partCard.querySelectorAll('.lib-actions button')).map((b) => b.textContent.trim());
+    assert.equal(fullBtns.includes('Carregar na Obra'), true);
+    assert.equal(fullBtns.includes('Só Baixados'), false);
+    assert.equal(partBtns.includes('Carregar na Obra'), true);
+    assert.equal(partBtns.includes('Só Baixados'), true);
+  } finally {
+    cacheStore._dbPromise = null;
+    restoreIdb();
+  }
+});
+
+test('resolvePackMode and Output Mode settings honor defaultPackMode, rememberLastPackMode, and sessionPackMode without marking preset custom', async () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  state.options = { ...DEFAULT_OPTIONS, readerPreset: 'standard', defaultPackMode: 'auto', rememberLastPackMode: true, lastPackMode: '' };
+  syncOptionsToUi();
+  wireSettingsIoEvents({ applyLanguageChoice: () => {} });
+
+  // Automatic fallback by volume count
+  assert.equal(resolvePackMode(13), 'by-volume');
+  assert.equal(resolvePackMode(1), 'single');
+
+  // Remembered lastPackMode / sessionPackMode wins when rememberLastPackMode=true
+  state.options.lastPackMode = 'single';
+  assert.equal(resolvePackMode(13), 'single');
+  assert.equal(resolvePackMode(13, { sessionPackMode: 'by-volume' }), 'by-volume');
+
+  // When rememberLastPackMode is disabled, defaultPackMode takes precedence
+  state.options.rememberLastPackMode = false;
+  state.options.defaultPackMode = 'single';
+  assert.equal(resolvePackMode(13, { sessionPackMode: 'by-volume' }), 'single');
+
+  applyResolvedPackMode(13);
+  assert.equal(globalThis.document.querySelector('input[name="pack-mode"]:checked').value, 'single');
+
+  // Changing Output Mode settings in UI updates state without flipping readerPreset to custom
+  const EventCtor = globalThis.document.defaultView.Event;
+  const prefSel = globalThis.document.getElementById('opt-default-pack-mode');
+  const remChk = globalThis.document.getElementById('opt-remember-pack-mode');
+  prefSel.value = 'by-volume';
+  prefSel.dispatchEvent(new EventCtor('change'));
+  remChk.checked = true;
+  remChk.dispatchEvent(new EventCtor('change'));
+  await new Promise((r) => setTimeout(r, 0));
+
+  assert.equal(state.options.defaultPackMode, 'by-volume');
+  assert.equal(state.options.rememberLastPackMode, true);
+  assert.equal(state.options.readerPreset, 'standard');
+});
+
+test('handlePackEpub packs 450 pre-cached chapters in single-file Safe Mode without rebuilding the chapter table per wave', async () => {
+  const restoreIdb = installIdbGlobals();
+  cacheStore._dbPromise = null;
+  await cacheStore.clearAll();
+
+  const doc = globalThis.document;
+  const AnchorProto = doc.defaultView.HTMLAnchorElement.prototype;
+  const origAnchorClick = AnchorProto.click;
+  const origCreateObjectURL = URL.createObjectURL;
+  const origRevokeObjectURL = URL.revokeObjectURL;
+  let downloadedBlob = null;
+
+  AnchorProto.click = () => {};
+  URL.createObjectURL = (blob) => {
+    downloadedBlob = blob;
+    return 'blob:mock-large-epub';
+  };
+  URL.revokeObjectURL = () => {};
+
+  try {
+    globalThis.chrome = {};
+    mountRealWorkspaceBody();
+    applyI18nToDom('pt');
+    state.options = {
+      ...DEFAULT_OPTIONS,
+      uiLang: 'pt',
+      safeMode: true,
+      skipImages: true,
+      cacheTtlDays: 7,
+      addInfoPage: false,
+      infoPageMode: 'none',
+      includeTocPage: false,
+      tocPageMode: 'none',
+      addEndPage: false
+    };
+    syncOptionsToUi();
+
+    state.metadata = {
+      startingUrl: 'https://novel.example/series/long/',
+      title: 'Long Cached Novel',
+      author: 'Author',
+      language: 'pt',
+      filename: 'Long Cached Novel',
+      coverUrl: '',
+      coverThumbUrl: '',
+      genres: [],
+      synopsis: ''
+    };
+    syncMetadataToUi();
+
+    const chapters = [];
+    for (let i = 0; i < 450; i++) {
+      const url = `https://novel.example/series/long/cap-${i + 1}/`;
+      const ch = {
+        id: `c_${i + 1}`,
+        index: i + 1,
+        url,
+        displayTitle: `Cap. ${i + 1}`,
+        volume: `Volume ${String(Math.floor(i / 50) + 1).padStart(2, '0')}`,
+        included: true,
+        status: 'ok',
+        errorMsg: ''
+      };
+      chapters.push(ch);
+      state.chapterCache.set(getCacheKey(url), {
+        chapterTitle: ch.displayTitle,
+        subtitle: '',
+        contentXml: `<p xmlns="http://www.w3.org/1999/xhtml">Conteúdo do capítulo ${i + 1}.</p>`
+      });
+    }
+    state.chapters = chapters;
+
+    const singleRadio = doc.querySelector('input[name="pack-mode"][value="single"]');
+    if (singleRadio) singleRadio.checked = true;
+    renderAllChapterViews();
+
+    const tbody = doc.getElementById('chapters-tbody');
+    const origReplaceChildren = tbody.replaceChildren.bind(tbody);
+    let replaceCalls = 0;
+    tbody.replaceChildren = (...args) => {
+      replaceCalls++;
+      return origReplaceChildren(...args);
+    };
+
+    const result = await handlePackEpub({ dirHandle: null });
+    assert.equal(result.filesGenerated, 1);
+    assert.equal(result.totalOkChapters, 450);
+    assert.equal(result.totalFailedChapters, 0);
+    assert.ok(downloadedBlob && downloadedBlob.size > 1024);
+    assert.equal(replaceCalls, 1, 'Chapter table should only rebuild once in finally, never per wave');
+  } finally {
+    AnchorProto.click = origAnchorClick;
+    URL.createObjectURL = origCreateObjectURL;
+    URL.revokeObjectURL = origRevokeObjectURL;
+    cacheStore._dbPromise = null;
+    restoreIdb();
+  }
 });

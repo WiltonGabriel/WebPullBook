@@ -5,10 +5,12 @@ import { genericHtmlParser } from '../../parsers/generic-html.js';
 import { createIconButtonContent } from '../icons.js';
 import {
   $,
+  applyResolvedPackMode,
   formatBytes,
   formatTimeRemaining,
   getCacheKey,
   getCurrentSeriesKey,
+  isChapterCached,
   state,
   switchTab,
   t
@@ -26,6 +28,7 @@ import {
   renderAllChapterViews,
   renderChaptersTable
 } from '../book/chapters-ui.js';
+import { renderSmartAssistant } from '../assistant/smart-assistant-ui.js';
 import {
   createSourceBadge,
   getItemOriginInfo,
@@ -90,17 +93,23 @@ export async function renderCacheSessions() {
     const actions = document.createElement('div');
     actions.className = 'lib-actions';
 
-    const btnResume = document.createElement('button');
-    btnResume.type = 'button';
-    btnResume.className = 'btn primary sm';
-    btnResume.textContent = t('btnResumeDownload');
-    btnResume.addEventListener('click', () => restoreCachedSession(sess, false));
+    const btnLoad = document.createElement('button');
+    btnLoad.type = 'button';
+    btnLoad.className = 'btn primary sm';
+    btnLoad.textContent = t('btnLoadCachedSession');
+    btnLoad.addEventListener('click', () => restoreCachedSession(sess, false));
 
-    const btnPackCached = document.createElement('button');
-    btnPackCached.type = 'button';
-    btnPackCached.className = 'btn secondary sm';
-    btnPackCached.textContent = t('btnPackCachedOnly');
-    btnPackCached.addEventListener('click', () => restoreCachedSession(sess, true));
+    const totalSessChapters = sess.chapters?.length || 0;
+    const isPartial = sess.cachedCount > 0 && sess.cachedCount < totalSessChapters;
+    let btnCachedOnly = null;
+    if (isPartial) {
+      btnCachedOnly = document.createElement('button');
+      btnCachedOnly.type = 'button';
+      btnCachedOnly.className = 'btn secondary sm';
+      btnCachedOnly.textContent = t('btnOpenCachedOnly');
+      btnCachedOnly.title = t('btnOpenCachedOnlyTitle');
+      btnCachedOnly.addEventListener('click', () => restoreCachedSession(sess, true));
+    }
 
     const btnPurge = document.createElement('button');
     btnPurge.type = 'button';
@@ -119,7 +128,9 @@ export async function renderCacheSessions() {
         onConfirm: async () => {
           await cacheStore.deleteSeriesCache(sess.seriesKey);
           for (const ch of sess.chapters || []) {
-            state.chapterCache.delete(ch.pinnedCacheKey || getCacheKey(ch.url, sess.parserId || 'auto'));
+            const k = ch.pinnedCacheKey || getCacheKey(ch.url, sess.parserId || 'auto');
+            state.chapterCache.delete(k);
+            state.cachedChapterKeys.delete(k);
           }
           if (getCurrentSeriesKey() === sess.seriesKey) {
             for (const ch of state.chapters) {
@@ -134,7 +145,11 @@ export async function renderCacheSessions() {
       });
     });
 
-    actions.append(btnResume, btnPackCached, btnPurge);
+    if (btnCachedOnly) {
+      actions.append(btnLoad, btnCachedOnly, btnPurge);
+    } else {
+      actions.append(btnLoad, btnPurge);
+    }
     body.append(h3, sourceBadge, pMeta, pExp, actions);
     card.appendChild(body);
     return card;
@@ -171,22 +186,29 @@ export async function restoreCachedSession(sess, onlyCached = false) {
 
   const sessParserId = sess.parserId || state.activeParser?.id || 'auto';
   const keys = (sess.chapters || []).map((c) => c.pinnedCacheKey || getCacheKey(c.url, sessParserId));
-  const diskMap = await cacheStore.hasChapters(keys);
+  const keySet = new Set(keys);
+  if (state.options.cacheTtlDays > 0 && state.batchQueue.length === 0) {
+    for (const cachedKey of state.chapterCache.keys()) {
+      if (!keySet.has(cachedKey)) {
+        state.chapterCache.delete(cachedKey);
+      }
+    }
+    for (const diskKey of state.cachedChapterKeys) {
+      if (!keySet.has(diskKey)) {
+        state.cachedChapterKeys.delete(diskKey);
+      }
+    }
+  }
+  const diskKeys = await cacheStore.hasChapterKeys(keys);
+  for (const k of diskKeys) {
+    state.cachedChapterKeys.add(k);
+  }
 
   let cachedHitCount = 0;
   state.chapters = (sess.chapters || []).map((ch) => {
     const key = ch.pinnedCacheKey || getCacheKey(ch.url, sessParserId);
-    const diskRec = diskMap.get(key);
-    if (diskRec) {
-      state.chapterCache.set(key, {
-        chapterTitle: diskRec.chapterTitle,
-        subtitle: diskRec.subtitle,
-        contentXml: diskRec.contentXml,
-        ...(diskRec.imageFallbacks ? { imageFallbacks: diskRec.imageFallbacks } : {})
-      });
-      cachedHitCount++;
-    }
-    const isOk = Boolean(diskRec || state.chapterCache.has(key));
+    const isOk = diskKeys.has(key) || isChapterCached(ch, sessParserId);
+    if (isOk) cachedHitCount++;
     return {
       ...ch,
       included: onlyCached ? isOk : ch.included !== false,
@@ -194,18 +216,23 @@ export async function restoreCachedSession(sess, onlyCached = false) {
     };
   });
 
+  state.lastRemovedChaptersSnapshot = null;
+  state.smartDiagnostics = null;
+  state.smartAssistantOpen = false;
+  state.aiResult = null;
+  state.aiAssistantOpen = false;
   state.volumeFilter = null;
   state.lastClickedIdx = -1;
   state.lastClickedChapState = null;
   state.lastClickedVolIdx = -1;
   state.lastClickedVolState = null;
   const vols = getVolumeGroups().length;
-  const modeRadio = document.querySelector(`input[name="pack-mode"][value="${vols > 1 ? 'by-volume' : 'single'}"]`);
-  if (modeRadio) modeRadio.checked = true;
+  applyResolvedPackMode(vols, { sessionPackMode: sess.packMode || '' });
 
   syncMetadataToUi();
   populateRangeSelects();
   renderAllChapterViews();
+  renderSmartAssistant();
   renderActiveDomainRuleBar();
   appendLog(
     `[CACHE] Sessão restaurada: "${state.metadata.title}" (${cachedHitCount}/${state.chapters.length} capítulo(s) em cache).`,

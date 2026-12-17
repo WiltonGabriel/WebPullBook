@@ -3,9 +3,9 @@ import { loadSeriesWithParser } from '../../parsers/index.js';
 import { createIconButtonContent, setButtonLabel } from '../icons.js';
 import {
   $,
-  getCacheKey,
   getCurrentSeriesKey,
   getOriginDomain,
+  isChapterCached,
   normalizeRuleDomain,
   state,
   switchTab,
@@ -147,7 +147,7 @@ export async function saveCurrentSeriesToLibrary() {
   const id = getCurrentSeriesKey();
   const existing = state.library.find((item) => item.id === id);
   const downloadedChapters = state.chapters.filter(
-    (c) => c.status === 'ok' || state.chapterCache.has(getCacheKey(c.url))
+    (c) => c.status === 'ok' || isChapterCached(c)
   );
   const lastCh =
     downloadedChapters[downloadedChapters.length - 1] ||

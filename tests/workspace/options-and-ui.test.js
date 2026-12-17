@@ -526,4 +526,20 @@ test('Domain Rules v2 support pause/resume, strategic active bar, native-parser 
   assert.equal(mappedOpts.customListSelector, '.v2-list li');
   assert.equal(mappedOpts.customUrlExcludeRegex, '/pdf/');
   assert.equal(mappedOpts.customTitleExcludeSelector, '.epl-date');
+
+  const packModeClean = sanitizeImportedOptions({
+    defaultPackMode: 'single',
+    rememberLastPackMode: false,
+    lastPackMode: 'by-volume'
+  });
+  assert.equal(packModeClean.defaultPackMode, 'single');
+  assert.equal(packModeClean.rememberLastPackMode, false);
+  assert.equal(packModeClean.lastPackMode, 'by-volume');
+
+  const packModeInvalid = sanitizeImportedOptions({
+    defaultPackMode: 'bogus',
+    lastPackMode: 'bogus'
+  });
+  assert.equal(packModeInvalid.defaultPackMode, 'auto');
+  assert.equal(packModeInvalid.lastPackMode, '');
 });

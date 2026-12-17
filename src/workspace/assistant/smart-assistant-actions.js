@@ -21,7 +21,7 @@ import { genericHtmlParser } from '../../parsers/generic-html.js';
 import { getVolumeGroups, hydrateChaptersFromCache, populateRangeSelects, renderAllChapterViews } from '../book/chapters-ui.js';
 import { appendLog, showBanner } from '../ui/logger.js';
 import { readOptionsFromUi, syncMetadataToUi } from '../settings/options-storage.js';
-import { $, normalizeRuleDomain, state, t } from '../state.js';
+import { $, applyResolvedPackMode, normalizeRuleDomain, state, t } from '../state.js';
 
 let actionHooks = {
   renderSmartAssistant: null,
@@ -56,8 +56,7 @@ export async function applySmartChaptersList(rawChapters, { sourceLabel = '', su
   }
 
   const vols = getVolumeGroups().length;
-  const modeRadio = document.querySelector(`input[name="pack-mode"][value="${vols > 1 ? 'by-volume' : 'single'}"]`);
-  if (modeRadio) modeRadio.checked = true;
+  applyResolvedPackMode(vols);
 
   syncMetadataToUi();
   populateRangeSelects();

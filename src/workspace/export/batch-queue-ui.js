@@ -1,7 +1,7 @@
 import { normalizeUrl, sanitizeFilename, sleep } from '../../core/parser-engine.js';
 import { loadSeriesWithParser } from '../../parsers/index.js';
 import { setButtonLabel } from '../icons.js';
-import { $, getCacheKey, getOriginDomain, normalizeRuleDomain, state, t } from '../state.js';
+import { $, getOriginDomain, isChapterCached, normalizeRuleDomain, state, t } from '../state.js';
 import { appendLog, showBanner, showToast } from '../ui/logger.js';
 import {
   readMetadataFromUi,
@@ -21,6 +21,7 @@ import { renderLibrary } from '../library/library-ui.js';
 import { renderCacheSessions } from '../library/cache-sessions-ui.js';
 import { handlePackEpub, waitWhilePaused } from './export-runner.js';
 import { setLoadingOverlay } from '../book/series-loader.js';
+import { renderSmartAssistant } from '../assistant/smart-assistant-ui.js';
 
 export function saveActiveBookToQueue() {
   const idx = state.activeBatchQueueIndex;
@@ -166,6 +167,7 @@ export function selectBatchQueueItem(index, { saveCurrent = true } = {}) {
   syncMetadataToUi();
   populateRangeSelects();
   renderAllChapterViews();
+  renderSmartAssistant();
   renderBatchQueueBar();
 }
 
@@ -360,7 +362,7 @@ export async function handleSaveQueueToLibrary() {
   for (const item of checked) {
     const url = normalizeUrl(item.metadata.startingUrl);
     const chapters = item.chapters || [];
-    const okChs = chapters.filter((c) => c.status === 'ok' || state.chapterCache.has(getCacheKey(c.url, item.activeParser?.id || 'auto')));
+    const okChs = chapters.filter((c) => c.status === 'ok' || isChapterCached(c, item.activeParser?.id || 'auto'));
     const lastCh = okChs[okChs.length - 1] || chapters[chapters.length - 1] || null;
     await saveLibrary(
       {

@@ -258,3 +258,51 @@ test('CacheStore.putSession preserves pinnedCacheKey, edited, readOnlyPreview, a
   assert.equal(sess.chapters[0].edited, true);
   assert.equal(sess.chapters[0].readOnlyPreview, true);
 });
+
+test('CacheStore.hasChapterKeys checks existence via keys only, putSession stores packMode, and stats cache invalidates on writes', async () => {
+  const k1 = getCacheKey('https://example.com/ch-1');
+  const k2 = getCacheKey('https://example.com/ch-2');
+
+  await cacheStore.putChapter({
+    key: k1,
+    seriesKey: 'series-keys',
+    chapterUrl: 'https://example.com/ch-1',
+    chapterTitle: 'Cap 1',
+    subtitle: '',
+    nodes: createChapterNodes('<p>One</p>'),
+    ttlDays: 7
+  });
+
+  const found = await cacheStore.hasChapterKeys([k1, k2, k1]);
+  assert.equal(found instanceof Set, true);
+  assert.equal(found.has(k1), true);
+  assert.equal(found.has(k2), false);
+
+  await cacheStore.putSession({
+    seriesKey: 'series-keys',
+    metadata: { startingUrl: 'https://example.com/', title: 'Keys Novel' },
+    parserId: 'auto',
+    packMode: 'single',
+    chapters: [{ id: 'c1', index: 1, url: 'https://example.com/ch-1', displayTitle: 'Cap 1', volume: 'Volume 01' }],
+    ttlDays: 7
+  });
+
+  const stats1 = await cacheStore.listSessionsWithStats();
+  assert.equal(stats1.sessions.length, 1);
+  assert.equal(stats1.sessions[0].packMode, 'single');
+
+  // Adding a second chapter must invalidate stats memoization immediately
+  await cacheStore.putChapter({
+    key: k2,
+    seriesKey: 'series-keys',
+    chapterUrl: 'https://example.com/ch-2',
+    chapterTitle: 'Cap 2',
+    subtitle: '',
+    nodes: createChapterNodes('<p>Two</p>'),
+    ttlDays: 7
+  });
+
+  const stats2 = await cacheStore.listSessionsWithStats();
+  assert.equal(stats2.totalChapters, 2);
+  assert.equal(stats2.sessions[0].cachedCount, 2);
+});

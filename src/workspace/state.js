@@ -9,6 +9,9 @@ export const DEFAULT_OPTIONS = {
   readerPreset: 'standard',
   libraryViewMode: 'unified',
   outputFormat: 'epub',
+  defaultPackMode: 'auto',
+  rememberLastPackMode: true,
+  lastPackMode: '',
   saveTargetMode: 'downloads',
   customDirName: '',
   rootFolderName: 'WebPullBook',
@@ -230,6 +233,7 @@ export const state = {
   seriesRequiresTab: false,
   chapters: [],
   chapterCache: new Map(),
+  cachedChapterKeys: new Set(),
   pageDomCache: new PageDomCache(),
   library: [],
   domainRules: {},
@@ -330,6 +334,32 @@ export function getCacheKey(
   const stripPatterns = String(state.options.customStripPatterns || '').trim();
   const baseKey = `${normalizeUrl(chapterUrl)}|${parserId || 'auto'}|${effectiveSkipImages}|${Boolean(state.options.removeNavLinks)}|${state.options.customContentSelector || ''}|${state.options.customExcludeSelector || ''}`;
   return stripPatterns ? `${baseKey}|${stripPatterns}` : baseKey;
+}
+
+export function isChapterCached(ch, parserId = state.activeParser?.id || 'auto') {
+  if (!ch?.url) return false;
+  const key = ch.pinnedCacheKey || getCacheKey(ch.url, parserId);
+  return state.chapterCache.has(key) || state.cachedChapterKeys.has(key);
+}
+
+export function resolvePackMode(volumeCount = 1, { sessionPackMode = '' } = {}) {
+  const isValid = (v) => v === 'by-volume' || v === 'single';
+  const autoMode = volumeCount > 1 ? 'by-volume' : 'single';
+  if (state.options.rememberLastPackMode !== false) {
+    if (isValid(sessionPackMode)) return sessionPackMode;
+    if (isValid(state.options.lastPackMode)) return state.options.lastPackMode;
+  }
+  const pref = state.options.defaultPackMode || 'auto';
+  return isValid(pref) ? pref : autoMode;
+}
+
+export function applyResolvedPackMode(volumeCount = 1, opts = {}) {
+  const mode = resolvePackMode(volumeCount, opts);
+  if (typeof document !== 'undefined') {
+    const modeRadio = document.querySelector(`input[name="pack-mode"][value="${mode}"]`);
+    if (modeRadio) modeRadio.checked = true;
+  }
+  return mode;
 }
 
 export function getCurrentSeriesKey() {

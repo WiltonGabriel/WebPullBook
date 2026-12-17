@@ -9,7 +9,7 @@ import {
 import { loadSeriesWithParser } from '../../parsers/index.js';
 import { genericHtmlParser } from '../../parsers/generic-html.js';
 import { setButtonLabel } from '../icons.js';
-import { $, normalizeRuleDomain, state, t } from '../state.js';
+import { $, applyResolvedPackMode, normalizeRuleDomain, state, t } from '../state.js';
 import { appendLog, hideBanner, openConfirmModal, showBanner } from '../ui/logger.js';
 import { readOptionsFromUi, syncMetadataToUi, updateResetSeriesButtonState } from '../settings/options-storage.js';
 import { applyDomainRuleForUrl, renderActiveDomainRuleBar } from '../settings/domain-rules-ui.js';
@@ -238,8 +238,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
     state.lastClickedVolState = null;
 
     const vols = getVolumeGroups().length;
-    const modeRadio = document.querySelector(`input[name="pack-mode"][value="${vols > 1 ? 'by-volume' : 'single'}"]`);
-    if (modeRadio) modeRadio.checked = true;
+    applyResolvedPackMode(vols);
 
     syncMetadataToUi();
     populateRangeSelects();
@@ -323,6 +322,10 @@ export function resetCurrentSeriesWorkspace({ clearBatch } = {}) {
     separateBooksMode: false
   };
   state.chapters = [];
+  if (state.options.cacheTtlDays > 0 && state.batchQueue.length === 0) {
+    state.chapterCache.clear();
+  }
+  state.cachedChapterKeys.clear();
   state.lastRemovedChaptersSnapshot = null;
   state.volumeFilter = null;
   state.lastClickedIdx = -1;

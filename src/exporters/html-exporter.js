@@ -88,8 +88,10 @@ export class HtmlExporter extends BaseExporter {
       }
     }
     let processedImages = 0;
+    let lastYieldAt = Date.now();
 
     for (let idx = 0; idx < parsedChapters.length; idx++) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const p = parsedChapters[idx];
       const title = p.chapterTitle;
       const sub = p.subtitle && p.subtitle !== title
@@ -182,6 +184,11 @@ export class HtmlExporter extends BaseExporter {
   ${sub}
   <div class="chapter-content">${bodyHtml}</div>
 </article>`);
+
+      if (Date.now() - lastYieldAt >= 32) {
+        await new Promise((r) => setTimeout(r, 0));
+        lastYieldAt = Date.now();
+      }
     }
 
     const tocLinks = parsedChapters

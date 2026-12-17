@@ -828,6 +828,23 @@
                 <button type="button" id="btn-reset-export" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
               </div>
 
+              <div class="form-grid mt-sm">
+                <div class="field span-2">
+                  <label for="opt-default-pack-mode" data-i18n="labelDefaultPackMode">Modo de Saída padrão</label>
+                  <select id="opt-default-pack-mode">
+                    <option value="auto" data-i18n="packModeAuto">Automático (Por Volume se houver vários, senão Arquivo Único)</option>
+                    <option value="by-volume" data-i18n="packModeAlwaysByVolume">Sempre Por Volume</option>
+                    <option value="single" data-i18n="packModeAlwaysSingle">Sempre Arquivo Único</option>
+                  </select>
+                </div>
+              </div>
+              <div class="checks-col mb-sm">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="opt-remember-pack-mode" checked>
+                  <span data-i18n="optRememberPackMode">Lembrar o último Modo de Saída usado (Por Volume / Arquivo Único)</span>
+                </label>
+              </div>
+
               <h3 class="sub-section-title" data-i18n="exportSubEpub">EPUB &amp; Estrutura do Livro</h3>
               <div class="form-grid mt-sm">
                 <div class="field span-2">

@@ -3,13 +3,14 @@
  */
 import { canUseTabScripting, extractVolumeLabel, normalizeUrl } from '../../core/parser-engine.js';
 import { loadSeriesWithParser } from '../../parsers/index.js';
-import { $, state, t } from '../state.js';
+import { $, applyResolvedPackMode, state, t } from '../state.js';
 import { appendLog, showBanner } from '../ui/logger.js';
 import { readOptionsFromUi } from '../settings/options-storage.js';
 
 let pendingNewVolumeChapIdx = -1;
 let volumeHooks = {
   renderAllChapterViews: null,
+  syncChapterSelectionViews: null,
   populateRangeSelects: null
 };
 
@@ -119,8 +120,7 @@ export async function handleRedetectVolumes() {
 
     state.volumeFilter = null;
     const totalVols = getVolumeGroups().length;
-    const modeRadio = document.querySelector(`input[name="pack-mode"][value="${totalVols > 1 ? 'by-volume' : 'single'}"]`);
-    if (modeRadio) modeRadio.checked = true;
+    applyResolvedPackMode(totalVols);
 
     volumeHooks.renderAllChapterViews?.();
     volumeHooks.populateRangeSelects?.();
@@ -141,7 +141,7 @@ export function toggleAllVolumesSelection() {
   }
   state.lastClickedVolIdx = -1;
   state.lastClickedVolState = nextVal;
-  volumeHooks.renderAllChapterViews?.();
+  (volumeHooks.syncChapterSelectionViews || volumeHooks.renderAllChapterViews)?.();
 }
 
 export function renderVolumeChips() {
@@ -205,7 +205,7 @@ export function renderVolumeChips() {
         }
         state.lastClickedVolIdx = volIdx;
         state.lastClickedVolState = targetVal;
-        volumeHooks.renderAllChapterViews?.();
+        (volumeHooks.syncChapterSelectionViews || volumeHooks.renderAllChapterViews)?.();
       } else {
         const targetVal = fromCheckbox ? cb.checked : !allSel;
         for (const ch of grp.chapters) {
@@ -213,7 +213,7 @@ export function renderVolumeChips() {
         }
         state.lastClickedVolIdx = volIdx;
         state.lastClickedVolState = targetVal;
-        volumeHooks.renderAllChapterViews?.();
+        (volumeHooks.syncChapterSelectionViews || volumeHooks.renderAllChapterViews)?.();
       }
     };
 

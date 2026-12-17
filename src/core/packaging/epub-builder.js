@@ -321,7 +321,9 @@ export async function buildEpubBlob({
     return imgRec;
   };
 
+  let lastYieldAt = Date.now();
   for (let i = 0; i < parsedChapters.length; i++) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const parsed = parsedChapters[i];
     const resolvedImgs = [];
 
@@ -525,6 +527,17 @@ export async function buildEpubBlob({
         reflowable: fixedLayout
       });
     }
+
+    if (options?._releaseChapterDomAfterSerialize) {
+      parsed.xmlDoc = null;
+      parsed.nodes = null;
+      parsed.images = null;
+    }
+
+    if (Date.now() - lastYieldAt >= 32) {
+      await new Promise((r) => setTimeout(r, 0));
+      lastYieldAt = Date.now();
+    }
   }
 
   // End-of-Book page (Colophon / Closing)
@@ -646,6 +659,7 @@ export async function buildEpubBlob({
 
   onProgress({ phase: 'packaging' });
   const zipBlob = await createZipBlob(entries);
+  entries.length = 0;
   const buildMs = Date.now() - buildStartedAt;
   const comicTag = effectiveComicMode !== 'reflowable' ? `, layout=${effectiveComicMode}${fixedLayout ? ' (FXL)' : ''}` : '';
   onLog?.(

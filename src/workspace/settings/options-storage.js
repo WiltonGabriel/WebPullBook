@@ -130,6 +130,8 @@ export function sanitizeImportedOptions(raw) {
     theme: new Set(['system', 'light', 'dark', 'sepia', 'midnight']),
     libraryViewMode: new Set(['unified', 'by-site']),
     outputFormat: new Set(['epub', 'cbz', 'pdf', 'html', 'md', 'txt']),
+    defaultPackMode: new Set(['auto', 'by-volume', 'single']),
+    lastPackMode: new Set(['', 'by-volume', 'single']),
     comicLayoutMode: new Set(['auto', 'reflowable', 'manga-rtl', 'comic-ltr', 'webtoon']),
     saveTargetMode: new Set(['downloads', 'custom-dir']),
     folderLayout: new Set([

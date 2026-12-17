@@ -52,6 +52,7 @@ import {
   renderAllChapterViews,
   renderChaptersTable,
   renderVolumeChips,
+  syncChapterSelectionViews,
   toggleAllVolumesSelection
 } from './book/chapters-ui.js';
 import { renderSmartAssistant, wireSmartAssistantEvents } from './assistant/smart-assistant-ui.js';
@@ -357,6 +358,7 @@ function wireEvents() {
     if (state.options.cacheTtlDays <= 0) {
       await cacheStore.clearAll();
       state.chapterCache.clear();
+      state.cachedChapterKeys.clear();
       await renderCacheSessions();
       renderChaptersTable();
     }
@@ -375,6 +377,7 @@ function wireEvents() {
       onConfirm: async () => {
         await cacheStore.clearAll();
         state.chapterCache.clear();
+        state.cachedChapterKeys.clear();
         for (const ch of state.chapters) {
           if (ch.status === 'ok') ch.status = 'pending';
         }
@@ -526,31 +529,46 @@ function wireEvents() {
     state.chapters.forEach((ch, idx) => {
       ch.included = idx >= min && idx <= max;
     });
-    renderAllChapterViews();
+    syncChapterSelectionViews();
   };
   $('first-chapter').addEventListener('change', applyRangeSelection);
   $('last-chapter').addEventListener('change', applyRangeSelection);
-  $('chapter-filter').addEventListener('input', renderChaptersTable);
+  let chapterFilterTimer = null;
+  $('chapter-filter').addEventListener('input', () => {
+    if (chapterFilterTimer) clearTimeout(chapterFilterTimer);
+    chapterFilterTimer = setTimeout(() => {
+      chapterFilterTimer = null;
+      renderChaptersTable();
+    }, 120);
+  });
+
+  for (const r of document.querySelectorAll('input[name="pack-mode"]')) {
+    r.addEventListener('change', async () => {
+      if (!r.checked) return;
+      state.options.lastPackMode = r.value === 'single' ? 'single' : 'by-volume';
+      await saveOptions();
+    });
+  }
 
   $('master-checkbox').addEventListener('change', () => {
     const target = $('master-checkbox').checked;
     for (const { ch } of getVisibleChapters()) {
       ch.included = target;
     }
-    renderAllChapterViews();
+    syncChapterSelectionViews();
   });
 
   $('btn-select-all').addEventListener('click', () => {
     state.chapters.forEach((c) => {
       c.included = true;
     });
-    renderAllChapterViews();
+    syncChapterSelectionViews();
   });
   $('btn-unselect-all').addEventListener('click', () => {
     state.chapters.forEach((c) => {
       c.included = false;
     });
-    renderAllChapterViews();
+    syncChapterSelectionViews();
   });
   $('btn-reverse-order').addEventListener('click', () => {
     if (state.running || state.batchRunning) {

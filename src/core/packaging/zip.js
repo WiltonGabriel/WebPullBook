@@ -93,6 +93,7 @@ export async function createZipBlob(entries) {
   const seenNames = new Set();
   let offset = 0;
 
+  const prepared = [];
   for (const entry of entries) {
     if (!entry || typeof entry.name !== 'string' || entry.name.length === 0) {
       throw new Error('ZIP entry must define a non-empty string name');
@@ -119,65 +120,83 @@ export async function createZipBlob(entries) {
     if (rawBytes.length > MAX_ZIP32_UINT32) {
       throw new RangeError(`ZIP entry "${entry.name}" exceeds 4 GiB ZIP32 limit`);
     }
-    const crc = crc32(rawBytes);
+    prepared.push({
+      name: entry.name,
+      store: Boolean(entry.store),
+      rawBytes,
+      nameBytes,
+      crc: crc32(rawBytes),
+      flags: isAscii(nameBytes) ? 0x0000 : 0x0800
+    });
+  }
 
-    let compressed = null;
-    if (!entry.store && rawBytes.length > 64) {
-      const candidate = await deflateRaw(rawBytes);
-      if (candidate && candidate.length < rawBytes.length) {
-        compressed = candidate;
+  const DEFLATE_BATCH = 4;
+  for (let i = 0; i < prepared.length; i += DEFLATE_BATCH) {
+    const batch = prepared.slice(i, i + DEFLATE_BATCH);
+    const compressedList = await Promise.all(
+      batch.map((item) => {
+        if (!item.store && item.rawBytes.length > 64) {
+          return deflateRaw(item.rawBytes);
+        }
+        return null;
+      })
+    );
+
+    for (let j = 0; j < batch.length; j++) {
+      const item = batch[j];
+      const candidate = compressedList[j];
+      const compressed = candidate && candidate.length < item.rawBytes.length ? candidate : null;
+      const method = compressed ? 8 : 0;
+      const payload = compressed ?? item.rawBytes;
+      if (payload.length > MAX_ZIP32_UINT32 || offset > MAX_ZIP32_UINT32) {
+        throw new RangeError(`ZIP archive exceeds 4 GiB ZIP32 offset/size limit at "${item.name}"`);
       }
-    }
 
-    const method = compressed ? 8 : 0;
-    const payload = compressed ?? rawBytes;
-    if (payload.length > MAX_ZIP32_UINT32 || offset > MAX_ZIP32_UINT32) {
-      throw new RangeError(`ZIP archive exceeds 4 GiB ZIP32 offset/size limit at "${entry.name}"`);
-    }
-    const flags = isAscii(nameBytes) ? 0x0000 : 0x0800;
+      const localHeader = new Uint8Array(30 + item.nameBytes.length);
+      const lv = new DataView(localHeader.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, item.flags, true);
+      lv.setUint16(8, method, true);
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, item.crc, true);
+      lv.setUint32(18, payload.length, true);
+      lv.setUint32(22, item.rawBytes.length, true);
+      lv.setUint16(26, item.nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      localHeader.set(item.nameBytes, 30);
 
-    const localHeader = new Uint8Array(30 + nameBytes.length);
-    const lv = new DataView(localHeader.buffer);
-    lv.setUint32(0, 0x04034b50, true);
-    lv.setUint16(4, 20, true);
-    lv.setUint16(6, flags, true);
-    lv.setUint16(8, method, true);
-    lv.setUint16(10, dosTime, true);
-    lv.setUint16(12, dosDate, true);
-    lv.setUint32(14, crc, true);
-    lv.setUint32(18, payload.length, true);
-    lv.setUint32(22, rawBytes.length, true);
-    lv.setUint16(26, nameBytes.length, true);
-    lv.setUint16(28, 0, true);
-    localHeader.set(nameBytes, 30);
+      localParts.push(localHeader, payload);
 
-    localParts.push(localHeader, payload);
+      const centralHeader = new Uint8Array(46 + item.nameBytes.length);
+      const cv = new DataView(centralHeader.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, item.flags, true);
+      cv.setUint16(10, method, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, item.crc, true);
+      cv.setUint32(20, payload.length, true);
+      cv.setUint32(24, item.rawBytes.length, true);
+      cv.setUint16(28, item.nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      centralHeader.set(item.nameBytes, 46);
 
-    const centralHeader = new Uint8Array(46 + nameBytes.length);
-    const cv = new DataView(centralHeader.buffer);
-    cv.setUint32(0, 0x02014b50, true);
-    cv.setUint16(4, 20, true);
-    cv.setUint16(6, 20, true);
-    cv.setUint16(8, flags, true);
-    cv.setUint16(10, method, true);
-    cv.setUint16(12, dosTime, true);
-    cv.setUint16(14, dosDate, true);
-    cv.setUint32(16, crc, true);
-    cv.setUint32(20, payload.length, true);
-    cv.setUint32(24, rawBytes.length, true);
-    cv.setUint16(28, nameBytes.length, true);
-    cv.setUint16(30, 0, true);
-    cv.setUint16(32, 0, true);
-    cv.setUint16(34, 0, true);
-    cv.setUint16(36, 0, true);
-    cv.setUint32(38, 0, true);
-    cv.setUint32(42, offset, true);
-    centralHeader.set(nameBytes, 46);
-
-    centralRecords.push(centralHeader);
-    offset += localHeader.length + payload.length;
-    if (offset > MAX_ZIP32_UINT32) {
-      throw new RangeError(`ZIP archive exceeds 4 GiB ZIP32 offset limit after "${entry.name}"`);
+      centralRecords.push(centralHeader);
+      offset += localHeader.length + payload.length;
+      if (offset > MAX_ZIP32_UINT32) {
+        throw new RangeError(`ZIP archive exceeds 4 GiB ZIP32 offset limit after "${item.name}"`);
+      }
+      // Drop reference to rawBytes once serialized
+      item.rawBytes = null;
     }
   }
 

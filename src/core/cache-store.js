@@ -81,6 +81,12 @@ class CacheStore {
   constructor() {
     this._dbPromise = null;
     this._capPromise = null;
+    this._sessionsStatsCache = null;
+    this._lastPrunedAt = 0;
+  }
+
+  _invalidateStatsCache() {
+    this._sessionsStatsCache = null;
   }
 
   isSupported() {
@@ -204,6 +210,39 @@ class CacheStore {
     return map;
   }
 
+  async hasChapterKeys(keys) {
+    const found = new Set();
+    if (!Array.isArray(keys) || keys.length === 0) return found;
+    if (Date.now() - this._lastPrunedAt > 10 * 60 * 1000) {
+      await this.pruneExpired();
+    }
+    const db = await this.open();
+    if (!db) return found;
+    const uniqueKeys = Array.from(new Set(keys.filter(Boolean)));
+    if (uniqueKeys.length === 0) return found;
+
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_CHAPTERS, 'readonly');
+        const store = tx.objectStore(STORE_CHAPTERS);
+        for (const key of uniqueKeys) {
+          const req = store.getKey(key);
+          req.onsuccess = () => {
+            if (req.result !== undefined) {
+              found.add(req.result);
+            }
+          };
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+    return found;
+  }
+
   async putChapter({
     key,
     seriesKey,
@@ -234,17 +273,20 @@ class CacheStore {
       tx.objectStore(STORE_CHAPTERS).put(record);
     });
     if (!ok) return false;
+    this._invalidateStatsCache();
     await this.enforceStorageCap();
     return true;
   }
 
   async deleteChapter(key) {
-    return this._tx([STORE_CHAPTERS], 'readwrite', (tx) => {
+    const res = await this._tx([STORE_CHAPTERS], 'readwrite', (tx) => {
       tx.objectStore(STORE_CHAPTERS).delete(key);
     });
+    if (res) this._invalidateStatsCache();
+    return res;
   }
 
-  async putSession({ seriesKey, metadata, parserId, chapters, ttlDays = DEFAULT_CACHE_TTL_DAYS }) {
+  async putSession({ seriesKey, metadata, parserId, chapters, packMode = '', ttlDays = DEFAULT_CACHE_TTL_DAYS }) {
     const ttlMs = ttlMsFromDays(ttlDays);
     if (!seriesKey || ttlMs <= 0) return false;
     const now = Date.now();
@@ -282,17 +324,26 @@ class CacheStore {
         separateBooksMode: Boolean(metadata.separateBooksMode)
       },
       parserId: parserId || 'auto',
+      ...(packMode === 'by-volume' || packMode === 'single' ? { packMode } : {}),
       chapters: compactChapters,
       updatedAt: now,
       expiresAt: now + ttlMs
     };
 
-    return this._tx([STORE_SESSIONS], 'readwrite', (tx) => {
+    const res = await this._tx([STORE_SESSIONS], 'readwrite', (tx) => {
       tx.objectStore(STORE_SESSIONS).put(session);
     });
+    if (res) this._invalidateStatsCache();
+    return res;
   }
 
   async listSessionsWithStats() {
+    if (this._sessionsStatsCache && Date.now() - this._sessionsStatsCache.ts < 60000) {
+      return {
+        ...this._sessionsStatsCache.data,
+        sessions: this._sessionsStatsCache.data.sessions.slice()
+      };
+    }
     const db = await this.open();
     if (!db) return { sessions: [], totalChapters: 0, totalBytes: 0 };
 
@@ -352,7 +403,12 @@ class CacheStore {
       .filter((s) => s.cachedCount > 0 || s.chapters?.some((c) => c.status === 'error'))
       .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
-    return { sessions: enriched, totalChapters, totalBytes };
+    const result = { sessions: enriched, totalChapters, totalBytes };
+    this._sessionsStatsCache = { ts: Date.now(), data: result };
+    return {
+      ...result,
+      sessions: result.sessions.slice()
+    };
   }
 
   async deleteSeriesCache(seriesKey) {
@@ -376,6 +432,7 @@ class CacheStore {
         resolve();
       }
     });
+    this._invalidateStatsCache();
   }
 
   async pruneExpired() {
@@ -409,6 +466,8 @@ class CacheStore {
       }
     });
 
+    this._lastPrunedAt = Date.now();
+    if (removed > 0) this._invalidateStatsCache();
     return removed;
   }
 
@@ -450,16 +509,19 @@ class CacheStore {
     })();
     try {
       await this._capPromise;
+      this._invalidateStatsCache();
     } finally {
       this._capPromise = null;
     }
   }
 
   async clearAll() {
-    return this._tx([STORE_CHAPTERS, STORE_SESSIONS], 'readwrite', (tx) => {
+    const res = await this._tx([STORE_CHAPTERS, STORE_SESSIONS], 'readwrite', (tx) => {
       tx.objectStore(STORE_CHAPTERS).clear();
       tx.objectStore(STORE_SESSIONS).clear();
     });
+    this._invalidateStatsCache();
+    return res;
   }
 }
 

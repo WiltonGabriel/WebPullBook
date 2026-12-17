@@ -1,7 +1,8 @@
 import { AI_PROVIDERS, buildEpubStylesheet, testAiProviderConnection } from '../../core/parser-engine.js';
 import { genericHtmlParser } from '../../parsers/generic-html.js';
-import { $, DEFAULT_OPTIONS, state, t } from '../state.js';
+import { $, DEFAULT_OPTIONS, applyResolvedPackMode, state, t } from '../state.js';
 import { appendLog, initConfirmModal, openConfirmModal, showBanner } from '../ui/logger.js';
+import { getVolumeGroups } from '../book/chapters-ui.js';
 import {
   applyExtractionMode,
   applyThemeChoice,
@@ -34,6 +35,29 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     readOptionsFromUi();
     updatePackButtonLabel();
     updateReaderPresetWarning();
+    await saveOptions();
+  });
+
+  $('opt-default-pack-mode')?.addEventListener('change', async () => {
+    readOptionsFromUi();
+    const pref = state.options.defaultPackMode;
+    if (pref === 'by-volume' || pref === 'single') {
+      state.options.lastPackMode = pref;
+      const modeRadio = document.querySelector(`input[name="pack-mode"][value="${pref}"]`);
+      if (modeRadio) modeRadio.checked = true;
+    } else {
+      const volCount = state.chapters.length > 0 ? getVolumeGroups().length : 2;
+      applyResolvedPackMode(volCount);
+    }
+    await saveOptions();
+  });
+
+  $('opt-remember-pack-mode')?.addEventListener('change', async () => {
+    readOptionsFromUi();
+    if (state.chapters.length > 0 || state.options.defaultPackMode !== 'auto') {
+      const volCount = state.chapters.length > 0 ? getVolumeGroups().length : 2;
+      applyResolvedPackMode(volCount);
+    }
     await saveOptions();
   });
 
@@ -83,7 +107,9 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     'opt-cbz-comicinfo',
     'opt-scroll-lazy-images',
     'opt-ui-lang',
-    'opt-theme'
+    'opt-theme',
+    'opt-default-pack-mode',
+    'opt-remember-pack-mode'
   ]);
   const advInputs = document.querySelectorAll('#tab-advanced input, #tab-advanced select, #tab-advanced textarea');
   for (const el of advInputs) {
@@ -141,6 +167,9 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
 
   $('btn-reset-export').addEventListener('click', () =>
     resetOptionSection('advExportHeading', [
+      'defaultPackMode',
+      'rememberLastPackMode',
+      'lastPackMode',
       'maxChaptersPerEpub',
       'createEpub3',
       'popupFootnotes',

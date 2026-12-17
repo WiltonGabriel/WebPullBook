@@ -10,11 +10,16 @@ import {
 } from '../../src/workspace/book/cover-editor.js';
 import { sanitizeCoverPreviewUrl } from '../../src/workspace/settings/options-storage.js';
 import {
+  CHAPTER_TABLE_BATCH_SIZE,
   assignChapterVolume,
   deleteChapterAtIndex,
   handleRemoveUncheckedChapters,
   handleUndoRemoveChapters,
-  renderAllChapterViews
+  loadMoreChapterRows,
+  renderAllChapterViews,
+  renderChaptersTable,
+  syncChapterSelectionViews,
+  updateChapterRowsInTable
 } from '../../src/workspace/book/chapters-ui.js';
 import { wireVolumeAndUrlModalEvents } from '../../src/workspace/book/volume-modals.js';
 import { injectWebPullBookPicker } from '../../src/workspace/tabs/tab-picker.js';
@@ -212,4 +217,74 @@ test('Chapters toolbar buttons all render minimalist SVG icons preserved on dyna
   assert.equal(findPause().textContent, 'Retomar seleção');
   doc.dispatchEvent(new KeyEv('keydown', { key: 'P', bubbles: true, cancelable: true }));
   assert.equal(findPause().textContent, 'Pausar seleção');
+});
+
+test('windowed chapter table renders 150 rows with lazy volume selects, syncs selection in-place, and loads all 1,000 rows on demand', () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  state.options = { ...DEFAULT_OPTIONS, uiLang: 'pt' };
+
+  const manyChapters = [];
+  for (let i = 0; i < 1000; i++) {
+    manyChapters.push({
+      id: `ch_${i + 1}`,
+      index: i + 1,
+      url: `https://book.example/c/${i + 1}`,
+      displayTitle: `Capítulo ${i + 1}`,
+      volume: `Volume ${String(Math.floor(i / 100) + 1).padStart(2, '0')}`,
+      included: true,
+      status: 'pending',
+      errorMsg: ''
+    });
+  }
+  state.chapters = manyChapters;
+
+  const t0 = performance.now();
+  renderChaptersTable();
+  const elapsedMs = performance.now() - t0;
+  assert.equal(globalThis.document.querySelectorAll('#chapters-tbody tr.chap-row').length, CHAPTER_TABLE_BATCH_SIZE);
+  assert.ok(globalThis.document.querySelector('#chapters-tbody tr.chap-load-more-row'));
+  assert.ok(elapsedMs < 1500, `Expected windowed render to complete quickly, took ${elapsedMs.toFixed(1)}ms`);
+
+  const tbody = globalThis.document.getElementById('chapters-tbody');
+  const row0Before = tbody.children[0];
+
+  // Lazy <select> starts with 1 option and hydrates all 10 volumes + __new__ on focusin
+  const firstVolSel = row0Before.querySelector('select.vol-inline-select');
+  assert.equal(firstVolSel.dataset.lazyVols, '1');
+  assert.equal(firstVolSel.options.length, 1);
+  const EventCtor = globalThis.document.defaultView.Event;
+  firstVolSel.dispatchEvent(new EventCtor('focusin', { bubbles: true }));
+  assert.equal(firstVolSel.dataset.lazyVols, undefined);
+  assert.equal(firstVolSel.options.length, 11);
+
+  // In-place selection sync updates DOM without recreating rows
+  state.chapters[0].included = false;
+  syncChapterSelectionViews();
+  assert.equal(tbody.children[0], row0Before);
+  assert.equal(row0Before.classList.contains('selected-row'), false);
+  assert.equal(row0Before.querySelector('.col-check input[type="checkbox"]').checked, false);
+
+  // Expand remaining rows and test in-place status update at index 500
+  loadMoreChapterRows(Infinity);
+  assert.equal(globalThis.document.querySelectorAll('#chapters-tbody tr.chap-row').length, 1000);
+  assert.equal(globalThis.document.querySelector('#chapters-tbody tr.chap-load-more-row'), null);
+
+  const row500Before = tbody.children[500];
+  state.chapters[0].status = 'downloading';
+  updateChapterRowsInTable([state.chapters[0]]);
+  assert.equal(tbody.children[0], row0Before);
+  assert.match(row0Before.querySelector('.status-pill').textContent, /Baixando/i);
+
+  state.chapters[0].status = 'error';
+  state.chapters[0].errorMsg = 'HTTP 503';
+  state.chapters[500].status = 'ok';
+  state.chapters[500].warnings = [{ message: 'Imagem falhou', logId: 'log-1' }];
+  updateChapterRowsInTable([state.chapters[0], state.chapters[500]]);
+
+  assert.equal(tbody.children[0], row0Before);
+  assert.equal(tbody.children[500], row500Before);
+  assert.ok(row0Before.querySelector('.chap-issue-btn.error'));
+  assert.ok(row500Before.querySelector('.chap-issue-btn.warn'));
+  assert.equal(globalThis.document.getElementById('btn-retry-failed').classList.contains('hidden'), false);
 });
