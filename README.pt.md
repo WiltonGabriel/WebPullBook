@@ -4,14 +4,16 @@
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4338ca?style=flat-square)](manifest.json)
 [![Chrome & Firefox](https://img.shields.io/badge/Navegadores-Chrome%20%7C%20Edge%20%7C%20Firefox%20128%2B-2563eb?style=flat-square)](#-primeiros-passos)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Dispon%C3%ADvel-4285F4?style=flat-square)](https://chromewebstore.google.com/detail/webpullbook/eailegajfmmhmacieflbeaccidiobgag)
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-Dispon%C3%ADvel-FF7139?style=flat-square)](https://addons.mozilla.org/firefox/addon/webpullbook/)
-[![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.11.0--beta-0ea5e9?style=flat-square)](https://github.com/WiltonGabriel/WebPullBook/releases)
+[![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.12.0--beta-0ea5e9?style=flat-square)](https://github.com/WiltonGabriel/WebPullBook/releases)
 [![Dependências](https://img.shields.io/badge/Depend%C3%AAncias-Zero-16a34a?style=flat-square)](src/core/packaging/zip.js)
 [![Licença: AGPLv3](https://img.shields.io/badge/Licen%C3%A7a-AGPLv3-f59e0b?style=flat-square)](LICENSE)
 [![CI Validation](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml/badge.svg)](https://github.com/WiltonGabriel/WebPullBook/actions/workflows/ci.yml)
 
 **WebPullBook** é uma extensão de navegador open source (Chrome, Edge, Brave e Firefox 128+) sem dependências de runtime que transforma **páginas da web, artigos, wikis, livros em capítulos, mangás/HQs e abas abertas** em e-books offline em **EPUB 2 / EPUB 3** (refluxível ou Layout Fixo), **CBZ**, **PDF**, **HTML Único**, **Markdown** e **TXT** para leitores digitais (**Kindle**, **Kobo**, **PocketBook**, **Calibre**), leitores de quadrinhos, celulares e computadores.
 
+Chrome Web Store: https://chromewebstore.google.com/detail/webpullbook/eailegajfmmhmacieflbeaccidiobgag  
 Firefox Add-ons (AMO): https://addons.mozilla.org/firefox/addon/webpullbook/  
 Site oficial: https://wiltongabriel.github.io/WebPullBook/pt/  
 Repositório: https://github.com/WiltonGabriel/WebPullBook
@@ -64,7 +66,7 @@ A tabela de compatibilidade em quatro níveis (**Verificados e Testados**, **Adi
 
 ## Primeiros Passos
 
-> **Status de Lançamento (`v1.11.0-beta`):** Publicado no [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) para Firefox 128+ (com suporte ao Firefox para Android 142+ no `manifest.json`). Quem usa Chrome, Edge ou Brave pode carregar o pacote oficial para Chrome disponível em [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
+> **Status de Lançamento (`v1.12.0-beta`):** Publicado na [Chrome Web Store](https://chromewebstore.google.com/detail/webpullbook/eailegajfmmhmacieflbeaccidiobgag) (Chrome, Edge, Brave, Vivaldi, Opera e Chromium) e no [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/) (Firefox 128+ Desktop e Firefox para Android 142+ no `manifest.json`). Os pacotes ZIP manuais também estão disponíveis em [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
 
 ### Instalação (Mozilla Firefox)
 
@@ -75,12 +77,12 @@ Compatível com **Firefox 128+** (Desktop) e **Firefox para Android 142+** (Mani
 
 ### Instalação (Chrome / Chromium)
 
-Não é necessário compilar código nem instalar pacotes.
+Compatível com **Google Chrome**, **Microsoft Edge**, **Brave**, **Vivaldi**, **Opera** e demais navegadores baseados em Chromium (Manifest V3):
 
-1. Baixe o pacote `WebPullBook-v*-chrome.zip` mais recente (pacote limpo Manifest V3 para Chrome) na página de [Releases](https://github.com/WiltonGabriel/WebPullBook/releases) e extraia para uma pasta permanente no computador.
-2. Abra `chrome://extensions/` no Google Chrome (ou `edge://extensions/` / `brave://extensions/`).
-3. Ative o **Modo do desenvolvedor** no canto superior direito.
-4. Clique em **Carregar sem compactação** (*Load unpacked*) e selecione a pasta extraída contendo o [manifest.json](manifest.json).
+1. Acesse a página oficial do [WebPullBook na Chrome Web Store](https://chromewebstore.google.com/detail/webpullbook/eailegajfmmhmacieflbeaccidiobgag).
+2. Clique em **Usar no Chrome** (ou o botão equivalente no seu navegador) e confirme as permissões. As atualizações passam a chegar automaticamente pela loja.
+
+> **Instalação Manual / Offline:** Você também pode baixar o pacote `WebPullBook-v*-chrome.zip` em [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases), extrair para uma pasta permanente, ativar o **Modo do desenvolvedor** em `chrome://extensions/` (`edge://extensions/` / `brave://extensions/`), clicar em **Carregar sem compactação** (*Load unpacked*) e selecionar a pasta extraída contendo o [manifest.json](manifest.json).
 
 > **Para Desenvolvedores:** Se quiser editar o código ou contribuir, clone o repositório (`git clone https://github.com/WiltonGabriel/WebPullBook.git`) e carregue a pasta sem compactação no Chromium ou como extensão temporária via `about:debugging#/runtime/this-firefox` no Firefox. Consulte [CONTRIBUTING.pt.md](docs/pt/CONTRIBUTING.pt.md).
 

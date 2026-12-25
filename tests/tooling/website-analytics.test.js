@@ -135,8 +135,9 @@ test('renderInlineMarkdown strips links containing balanced parentheses', () => 
   );
 });
 
-test('getConfiguredLinkMap maps all five official link keys from site.config.json', () => {
+test('getConfiguredLinkMap maps all six official link keys from site.config.json', () => {
   const linkMap = getConfiguredLinkMap({
+    chromeWebStoreUrl: 'https://chromewebstore.google.com/detail/webpullbook/eailegajfmmhmacieflbeaccidiobgag',
     firefoxAddonsUrl: 'https://addons.mozilla.org/en-US/firefox/addon/webpullbook/',
     releasesUrl: 'https://github.com/WiltonGabriel/WebPullBook/releases',
     releasesLatestUrl: 'https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.7.1',
@@ -145,12 +146,17 @@ test('getConfiguredLinkMap maps all five official link keys from site.config.jso
   });
 
   assert.deepEqual(Object.keys(linkMap), [
+    'chromeWebStore',
     'firefoxAddons',
     'releases',
     'releasesLatest',
     'repository',
     'issues'
   ]);
+  assert.equal(
+    linkMap.chromeWebStore,
+    'https://chromewebstore.google.com/detail/webpullbook/eailegajfmmhmacieflbeaccidiobgag'
+  );
   assert.equal(linkMap.releasesLatest, 'https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.7.1');
 });
 

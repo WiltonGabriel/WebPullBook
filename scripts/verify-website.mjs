@@ -106,6 +106,24 @@ function decodeBasicHtmlEntities(str) {
   return String(str || '').replace(/&(?:amp|quot|#39|lt|gt);/g, (entity) => BASIC_HTML_ENTITIES.get(entity) || entity);
 }
 
+// Validate Chrome Web Store canonical URL
+if (typeof siteConfig.chromeWebStoreUrl !== 'string' || !siteConfig.chromeWebStoreUrl.trim()) {
+  fail('website/site.config.json: chromeWebStoreUrl must be a non-empty HTTPS URL');
+} else {
+  const cwsRaw = siteConfig.chromeWebStoreUrl.trim();
+  try {
+    const cwsUrl = new URL(cwsRaw);
+    if (cwsUrl.protocol !== 'https:') {
+      fail(`website/site.config.json: chromeWebStoreUrl must use https: (${cwsRaw})`);
+    }
+    if (cwsUrl.hostname !== 'chromewebstore.google.com') {
+      fail(`website/site.config.json: chromeWebStoreUrl hostname must be chromewebstore.google.com (${cwsRaw})`);
+    }
+  } catch {
+    fail(`website/site.config.json: invalid chromeWebStoreUrl URL (${cwsRaw})`);
+  }
+}
+
 // Validate Firefox Add-ons canonical URL
 if (typeof siteConfig.firefoxAddonsUrl !== 'string' || !siteConfig.firefoxAddonsUrl.trim()) {
   fail('website/site.config.json: firefoxAddonsUrl must be a non-empty HTTPS URL');
@@ -453,8 +471,10 @@ for (const page of siteConfig.pages || []) {
           if (expectedSoftwareVersion && data.softwareVersion !== expectedSoftwareVersion) {
             fail(`${v.relFile}: JSON-LD softwareVersion "${data.softwareVersion}" !== "${expectedSoftwareVersion}"`);
           }
-          if (data.installUrl !== siteConfig.firefoxAddonsUrl) {
-            fail(`${v.relFile}: JSON-LD installUrl "${data.installUrl}" !== "${siteConfig.firefoxAddonsUrl}"`);
+          const expectedStoreUrls = [siteConfig.chromeWebStoreUrl, siteConfig.firefoxAddonsUrl].filter(Boolean);
+          const expectedInstallUrl = expectedStoreUrls.length === 1 ? expectedStoreUrls[0] : expectedStoreUrls;
+          if (JSON.stringify(data.installUrl) !== JSON.stringify(expectedInstallUrl)) {
+            fail(`${v.relFile}: JSON-LD installUrl ${JSON.stringify(data.installUrl)} !== ${JSON.stringify(expectedInstallUrl)}`);
           }
           if (data.downloadUrl !== siteConfig.releasesUrl) {
             fail(`${v.relFile}: JSON-LD downloadUrl "${data.downloadUrl}" !== "${siteConfig.releasesUrl}"`);
@@ -462,7 +482,7 @@ for (const page of siteConfig.pages || []) {
           if (data.codeRepository !== siteConfig.repositoryUrl) {
             fail(`${v.relFile}: JSON-LD codeRepository "${data.codeRepository}" !== "${siteConfig.repositoryUrl}"`);
           }
-          const expectedSameAs = [siteConfig.firefoxAddonsUrl, siteConfig.repositoryUrl];
+          const expectedSameAs = [siteConfig.chromeWebStoreUrl, siteConfig.firefoxAddonsUrl, siteConfig.repositoryUrl].filter(Boolean);
           if (JSON.stringify(data.sameAs) !== JSON.stringify(expectedSameAs)) {
             fail(`${v.relFile}: JSON-LD sameAs out of sync with site.config.json`);
           }

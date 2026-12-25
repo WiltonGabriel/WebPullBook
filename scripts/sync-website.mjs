@@ -390,6 +390,7 @@ export function syncGoatCounterScript(html, analyticsConfig) {
 export function getConfiguredLinkMap(siteConfig) {
   if (!siteConfig) return {};
   return {
+    chromeWebStore: siteConfig.chromeWebStoreUrl,
     firefoxAddons: siteConfig.firefoxAddonsUrl,
     releases: siteConfig.releasesUrl,
     releasesLatest: siteConfig.releasesLatestUrl,
@@ -423,11 +424,15 @@ function syncIndexJsonLd(html, siteConfig, softwareVersion = '') {
         return full;
       }
       if (softwareVersion) data.softwareVersion = softwareVersion;
-      if (siteConfig.firefoxAddonsUrl) data.installUrl = siteConfig.firefoxAddonsUrl;
+      const storeUrls = [siteConfig.chromeWebStoreUrl, siteConfig.firefoxAddonsUrl].filter(Boolean);
+      if (storeUrls.length > 0) {
+        data.installUrl = storeUrls.length === 1 ? storeUrls[0] : storeUrls;
+      }
       if (siteConfig.releasesUrl) data.downloadUrl = siteConfig.releasesUrl;
       if (siteConfig.repositoryUrl) data.codeRepository = siteConfig.repositoryUrl;
-      if (siteConfig.firefoxAddonsUrl && siteConfig.repositoryUrl) {
-        data.sameAs = [siteConfig.firefoxAddonsUrl, siteConfig.repositoryUrl];
+      const sameAs = [siteConfig.chromeWebStoreUrl, siteConfig.firefoxAddonsUrl, siteConfig.repositoryUrl].filter(Boolean);
+      if (sameAs.length > 0) {
+        data.sameAs = sameAs;
       }
       const formattedJson = JSON.stringify(data, null, 2)
         .split('\n')
