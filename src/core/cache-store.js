@@ -83,6 +83,7 @@ class CacheStore {
     this._capPromise = null;
     this._sessionsStatsCache = null;
     this._lastPrunedAt = 0;
+    this._approxBytes = null;
   }
 
   _invalidateStatsCache() {
@@ -274,7 +275,12 @@ class CacheStore {
     });
     if (!ok) return false;
     this._invalidateStatsCache();
-    await this.enforceStorageCap();
+    if (this._approxBytes !== null) {
+      this._approxBytes += record.byteSize;
+    }
+    if (this._approxBytes === null || this._approxBytes > MAX_CACHE_BYTES) {
+      await this.enforceStorageCap();
+    }
     return true;
   }
 
@@ -282,7 +288,10 @@ class CacheStore {
     const res = await this._tx([STORE_CHAPTERS], 'readwrite', (tx) => {
       tx.objectStore(STORE_CHAPTERS).delete(key);
     });
-    if (res) this._invalidateStatsCache();
+    if (res) {
+      this._invalidateStatsCache();
+      this._approxBytes = null;
+    }
     return res;
   }
 
@@ -404,6 +413,7 @@ class CacheStore {
       .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
     const result = { sessions: enriched, totalChapters, totalBytes };
+    this._approxBytes = totalBytes;
     this._sessionsStatsCache = { ts: Date.now(), data: result };
     return {
       ...result,
@@ -433,6 +443,7 @@ class CacheStore {
       }
     });
     this._invalidateStatsCache();
+    this._approxBytes = null;
   }
 
   async pruneExpired() {
@@ -467,7 +478,10 @@ class CacheStore {
     });
 
     this._lastPrunedAt = Date.now();
-    if (removed > 0) this._invalidateStatsCache();
+    if (removed > 0) {
+      this._invalidateStatsCache();
+      this._approxBytes = null;
+    }
     return removed;
   }
 
@@ -499,7 +513,10 @@ class CacheStore {
               totalBytes -= item.byteSize;
             }
           };
-          tx.oncomplete = () => resolve();
+          tx.oncomplete = () => {
+            if (maxBytes === MAX_CACHE_BYTES) this._approxBytes = totalBytes;
+            resolve();
+          };
           tx.onerror = () => resolve();
           tx.onabort = () => resolve();
         } catch {
@@ -521,6 +538,7 @@ class CacheStore {
       tx.objectStore(STORE_SESSIONS).clear();
     });
     this._invalidateStatsCache();
+    this._approxBytes = 0;
     return res;
   }
 }

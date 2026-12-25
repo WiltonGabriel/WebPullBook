@@ -157,6 +157,8 @@ export async function fetchImageBytes(url, signal, { refererUrl = '' } = {}) {
     firstErr = err;
   }
 
+  const canTryReferer = Boolean(refererUrl && /^https?:\/\//i.test(refererUrl));
+
   // Some CDNs / S3 buckets reject credentialed requests or Referer headers with 400/401/403/404/406 or CORS errors
   if (!resp || !resp.ok) {
     try {
@@ -170,13 +172,16 @@ export async function fetchImageBytes(url, signal, { refererUrl = '' } = {}) {
       }
     } catch (err) {
       if (err.name === 'AbortError') throw err;
-      if (!resp && firstErr) throw firstErr;
-      if (!resp) throw err;
+      if (!resp && !canTryReferer) {
+        if (firstErr) throw firstErr;
+        throw err;
+      }
+      if (!resp && !firstErr) firstErr = err;
     }
   }
 
   // Some hotlink-protected CDNs reject fetches lacking a same-site/source Referer header
-  if ((!resp || !resp.ok) && refererUrl && /^https?:\/\//i.test(refererUrl)) {
+  if ((!resp || !resp.ok) && canTryReferer) {
     const installed = await applyImageRefererRule(safeUrl, refererUrl);
     if (installed) {
       try {
@@ -194,6 +199,9 @@ export async function fetchImageBytes(url, signal, { refererUrl = '' } = {}) {
     }
   }
 
+  if (!resp) {
+    throw firstErr || new Error(`Failed to fetch image ${safeUrl}`);
+  }
   if (!resp.ok) {
     throw new Error(`HTTP ${resp.status} while fetching image ${safeUrl}`);
   }

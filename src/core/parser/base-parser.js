@@ -405,9 +405,8 @@ export class BaseParser {
     const onLog = typeof options.onLog === 'function' ? options.onLog : null;
     const preferOpenTab = options.preferOpenTabDom !== false;
     const useTabFirst = Boolean(options.renderWithTab || (chapter.tabId && preferOpenTab));
-    let doc = null;
+    let doc = options.pageDomCache?.get(chapter.url) || null;
     let docFromCache = false;
-    doc = options.pageDomCache?.get(chapter.url) || null;
     const chapterWaitSelector = this.getChapterWaitSelector();
     if (doc) {
       docFromCache = true;

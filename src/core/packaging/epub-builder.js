@@ -152,7 +152,11 @@ export async function buildEpubBlob({
       const ext = extFromMime(finalMime);
       const href = `images/cover.${ext}`;
       coverItem = { href, mime: finalMime };
-      entries.push({ name: `OEBPS/${href}`, data: bytes });
+      entries.push({
+        name: `OEBPS/${href}`,
+        data: bytes,
+        store: !/^image\/bmp$/i.test(finalMime)
+      });
       hasCoverPage = true;
       const coverDims = readImageDimensions(bytes, finalMime);
       entries.push({
@@ -309,7 +313,11 @@ export async function buildEpubBlob({
         imageCache.set(imgInfo.originalUrl, imgRec);
         imageHashCache.set(data.contentHash, imgRec);
         imageRecords.push(imgRec);
-        entries.push({ name: `OEBPS/${href}`, data: data.bytes });
+        entries.push({
+          name: `OEBPS/${href}`,
+          data: data.bytes,
+          store: !/^image\/bmp$/i.test(data.finalMime)
+        });
         onLog(
           `[IMG] Cap. ${chapterIdx + 1} OK -> ${href} (${data.mime}${data.finalMime !== data.mime ? ` -> ${data.finalMime}` : ''}, ${(data.bytes.length / 1024).toFixed(1)} KB${data.converted ? ', otimizada' : ''}) <- ${data.usedUrl}`,
           'debug'
@@ -657,6 +665,7 @@ export async function buildEpubBlob({
     })
   });
 
+  fetchedUrlCache.clear();
   onProgress({ phase: 'packaging' });
   const zipBlob = await createZipBlob(entries);
   entries.length = 0;

@@ -315,11 +315,7 @@ export async function handlePackBatchQueue() {
         item.status = 'ready';
         throw new DOMException('Aborted', 'AbortError');
       }
-      if (res?.filesGenerated > 0 && res?.totalFailedChapters === 0) {
-        item.status = 'done';
-        doneBooks++;
-        totalFiles += res.filesGenerated;
-      } else if (res?.filesGenerated > 0) {
+      if (res?.filesGenerated > 0) {
         item.status = 'done';
         doneBooks++;
         totalFiles += res.filesGenerated;

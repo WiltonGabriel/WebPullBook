@@ -20,9 +20,6 @@ import {
 
 let managerSearch = '';
 let editingDomain = '';
-let managerHooks = {
-  onReloadCurrentSeries: null
-};
 
 function populateEditorForm(rule = null, { isNew = false } = {}) {
   const panel = $('domain-rule-editor-panel');
@@ -261,7 +258,6 @@ export function openDomainRulesModal({ editDomain = '', createNew = false } = {}
 }
 
 export function wireDomainRulesModalEvents({ onReloadCurrentSeries = null } = {}) {
-  managerHooks.onReloadCurrentSeries = onReloadCurrentSeries;
   registerDomainRulesUiHooks({
     onOpenManager: (opts) => openDomainRulesModal(opts),
     onReloadCurrentSeries,

@@ -4,7 +4,13 @@ import {
   filterComicImagesWithFallback,
   resolveEffectiveComicLayout
 } from '../core/packaging/comic-helpers.js';
-import { fetchAndPrepareImage, isAnimatedImage } from '../core/packaging/image-processor.js';
+import {
+  extFromMime,
+  fetchAndPrepareImage,
+  isAnimatedImage,
+  readImageDimensions,
+  tryConvertImage
+} from '../core/packaging/image-processor.js';
 import { createZipBlob } from '../core/packaging/zip.js';
 import { toHighResCoverUrl } from '../core/text-utils.js';
 
@@ -92,6 +98,7 @@ export class CbzExporter extends BaseExporter {
     const filterSmall = options.filterSmallComicImages !== false;
 
     for (let i = 0; i < parsedChapters.length; i++) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const parsed = parsedChapters[i];
       const chapterItems = Array.isArray(parsed?.images) ? parsed.images : [];
       const fetchedForChapter = [];
@@ -120,21 +127,26 @@ export class CbzExporter extends BaseExporter {
               const forceJpeg = (options.compressedFormat || 'jpg') === 'jpg';
               const outputMime =
                 !forceJpeg && (options.compressedFormat || '').toLowerCase() === 'png' ? 'image/png' : '';
-              finalItem = await fetchAndPrepareImage({
-                candidates: [rawFetch.usedUrl],
-                refererUrl: parsed.chapter?.url || metadata.startingUrl || '',
-                convert: true,
-                convertOpts: {
+              const conv = await tryConvertImage(
+                new Blob([rawFetch.bytes], { type: rawFetch.mime }),
+                rawFetch.bytes,
+                rawFetch.mime,
+                {
                   maxDim: options.compressImages ? (options.compressedResolution || 1200) : 0,
                   forceJpeg,
                   outputMime,
                   quality: options.compressImages ? (customImageQuality ?? 0.85) : 0.92,
                   grayscale: Boolean(options.grayscaleImages)
                 },
-                signal,
-                onLog,
-                label: `CBZ Cap. ${i + 1}`
-              });
+                { onLog, label: `CBZ Cap. ${i + 1}` }
+              );
+              finalItem = {
+                ...rawFetch,
+                bytes: conv.bytes,
+                mime: conv.mime,
+                ext: extFromMime(conv.mime),
+                dims: readImageDimensions(conv.bytes, conv.mime)
+              };
             }
             itemData = finalItem;
             urlFetchCache.set(imgInfo.originalUrl, itemData);
@@ -215,8 +227,10 @@ export class CbzExporter extends BaseExporter {
       });
     }
 
+    urlFetchCache.clear();
     onProgress({ phase: 'packaging' });
     const blob = await createZipBlob(entries);
+    entries.length = 0;
     const buildMs = Date.now() - startedAt;
     onLog(
       `[BUILD] CBZ empacotado em ${buildMs}ms (${parsedChapters.length} caps, ${comicPages.length} páginas${failedImagesCount > 0 ? `, falhasImg=${failedImagesCount}` : ''}, ${(blob.size / 1024).toFixed(1)} KB)`,

@@ -139,7 +139,7 @@ export class WpNovelThemeParser extends BaseParser {
 
       const volume = extractVolumeLabel(sectionVolLabel, numText, norm);
 
-      let displayTitle = '';
+      let displayTitle;
       if (numText && titleText) {
         displayTitle = `${numText} — ${titleText}`;
       } else if (numText || titleText) {

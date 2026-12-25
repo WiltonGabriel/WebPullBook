@@ -45,15 +45,15 @@ export class HtmlExporter extends BaseExporter {
         });
         let { bytes, mime } = fetched;
         const isGif = /^image\/gif$/i.test(mime);
-        if (options.compressImages && !isGif) {
+        if (Boolean(options.grayscaleImages) || (Boolean(options.compressImages) && !isGif)) {
           const conv = await tryConvertImage(
             fetched.blob,
             fetched.bytes,
             mime,
             {
-              maxDim: options.compressedResolution || 1200,
+              maxDim: options.compressImages ? (options.compressedResolution || 1200) : 1600,
               forceJpeg: Boolean(options.restrictCoverJpeg) || (options.compressedFormat || 'jpg') === 'jpg',
-              quality: customImageQuality ?? 0.85,
+              quality: options.compressImages ? (customImageQuality ?? 0.85) : (customImageQuality ?? 0.9),
               grayscale: Boolean(options.grayscaleImages)
             },
             { onLog, label: `capa HTML (${cUrl})` }
@@ -133,7 +133,7 @@ export class HtmlExporter extends BaseExporter {
                 });
                 let { bytes, mime } = fetched;
                 const isAnimated = /^image\/gif$/i.test(mime) || isAnimatedImage(bytes, mime);
-                if (options.compressImages && !isAnimated) {
+                if (Boolean(options.grayscaleImages) || (Boolean(options.compressImages) && !isAnimated)) {
                   const forceJpeg = (options.compressedFormat || 'jpg') === 'jpg';
                   const outputMime =
                     !forceJpeg && (options.compressedFormat || '').toLowerCase() === 'png' ? 'image/png' : '';
@@ -142,10 +142,10 @@ export class HtmlExporter extends BaseExporter {
                     bytes,
                     mime,
                     {
-                      maxDim: options.compressedResolution || 1200,
+                      maxDim: options.compressImages ? (options.compressedResolution || 1200) : 0,
                       forceJpeg,
                       outputMime,
-                      quality: customImageQuality ?? 0.85,
+                      quality: options.compressImages ? (customImageQuality ?? 0.85) : 0.92,
                       grayscale: Boolean(options.grayscaleImages)
                     },
                     { onLog, label: `HTML Cap. ${idx + 1} (${candidateUrl})` }
@@ -190,6 +190,7 @@ export class HtmlExporter extends BaseExporter {
         lastYieldAt = Date.now();
       }
     }
+    chapterImgCache.clear();
 
     const tocLinks = parsedChapters
       .map((p, idx) => `<li><a href="#ch-${idx + 1}">${escapeXml(p.chapter.displayTitle || p.chapterTitle)}</a></li>`)

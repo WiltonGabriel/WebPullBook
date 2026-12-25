@@ -118,7 +118,7 @@ export class BookkorParser extends BaseParser {
     try {
       pathname = new URL(targetUrl).pathname || '';
     } catch {
-      pathname = '';
+      // Leave pathname empty on invalid URL
     }
 
     const isChapterDom = Boolean(doc.querySelector('article.novel-reader, .drm-protected'));
@@ -347,11 +347,11 @@ export class BookkorParser extends BaseParser {
     const inertia = parseInertiaPageData(doc);
     const episodes = inertia?.props?.episodes;
     if (Array.isArray(episodes)) {
-      let basePath = '/';
+      let basePath = '';
       try {
         basePath = new URL(targetUrl).pathname.replace(/\/+$/, '');
       } catch {
-        basePath = '';
+        // Leave basePath empty on invalid URL
       }
       for (const ep of episodes) {
         if (!Array.isArray(ep) || !ep[2]) continue;
@@ -391,7 +391,7 @@ export class BookkorParser extends BaseParser {
     try {
       currentOrder = new URL(targetUrl).searchParams.get('order') || '';
     } catch {
-      currentOrder = '';
+      // Leave currentOrder empty on invalid URL
     }
 
     // Bare index pages render only 10 newest episodes; ?order=asc&page=1 returns 100 ascending episodes per page.

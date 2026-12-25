@@ -14,12 +14,18 @@ export function initConfirmModal() {
   confirmBtn.addEventListener('click', async () => {
     const action = pendingConfirmAction;
     pendingConfirmAction = null;
-    if (action) await action();
-    if (dialog.open && typeof dialog.close === 'function') {
-      dialog.close('confirm');
-    } else {
-      dialog.removeAttribute('open');
+    try {
+      if (action) await action();
+    } finally {
+      if (dialog.open && typeof dialog.close === 'function') {
+        dialog.close('confirm');
+      } else {
+        dialog.removeAttribute('open');
+      }
     }
+  });
+  dialog.addEventListener('close', () => {
+    pendingConfirmAction = null;
   });
 }
 

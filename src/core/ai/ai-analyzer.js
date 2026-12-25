@@ -522,7 +522,7 @@ export async function analyzePageWithAi({
     onProgress?.({ step, maxSteps: maxLoopSteps, action: step === 1 ? 'analyze' : 'iterate', detail: '' });
 
     const useDirectSingleTurnRetry =
-      retried && toolTrace.length === 0 && messages.length === 2 && messages[1].role === 'user';
+      retried && toolTrace.length === 0 && messages.length === 1 && messages[0].role === 'user';
 
     const stepStart = Date.now();
     const raw = await callAiProvider({
@@ -532,7 +532,7 @@ export async function analyzePageWithAi({
       model,
       systemPrompt: AI_CAPABILITY_SYSTEM_PROMPT,
       ...(useDirectSingleTurnRetry
-        ? { userPrompt: messages[1].content }
+        ? { userPrompt: messages[0].content }
         : { userPrompt: initialPrompt, messages }),
       ...(timeoutMs !== undefined ? { timeoutMs } : {}),
       signal,

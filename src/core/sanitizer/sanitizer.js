@@ -472,13 +472,13 @@ export class HtmlSanitizer {
       }
 
       if (targetTag !== 'br' && targetTag !== 'hr' && targetTag !== 'td' && targetTag !== 'th') {
-        const hasActiveChildId = Array.from(cleanEl.querySelectorAll('[id]')).some((el) =>
-          activeFragments.has(el.getAttribute('id'))
-        );
         const hasContent =
           cleanEl.textContent.trim().length > 0 ||
           (candidateId && activeFragments.has(candidateId)) ||
-          hasActiveChildId ||
+          (activeFragments.size > 0 &&
+            Array.from(cleanEl.querySelectorAll('[id]')).some((el) =>
+              activeFragments.has(el.getAttribute('id'))
+            )) ||
           Boolean(cleanEl.querySelector('img, br, hr'));
         if (!hasContent) {
           if (INLINE_TAGS.has(targetTag) && cleanEl.textContent.length > 0) {

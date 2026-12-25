@@ -824,3 +824,39 @@ test('HtmlExporter embeds chapter images as data URIs and all exporters localize
     globalThis.fetch = origFetch;
   }
 });
+
+test('fetchImageBytes tries DNR Referer fallback when credentialed and anonymous fetches both throw network errors', async () => {
+  let sessionRules = [];
+  let installedRules = 0;
+  let removedRules = 0;
+  let attempts = 0;
+  globalThis.chrome = {
+    runtime: {
+      getURL: (p = '') => `chrome-extension://abcdefghijklmnop/${p}`
+    },
+    declarativeNetRequest: {
+      getSessionRules: async () => [...sessionRules],
+      updateSessionRules: async ({ addRules = [], removeRuleIds = [] }) => {
+        installedRules += addRules.length;
+        removedRules += removeRuleIds.length;
+        sessionRules = sessionRules.filter((r) => !removeRuleIds.includes(r.id)).concat(addRules);
+      }
+    }
+  };
+  globalThis.fetch = async () => {
+    attempts++;
+    if (attempts <= 2) {
+      throw new TypeError('Failed to fetch (simulated CORS/network error)');
+    }
+    return new Response(PNG_1X1, { status: 200, headers: { 'content-type': 'image/png' } });
+  };
+
+  const result = await fetchImageBytes('https://cdn.example.org/protected/p1.png', undefined, {
+    refererUrl: 'https://reader.example.org/chapter/1'
+  });
+  assert.equal(attempts, 3);
+  assert.ok(installedRules >= 1);
+  assert.ok(removedRules >= 1);
+  assert.equal(result.mime, 'image/png');
+  assert.ok(result.bytes.length > 0);
+});

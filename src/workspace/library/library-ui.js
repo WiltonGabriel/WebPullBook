@@ -221,8 +221,9 @@ export async function handleCheckLibrarySeries(
   if (!selectOnlyNew || state.chapters.length === 0) return;
 
   const knownSet = new Set((entry.knownUrls || []).map((u) => normalizeUrl(u)));
-  const lastIdx = entry.lastDownloadedUrl
-    ? state.chapters.findIndex((c) => normalizeUrl(c.url) === normalizeUrl(entry.lastDownloadedUrl))
+  const normLastDownloadedUrl = entry.lastDownloadedUrl ? normalizeUrl(entry.lastDownloadedUrl) : '';
+  const lastIdx = normLastDownloadedUrl
+    ? state.chapters.findIndex((c) => normalizeUrl(c.url) === normLastDownloadedUrl)
     : -1;
 
   let newCount = 0;
@@ -279,8 +280,9 @@ export async function handleCheckAllLibrary() {
 
         const { series } = await loadSeriesWithParser(entry.startingUrl, effectiveOpts);
         const knownSet = new Set((entry.knownUrls || []).map((u) => normalizeUrl(u)));
-        const lastIdx = entry.lastDownloadedUrl
-          ? series.chapters.findIndex((c) => normalizeUrl(c.url) === normalizeUrl(entry.lastDownloadedUrl))
+        const normLastDownloadedUrl = entry.lastDownloadedUrl ? normalizeUrl(entry.lastDownloadedUrl) : '';
+        const lastIdx = normLastDownloadedUrl
+          ? series.chapters.findIndex((c) => normalizeUrl(c.url) === normLastDownloadedUrl)
           : -1;
         let newCount = 0;
         series.chapters.forEach((ch, idx) => {
@@ -366,8 +368,9 @@ export async function handleDownloadLibraryUpdates() {
       try {
         const { series } = await loadSeriesWithParser(entry.startingUrl, effectiveOpts, signal);
         const knownSet = new Set((entry.knownUrls || []).map((u) => normalizeUrl(u)));
-        const lastIdx = entry.lastDownloadedUrl
-          ? series.chapters.findIndex((c) => normalizeUrl(c.url) === normalizeUrl(entry.lastDownloadedUrl))
+        const normLastDownloadedUrl = entry.lastDownloadedUrl ? normalizeUrl(entry.lastDownloadedUrl) : '';
+        const lastIdx = normLastDownloadedUrl
+          ? series.chapters.findIndex((c) => normalizeUrl(c.url) === normLastDownloadedUrl)
           : -1;
         const newCount = series.chapters.filter((ch, idx) => {
           const norm = normalizeUrl(ch.url);

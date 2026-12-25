@@ -497,6 +497,7 @@ function wireCoverEditorEvents() {
   });
 
   $('cover-editor-modal').addEventListener('close', () => {
+    openSeq++;
     revokeActiveBlobUrl();
     editorState = null;
   });

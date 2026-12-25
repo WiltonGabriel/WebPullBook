@@ -12,8 +12,12 @@ function detectLogLevel(msg, explicitLevel) {
 
 export function updateLogBadges() {
   const total = state.logs.length;
-  const warnCount = state.logs.filter((l) => l.level === 'warn').length;
-  const errCount = state.logs.filter((l) => l.level === 'error').length;
+  let warnCount = 0;
+  let errCount = 0;
+  for (const l of state.logs) {
+    if (l.level === 'warn') warnCount++;
+    else if (l.level === 'error') errCount++;
+  }
 
   const totalBadge = $('log-badge');
   if (totalBadge) {

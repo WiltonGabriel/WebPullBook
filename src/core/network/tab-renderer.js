@@ -185,6 +185,12 @@ export class TabRenderPool {
           this._lastUrl = actualUrl;
           return this._tabId;
         }
+        const staleId = this._tabId;
+        this._tabId = null;
+        this._lastUrl = '';
+        if (typeof staleId === 'number' && chrome?.tabs?.remove) {
+          chrome.tabs.remove(staleId).catch(() => {});
+        }
       } catch (err) {
         if (err?.name === 'AbortError') {
           await this.close();

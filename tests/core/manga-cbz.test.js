@@ -359,3 +359,46 @@ test('EpubExporter and HtmlExporter support Fixed-Layout RTL/LTR EPUB 3 and gapl
   assert.match(htmlText, /class="wpb-webtoon"/);
   assert.match(htmlText, /Webtoon \/ Long-Strip Vertical Reader Layout/);
 });
+
+test('CbzExporter fetches each chapter image URL only once even with compressImages and grayscaleImages enabled', async () => {
+  const page = makePngBytes(800, 1200, 12);
+  const fetchCounts = new Map();
+
+  globalThis.fetch = async (url) => {
+    const key = String(url);
+    fetchCounts.set(key, (fetchCounts.get(key) || 0) + 1);
+    return new Response(page, { status: 200, headers: { 'content-type': 'image/png' } });
+  };
+
+  const ch1 = buildParsedComicChapter(
+    1,
+    '<img src="https://cdn.example.org/once/001.png"/><img src="https://cdn.example.org/once/002.png"/>',
+    'Cap. 1'
+  );
+
+  const blob = await exporterRegistry.get('cbz').exportBook({
+    metadata: {
+      startingUrl: 'https://manga.example.org/once',
+      title: 'Single Fetch Manga',
+      author: 'Author',
+      language: 'en',
+      genres: ['Manga'],
+      coverUrl: ''
+    },
+    bookTitle: 'Single Fetch Manga',
+    parsedChapters: [ch1],
+    options: {
+      comicLayoutMode: 'manga-rtl',
+      compressImages: true,
+      grayscaleImages: true,
+      filterSmallComicImages: false,
+      cbzIncludeComicInfo: true
+    }
+  });
+
+  const zip = await readZipArchive(blob);
+  assert.ok(zip.files.has('0001_0001.png'));
+  assert.ok(zip.files.has('0001_0002.png'));
+  assert.equal(fetchCounts.get('https://cdn.example.org/once/001.png'), 1);
+  assert.equal(fetchCounts.get('https://cdn.example.org/once/002.png'), 1);
+});

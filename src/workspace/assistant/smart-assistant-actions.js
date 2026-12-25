@@ -293,15 +293,19 @@ export async function handleSmartInferFromSeed() {
       if (twoStep.valid && twoStep.chapters.length === 2) {
         const stepDiff = Number(twoStep.chapters[1].numText) - Number(twoStep.chapters[0].numText);
         if (stepDiff === 1 && Number(twoStep.chapters[0].numText) < indexNonLink.maxNum) {
-          const suffixLen = twoStep.chapters[0].url.length - twoStep.chapters[0].url.lastIndexOf(twoStep.chapters[0].numText) - twoStep.chapters[0].numText.length;
-          const idxTok = twoStep.chapters[0].url.lastIndexOf(twoStep.chapters[0].numText);
-          const maxUrl = `${twoStep.chapters[0].url.slice(0, idxTok)}${indexNonLink.maxNum}${suffixLen > 0 ? twoStep.chapters[0].url.slice(idxTok + twoStep.chapters[0].numText.length) : ''}`;
-          const ranged = generateNumericUrlRange(firstUrl, maxUrl, 2000);
-          if (ranged.valid && ranged.chapters.length >= 2) {
-            state.smartAssistantOpen = false;
-            await applySmartChaptersList(ranged.chapters, { sourceLabel: 'nonlink-next-range' });
-            actionHooks.renderSmartAssistant?.();
-            return;
+          const firstStepUrl = twoStep.chapters[0].url;
+          const firstNumTok = twoStep.chapters[0].numText;
+          const idxTok = firstStepUrl.lastIndexOf(firstNumTok);
+          if (idxTok >= 0) {
+            const suffixLen = firstStepUrl.length - idxTok - firstNumTok.length;
+            const maxUrl = `${firstStepUrl.slice(0, idxTok)}${indexNonLink.maxNum}${suffixLen > 0 ? firstStepUrl.slice(idxTok + firstNumTok.length) : ''}`;
+            const ranged = generateNumericUrlRange(firstUrl, maxUrl, 2000);
+            if (ranged.valid && ranged.chapters.length >= 2) {
+              state.smartAssistantOpen = false;
+              await applySmartChaptersList(ranged.chapters, { sourceLabel: 'nonlink-next-range' });
+              actionHooks.renderSmartAssistant?.();
+              return;
+            }
           }
         }
       }

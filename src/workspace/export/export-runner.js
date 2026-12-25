@@ -643,6 +643,7 @@ export async function handlePackEpub(arg = {}) {
         };
       }
 
+      const chapterById = new Map(state.chapters.map((ch) => [ch.id, ch]));
       const outBlob = await exporter.exportBook({
         metadata: jobMetadata,
         bookTitle: job.bookTitle,
@@ -667,7 +668,7 @@ export async function handlePackEpub(arg = {}) {
         onWarning: (w) => {
           imageWarnings.push(w);
           if (w.chapterId) {
-            const chRef = state.chapters.find((cRef) => cRef.id === w.chapterId);
+            const chRef = chapterById.get(w.chapterId);
             if (chRef) {
               chRef.warnings = chRef.warnings || [];
               chRef.warnings.push(w);
