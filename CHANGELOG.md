@@ -4,6 +4,16 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [1.12.1] - 2026-12-27 (Beta)
+
+### EPUB Navigation, Kindle/Calibre Compatibility & Sanitization
+- **Clean Visible TOC Layout & Zero Double-Numbering (`src/core/packaging/epub-frontmatter-templates.js`, `src/core/packaging/epub-css.js`):** Replaced `<ol><li>` in `OEBPS/text/toc.xhtml` with styled semantic `.toc-page` / `.toc-list` / `.toc-volume` / `.toc-group` / `.toc-item` blocks and added reader-safe `list-style-type: none` rules in `stylesheet.css`, eliminating duplicated auto-numbering in e-readers and preventing third-party translators from collapsing TOC items into a single unlinked paragraph.
+- **Volume Divider Pages & Flat Single-Volume Books (`src/core/packaging/epub-builder.js`, `src/core/packaging/epub-templates.js`, `src/core/packaging/epub-frontmatter-templates.js`):** Added `shouldUseVolumeGroups()` so single-volume books stay flat without a redundant `Volume 01` wrapper; multi-volume reflowable EPUBs now insert dedicated `OEBPS/text/vol_XXXX.xhtml` divider pages in the spine with unique, strictly increasing NCX `playOrder` and `<content src>` values so Calibre/Kindle conversions no longer drop Chapter 1 of each volume.
+- **Removed Dead Cover Link from TOC Navigation (`src/core/packaging/epub-templates.js`, `src/core/packaging/epub-frontmatter-templates.js`):** Removed `cover.xhtml` from `toc.xhtml`, `nav#toc`, and `toc.ncx` (preserving `cover-image`, `<guide type="cover">`, and EPUB 3 `landmarks`) so Calibre conversions no longer leave broken cover references inside the Table of Contents.
+- **EPUB Package Date & Document Language Attributes (`src/core/packaging/epub-templates.js`, `src/core/packaging/epub-frontmatter-templates.js`, `src/core/sanitizer/xhtml-serializer.js`):** Added `<dc:date>` to `content.opf` (fixing `0100` placeholder years in Calibre) and propagated BCP-47 `xml:lang` / `lang` attributes to EPUB 3 front-matter, volume dividers, and serialized chapters.
+- **Eliminated Redundant XHTML `xmlns` Bloat & Excess Spaces (`src/core/sanitizer/xhtml-serializer.js`, `src/core/sanitizer/sanitizer.js`):** Added `stripRedundantXhtmlXmlns()` to remove repeated `xmlns="http://www.w3.org/1999/xhtml"` declarations emitted on descendant tags (saving megabytes on long novels) while keeping root and foreign namespaces intact; normalized excessive `\u00a0` and repeated horizontal spaces in prose while preserving `<pre>` and `<code>`.
+- **Synopsis Disclaimer Stripping & Author Deduplication (`src/core/text-utils.js`, `src/core/parser/metadata-extractor.js`, `src/core/parser/base-parser.js`, `src/parsers/wp-lightnovel.js`):** Added `stripSynopsisDisclaimer()` to remove trailing aggregator/DMCA notices glued onto synopses without truncating ordinary story sentences, and added `normalizeAuthorName()` to deduplicate repeated author tokens and drop redundant pure CJK/Hangul/Kana aliases when a Latin-script name is already present.
+
 ## [1.12.0] - 2026-12-17 (Beta)
 
 ### Parsers & Network Resilience

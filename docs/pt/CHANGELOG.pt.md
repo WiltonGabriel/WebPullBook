@@ -4,6 +4,16 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [1.12.1] - 2026-12-27 (Beta)
+
+### Navegação EPUB, Compatibilidade Kindle/Calibre & Sanitização
+- **Sumário Visível Limpo e Sem Numeração Duplicada (`src/core/packaging/epub-frontmatter-templates.js`, `src/core/packaging/epub-css.js`):** substituído `<ol><li>` em `OEBPS/text/toc.xhtml` por blocos semânticos estilizados (`.toc-page` / `.toc-list` / `.toc-volume` / `.toc-group` / `.toc-item`) e adicionado `list-style-type: none` em `stylesheet.css`, eliminando a numeração automática duplicada nos leitores e impedindo que plugins tradutores colapsem o sumário em um único parágrafo sem links.
+- **Páginas Divisoras de Volume e Livros de Volume Único Planos (`src/core/packaging/epub-builder.js`, `src/core/packaging/epub-templates.js`, `src/core/packaging/epub-frontmatter-templates.js`):** adicionado `shouldUseVolumeGroups()` para manter livros de volume único sem o agrupamento redundante `Volume 01`; em EPUBs refluíveis multi-volume, são geradas páginas divisoras `OEBPS/text/vol_XXXX.xhtml` no `spine` com `playOrder` e `<content src>` únicos no NCX para que conversões do Calibre/Kindle não engulam o primeiro capítulo de cada volume.
+- **Remoção do Link Morto de Capa do Sumário (`src/core/packaging/epub-templates.js`, `src/core/packaging/epub-frontmatter-templates.js`):** removido `cover.xhtml` de `toc.xhtml`, `nav#toc` e `toc.ncx` (mantendo `cover-image`, `<guide type="cover">` e `landmarks` do EPUB 3), evitando links quebrados após a conversão no Calibre.
+- **Data de Publicação (`<dc:date>`) e Idioma nas Páginas EPUB 3 (`src/core/packaging/epub-templates.js`, `src/core/packaging/epub-frontmatter-templates.js`, `src/core/sanitizer/xhtml-serializer.js`):** adicionado `<dc:date>` em `content.opf` (corrigindo o ano `0100` exibido pelo Calibre) e propagados `xml:lang` / `lang` BCP-47 para páginas iniciais, divisores de volume e capítulos EPUB 3.
+- **Remoção de `xmlns` Redundante & Normalização de Espaços (`src/core/sanitizer/xhtml-serializer.js`, `src/core/sanitizer/sanitizer.js`):** adicionado `stripRedundantXhtmlXmlns()` para remover declarações repetidas de `xmlns="http://www.w3.org/1999/xhtml"` em tags filhas (reduzindo megabytes em obras longas) preservando o `<html>` raiz e namespaces estrangeiros; normalizados `\u00a0` e espaços horizontais repetidos na prosa mantendo `<pre>` e `<code>` intactos.
+- **Limpeza de Avisos Legais na Sinopse & Deduplicação de Autores (`src/core/text-utils.js`, `src/core/parser/metadata-extractor.js`, `src/core/parser/base-parser.js`, `src/parsers/wp-lightnovel.js`):** adicionado `stripSynopsisDisclaimer()` para remover avisos de agregadores/DMCA colados ao final da sinopse sem cortar frases normais da história, e adicionado `normalizeAuthorName()` para deduplicar autores repetidos e remover aliases puros em CJK/Hangul/Kana quando já existe um nome em alfabeto latino.
+
 ## [1.12.0] - 2026-12-17 (Beta)
 
 ### Parsers & Resiliência de Rede
