@@ -147,13 +147,32 @@ test('EpubExporter generates valid EPUB 3 archive with nested volumes, metadata,
 
   const opf = zip.files.get('OEBPS/content.opf').text();
   assert.match(opf, /version="3\.0"/);
+  assert.match(opf, /<dc:date>\d{4}-\d{2}-\d{2}<\/dc:date>/);
   assert.match(opf, /<dc:subject>Fantasia<\/dc:subject>/);
   assert.match(opf, /belongs-to-collection/);
   assert.match(opf, /properties="cover-image"/);
 
+  // Multi-volume books generate dedicated volume divider pages in spine with unique NCX playOrder & src
+  assert.ok(zip.files.has('OEBPS/text/vol_0001.xhtml'));
+  assert.ok(zip.files.has('OEBPS/text/vol_0002.xhtml'));
+  assert.ok(opf.indexOf('idref="vol_0001"') < opf.indexOf('idref="ch_0001"'));
+  assert.ok(opf.indexOf('idref="vol_0002"') > opf.indexOf('idref="ch_0001"'));
+  assert.ok(opf.indexOf('idref="vol_0002"') < opf.indexOf('idref="ch_0002"'));
+
   const nav = zip.files.get('OEBPS/nav.xhtml').text();
   assert.match(nav, /Volume 01/);
   assert.match(nav, /Volume 02/);
+  assert.match(nav, /href="text\/vol_0001\.xhtml">Volume 01<\/a>/);
+  const navTocSection = nav.split('</nav>')[0] || '';
+  assert.doesNotMatch(navTocSection, /cover\.xhtml/);
+  assert.match(nav, /epub:type="cover"\s+href="text\/cover\.xhtml"/);
+
+  const ncx = zip.files.get('OEBPS/toc.ncx').text();
+  assert.doesNotMatch(ncx, /nav-cover|text\/cover\.xhtml/);
+  const playOrders = Array.from(ncx.matchAll(/playOrder="(\d+)"/g), (m) => m[1]);
+  assert.equal(playOrders.length, new Set(playOrders).size, 'NCX playOrder values must be unique');
+  const ncxSrcs = Array.from(ncx.matchAll(/<content src="([^"]+)"/g), (m) => m[1]);
+  assert.equal(ncxSrcs.length, new Set(ncxSrcs).size, 'NCX content src values must be unique');
 
   const ch1 = zip.files.get('OEBPS/text/ch_0001.xhtml').text();
   assert.match(ch1, /src="\.\.\/images\/img_0001\.png"/);
@@ -220,7 +239,11 @@ test('EpubExporter places Table of Contents at book start, supports custom Info 
   assert.match(opfStart, /<reference type="text" title="Início" href="text\/ch_0001\.xhtml"\/>/);
   const tocStart = zipStart.files.get('OEBPS/text/toc.xhtml').text();
   assert.match(tocStart, /<h1>Índice Personalizado<\/h1>/);
+  assert.match(tocStart, /class="toc-list"/);
+  assert.match(tocStart, /class="toc-volume"/);
   assert.match(tocStart, /href="end\.xhtml">Fim do Volume<\/a>/);
+  assert.doesNotMatch(tocStart, /<ol>|<\/ol>|<li>|<\/li>/);
+  assert.doesNotMatch(tocStart, /cover\.xhtml/);
   const navStart = zipStart.files.get('OEBPS/nav.xhtml').text();
   assert.match(navStart, /<h1>Índice Personalizado<\/h1>/);
   assert.match(navStart, /href="text\/end\.xhtml">Fim do Volume<\/a>/);
@@ -297,6 +320,21 @@ test('EpubExporter places Table of Contents at book start, supports custom Info 
   const zipTocStart = await readZipArchive(await exporterRegistry.get('epub').exportBook(ctxTocStart));
   assert.match(zipTocStart.files.get('OEBPS/nav.xhtml').text(), /epub:type="bodymatter"\s+href="text\/toc\.xhtml"/);
   assert.match(zipTocStart.files.get('OEBPS/content.opf').text(), /<reference type="text"[^>]*href="text\/toc\.xhtml"\/>/);
+
+  // 4. Single-volume book with groupNestedVolumes=true stays flat (no redundant Volume 01 wrapper or divider)
+  const ctxSingleVol = makeBookContext({
+    parsedChapters: [ch2, ch3, ch4],
+    groupNestedVolumes: true
+  });
+  const zipSingleVol = await readZipArchive(await exporterRegistry.get('epub').exportBook(ctxSingleVol));
+  assert.equal(zipSingleVol.files.has('OEBPS/text/vol_0001.xhtml'), false);
+  const singleToc = zipSingleVol.files.get('OEBPS/text/toc.xhtml').text();
+  const singleNav = zipSingleVol.files.get('OEBPS/nav.xhtml').text();
+  const singleNcx = zipSingleVol.files.get('OEBPS/toc.ncx').text();
+  assert.doesNotMatch(singleToc, /Volume 01|toc-volume/);
+  assert.doesNotMatch(singleNav, /Volume 01/);
+  assert.doesNotMatch(singleNcx, /Volume 01|nav-vol-/);
+  assert.match(singleNcx, /dtb:depth" content="1"/);
 });
 
 test('HtmlExporter creates offline single-file HTML with embedded cover and TOC', async () => {

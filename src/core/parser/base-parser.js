@@ -14,7 +14,7 @@ import {
   extractDlMetadata,
   extractJsonLdMetadata
 } from './metadata-extractor.js';
-import { normalizeSpaces, normalizeUrl, resolveSafeHttpUrl } from '../text-utils.js';
+import { normalizeAuthorName, normalizeSpaces, normalizeUrl, resolveSafeHttpUrl } from '../text-utils.js';
 import {
   canUseTabScripting,
   fetchDocumentWithOptions,
@@ -345,6 +345,9 @@ export class BaseParser {
       synopsisSelector: options.customSynopsisSelector
     });
     const metadata = { ...baseMeta, ...siteMeta, ...declarativeMeta };
+    if (metadata.author && metadata.author !== '<unknown>') {
+      metadata.author = normalizeAuthorName(metadata.author) || metadata.author;
+    }
 
     const chapters = allChapters.map((ch, idx) => ({
       ...ch,

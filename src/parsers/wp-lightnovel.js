@@ -4,6 +4,7 @@ import {
   extractUniqueTexts,
   extractVolumeLabel,
   fetchDocumentWithOptions,
+  normalizeAuthorName,
   normalizeSpaces,
   normalizeUrl,
   resolveAbsoluteUrl,
@@ -86,7 +87,7 @@ export class WpNovelThemeParser extends BaseParser {
     for (const span of doc.querySelectorAll('.spe span')) {
       const txt = normalizeSpaces(span.textContent);
       if (/^(?:autor|author)\s*:/i.test(txt)) {
-        const author = normalizeSpaces(txt.replace(/^(?:autor|author)\s*:/i, ''));
+        const author = normalizeAuthorName(txt.replace(/^(?:autor|author)\s*:/i, ''));
         if (author) out.author = author;
       } else if (/^status\s*:/i.test(txt)) {
         const status = normalizeSpaces(txt.replace(/^status\s*:/i, ''));

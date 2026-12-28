@@ -291,9 +291,12 @@ export class HtmlSanitizer {
     }
     const emittedIds = new Set();
 
-    const cloneClean = (node) => {
+    const cloneClean = (node, inPreformatted = false) => {
       if (node.nodeType === Node.TEXT_NODE) {
-        const cleanText = stripInvalidXmlChars(node.nodeValue || '').replace(/[\u007f\u200b-\u200d\ufeff]/g, '');
+        let cleanText = stripInvalidXmlChars(node.nodeValue || '').replace(/[\u007f\u200b-\u200d\ufeff]/g, '');
+        if (!inPreformatted && cleanText) {
+          cleanText = cleanText.replace(/\u00a0/g, ' ').replace(/[ \t]{2,}/g, ' ');
+        }
         return cleanText ? xmlDoc.createTextNode(cleanText) : null;
       }
       if (node.nodeType !== Node.ELEMENT_NODE) return null;
@@ -397,7 +400,7 @@ export class HtmlSanitizer {
         if (!safeHref && !safeId) {
           const frag = xmlDoc.createDocumentFragment();
           for (const child of node.childNodes) {
-            const cloned = cloneClean(child);
+            const cloned = cloneClean(child, inPreformatted);
             if (cloned) frag.appendChild(cloned);
           }
           return frag;
@@ -407,7 +410,7 @@ export class HtmlSanitizer {
           cleanA.setAttribute('href', safeHref);
         }
         for (const child of node.childNodes) {
-          const cloned = cloneClean(child);
+          const cloned = cloneClean(child, inPreformatted);
           if (cloned) cleanA.appendChild(cloned);
         }
         if (INLINE_TAGS.has('a') && hasBlockChild(cleanA)) {
@@ -438,10 +441,11 @@ export class HtmlSanitizer {
         targetTag = 'div';
       }
 
+      const nextPre = inPreformatted || targetTag === 'pre' || targetTag === 'code';
       if (UNWRAP_TAGS.has(targetTag) || !ALLOWED_TAGS.has(targetTag)) {
         const frag = xmlDoc.createDocumentFragment();
         for (const child of node.childNodes) {
-          const cloned = cloneClean(child);
+          const cloned = cloneClean(child, nextPre);
           if (cloned) frag.appendChild(cloned);
         }
         return frag;
@@ -467,7 +471,7 @@ export class HtmlSanitizer {
       }
 
       for (const child of node.childNodes) {
-        const cloned = cloneClean(child);
+        const cloned = cloneClean(child, nextPre);
         if (cloned) cleanEl.appendChild(cloned);
       }
 

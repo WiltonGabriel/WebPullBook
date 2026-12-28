@@ -24,10 +24,12 @@ import {
   buildNavXhtml,
   buildTocNcx,
   buildVisibleTocXhtml,
+  buildVolumeDividerXhtml,
   getBookLocaleLabels,
   groupTocByVolume,
   normalizeChapterHrefKey,
-  resolveFrontMatterModes
+  resolveFrontMatterModes,
+  shouldUseVolumeGroups
 } from './epub-templates.js';
 
 export { sniffImageMime };
@@ -564,6 +566,32 @@ export async function buildEpubBlob({
 
   // Navigation & package manifest
   const tocGroups = groupTocByVolume(chapterRecords, groupNestedVolumes);
+  if (shouldUseVolumeGroups(tocGroups) && !fixedLayout) {
+    let volIdx = 1;
+    for (const grp of tocGroups) {
+      if (!grp.items?.length) continue;
+      const dividerId = `vol_${String(volIdx++).padStart(4, '0')}`;
+      const dividerHref = `text/${dividerId}.xhtml`;
+      grp.dividerId = dividerId;
+      grp.dividerHref = dividerHref;
+      entries.push({
+        name: `OEBPS/${dividerHref}`,
+        data: buildVolumeDividerXhtml({
+          volumeLabel: grp.volume,
+          bookTitle,
+          lang: metadata.language || 'pt',
+          epub3
+        })
+      });
+      const firstSpineIdx = spineRecords.findIndex((s) => s.href === grp.items[0].href);
+      const dividerEntry = { id: dividerId, href: dividerHref, reflowable: false };
+      if (firstSpineIdx >= 0) {
+        spineRecords.splice(firstSpineIdx, 0, dividerEntry);
+      } else {
+        spineRecords.push(dividerEntry);
+      }
+    }
+  }
   const firstStoryRecord =
     chapterRecords.find((_rec, idx) => idx >= 2 || !leadingKinds[idx]) || chapterRecords[0] || null;
   const bookStartMode = options.bookStartPage || 'chapter';

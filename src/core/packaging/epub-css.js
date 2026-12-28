@@ -87,6 +87,56 @@ ul, ol {
   padding-left: 1.6em;
 }
 li { margin: 0.25em 0; }
+nav#toc ol, .toc-list, .toc-group {
+  list-style-type: none;
+  margin: 0.4em 0;
+  padding-left: 0;
+}
+nav#toc ol ol {
+  padding-left: 1.2em;
+}
+.toc-page h1 {
+  margin-bottom: 0.9em;
+}
+.toc-item {
+  margin: 0.3em 0;
+  text-align: left;
+  text-indent: 0;
+  line-height: 1.4;
+}
+.toc-group {
+  margin: 0.25em 0 0.9em;
+  padding-left: 1em;
+}
+.toc-group .toc-item {
+  margin: 0.22em 0;
+}
+.toc-volume {
+  font-size: 1.15em;
+  font-weight: bold;
+  text-align: left;
+  text-indent: 0;
+  margin: 1.1em 0 0.35em;
+  line-height: 1.3;
+}
+.toc-item a, .toc-volume a {
+  text-decoration: none;
+}
+.volume-divider {
+  text-align: center;
+  margin: 35% auto 0;
+  padding: 1.2em 1em;
+}
+.volume-divider h1 {
+  margin: 0.4em 0;
+}
+.volume-divider-book {
+  text-align: center;
+  text-indent: 0;
+  font-size: 0.92em;
+  opacity: 0.78;
+  margin: 0.4em 0 0;
+}
 table {
   width: 100%;
   border-collapse: collapse;

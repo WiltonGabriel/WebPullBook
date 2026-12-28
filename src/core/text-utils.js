@@ -277,6 +277,71 @@ export function extractVolumeNumber(volumeLabel) {
   return m ? parseInt(m[1], 10) : 1;
 }
 
+const LATIN_LETTER_RX = /[A-Za-zÀ-ÖØ-öø-ÿ]/;
+const CJK_HANGUL_KANA_RX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
+
+/**
+ * Deduplicate repeated author tokens and drop pure CJK/Hangul/Kana alias tokens when a
+ * Latin-script author name is already present, preventing e-book converters such as Calibre
+ * from transliterating the alias into a duplicate Latin name.
+ */
+export function normalizeAuthorName(rawAuthor) {
+  const input = normalizeSpaces(rawAuthor);
+  if (!input) return '';
+
+  // Strip parenthetical pure non-Latin alias when preceded by a Latin name
+  let cleaned = input;
+  if (LATIN_LETTER_RX.test(cleaned)) {
+    cleaned = cleaned.replace(/\s*\([^)]*\)/g, (group) => {
+      const inner = group.slice(1, -1).trim();
+      return CJK_HANGUL_KANA_RX.test(inner) && !LATIN_LETTER_RX.test(inner) ? '' : group;
+    });
+  }
+
+  const rawParts = cleaned
+    .split(/\s*(?:,|\/)\s*/)
+    .map((p) => normalizeSpaces(p))
+    .filter(Boolean);
+  if (rawParts.length === 0) return input;
+
+  const hasLatinToken = rawParts.some((p) => LATIN_LETTER_RX.test(p));
+  const seen = new Set();
+  const out = [];
+  for (const part of rawParts) {
+    if (hasLatinToken && CJK_HANGUL_KANA_RX.test(part) && !LATIN_LETTER_RX.test(part)) {
+      continue;
+    }
+    const key = part.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(part);
+  }
+  return out.length > 0 ? out.join(', ') : input;
+}
+
+const SYNOPSIS_DISCLAIMER_RX =
+  /(?:^|\s)(?:AVISO|NOTICE|DISCLAIMER)\s*:?\s+(?=(?:esta\s+(?:obra|novel|hist[oó]ria|tradu[çc][aã]o)?\s*foi\s+traduzid|traduzid[ao]\s+pel|sem\s+autoriza[çc][aã]o\s+pr[eé]via|se\s+voc[eê]\s+possui\s+os\s+direitos\s+legais|conte[uú]do\s+[eé]\s+agregado|this\s+(?:novel|work|story)\s+(?:is|was)\s+(?:translated|aggregated)|copyright|dmca|all\s+rights\s+reserved))/i;
+
+const SYNOPSIS_AGGREGATOR_TAIL_RX =
+  /(?:^|\s)(?:se\s+voc[eê]\s+possui\s+os\s+direitos\s+legais\s+sobre\s+a\s+obra|if\s+you\s+(?:own|hold)\s+the\s+(?:legal\s+)?rights\s+to\s+this\s+(?:work|novel)|solicita[çc][aã]o\s+ser[aá]\s+acatada\s+de\s+imediato)/i;
+
+/**
+ * Strip trailing aggregator, translation-notice, or DMCA disclaimers attached to a synopsis
+ * while preserving ordinary story sentences that happen to mention "aviso" or "notice".
+ */
+export function stripSynopsisDisclaimer(text) {
+  const s = String(text ?? '');
+  if (!s) return '';
+  let cutIdx = -1;
+  const m1 = s.match(SYNOPSIS_DISCLAIMER_RX);
+  if (m1 && m1.index != null) cutIdx = m1.index;
+  const m2 = s.match(SYNOPSIS_AGGREGATOR_TAIL_RX);
+  if (m2 && m2.index != null && (cutIdx === -1 || m2.index < cutIdx)) {
+    cutIdx = m2.index;
+  }
+  return cutIdx >= 0 ? s.slice(0, cutIdx).trim() : s.trim();
+}
+
 export function extractCleanSynopsis(container) {
   if (!container) return '';
   const clone = container.cloneNode(true);
@@ -303,8 +368,15 @@ export function extractCleanSynopsis(container) {
           stop = true;
           break;
         }
-        const txt = normalizeSpaces(child.textContent);
-        if (txt) lines.push(txt);
+        const rawTxt = normalizeSpaces(child.textContent);
+        if (!rawTxt) continue;
+        const cleanTxt = stripSynopsisDisclaimer(rawTxt);
+        if (cleanTxt !== rawTxt) {
+          if (cleanTxt) lines.push(cleanTxt);
+          stop = true;
+          break;
+        }
+        lines.push(cleanTxt);
       } else {
         walk(child);
       }
@@ -313,7 +385,7 @@ export function extractCleanSynopsis(container) {
   walk(clone);
 
   if (lines.length === 0) {
-    return normalizeSpaces(clone.textContent);
+    return stripSynopsisDisclaimer(normalizeSpaces(clone.textContent));
   }
   return lines.join('\n\n');
 }

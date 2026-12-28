@@ -163,9 +163,13 @@ export function getBookLocaleLabels(lang, uiLang = '') {
 
 export function buildCoverXhtml({ title, coverHref, useSvg = false, epub3 = true, lang = '', uiLang = '' }) {
   const labels = getBookLocaleLabels(lang, uiLang);
+  const safeLang = normalizeBcp47Language(lang, 'pt');
   const doctype = epub3
     ? '<!DOCTYPE html>'
     : '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">';
+  const htmlAttrs = epub3
+    ? ` xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXml(safeLang)}" lang="${escapeXml(safeLang)}"`
+    : '';
 
   const bodyContent = useSvg
     ? `<div class="svg_outer"><div class="svg_inner"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" height="100%" preserveAspectRatio="xMidYMid meet" version="1.1" viewBox="0 0 1000 1400" width="100%"><image width="1000" height="1400" xlink:href="${escapeXml(coverHref)}"/></svg></div></div>`
@@ -177,7 +181,7 @@ export function buildCoverXhtml({ title, coverHref, useSvg = false, epub3 = true
 
   return `<?xml version="1.0" encoding="utf-8"?>
 ${doctype}
-<html xmlns="http://www.w3.org/1999/xhtml"${epub3 ? ' xmlns:epub="http://www.idpf.org/2007/ops"' : ''}>
+<html xmlns="http://www.w3.org/1999/xhtml"${htmlAttrs}>
 <head>
   ${metaTag}
   <title>${escapeXml(labels.coverOf(title))}</title>
@@ -191,9 +195,13 @@ ${doctype}
 
 export function buildInfoXhtml({ metadata, bookTitle, chapterCount, epub3, options = {} }) {
   const labels = getBookLocaleLabels(metadata?.language, options?.uiLang);
+  const safeLang = normalizeBcp47Language(metadata?.language, 'pt');
   const doctype = epub3
     ? '<!DOCTYPE html>'
     : '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">';
+  const htmlAttrs = epub3
+    ? ` xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXml(safeLang)}" lang="${escapeXml(safeLang)}"`
+    : '';
 
   const showTitle = options.infoShowTitle !== false;
   const showAuthor = options.infoShowAuthor !== false;
@@ -248,7 +256,7 @@ export function buildInfoXhtml({ metadata, bookTitle, chapterCount, epub3, optio
 
   return `<?xml version="1.0" encoding="utf-8"?>
 ${doctype}
-<html xmlns="http://www.w3.org/1999/xhtml"${epub3 ? ' xmlns:epub="http://www.idpf.org/2007/ops"' : ''}>
+<html xmlns="http://www.w3.org/1999/xhtml"${htmlAttrs}>
 <head>
   ${metaTag}
   <title>${escapeXml(customHeading || `${labels.info} — ${bookTitle}`)}</title>
@@ -260,9 +268,13 @@ ${headingBlock}${metaBox}${synopsisBlock}${fallbackBlock}</body>
 }
 
 export function buildEndXhtml({ metadata, bookTitle, chapterCount, epub3, options = {} }) {
+  const safeLang = normalizeBcp47Language(metadata?.language, 'pt');
   const doctype = epub3
     ? '<!DOCTYPE html>'
     : '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">';
+  const htmlAttrs = epub3
+    ? ` xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXml(safeLang)}" lang="${escapeXml(safeLang)}"`
+    : '';
 
   const labels = getBookLocaleLabels(metadata?.language, options?.uiLang);
   const defaultHeading = labels.endOfBook;
@@ -309,7 +321,7 @@ export function buildEndXhtml({ metadata, bookTitle, chapterCount, epub3, option
 
   return `<?xml version="1.0" encoding="utf-8"?>
 ${doctype}
-<html xmlns="http://www.w3.org/1999/xhtml"${epub3 ? ' xmlns:epub="http://www.idpf.org/2007/ops"' : ''}>
+<html xmlns="http://www.w3.org/1999/xhtml"${htmlAttrs}>
 <head>
   ${metaTag}
   <title>${escapeXml(heading)} — ${escapeXml(bookTitle)}</title>
@@ -328,13 +340,44 @@ ${metaBlock}${colophonBlock}    <hr class="end-divider" />
 </html>`;
 }
 
+export function buildVolumeDividerXhtml({ volumeLabel, bookTitle, lang = 'pt', epub3 = true }) {
+  const safeLang = normalizeBcp47Language(lang, 'pt');
+  const doctype = epub3
+    ? '<!DOCTYPE html>'
+    : '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">';
+  const htmlAttrs = epub3
+    ? ` xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXml(safeLang)}" lang="${escapeXml(safeLang)}"`
+    : '';
+  const metaTag = epub3
+    ? '<meta charset="utf-8" />'
+    : '<meta http-equiv="Content-Type" content="application/xhtml+xml; charset=utf-8" />';
+
+  return `<?xml version="1.0" encoding="utf-8"?>
+${doctype}
+<html xmlns="http://www.w3.org/1999/xhtml"${htmlAttrs}>
+<head>
+  ${metaTag}
+  <title>${escapeXml(volumeLabel)} — ${escapeXml(bookTitle)}</title>
+  <link rel="stylesheet" type="text/css" href="../styles/stylesheet.css" />
+</head>
+<body>
+  <div class="volume-divider">
+    <hr class="end-divider" />
+    <h1>${escapeXml(volumeLabel)}</h1>
+    <p class="volume-divider-book">${escapeXml(bookTitle)}</p>
+    <hr class="end-divider" />
+  </div>
+</body>
+</html>`;
+}
+
 export function buildVisibleTocXhtml({
   bookTitle,
   lang = 'pt',
   epub3 = true,
   tocHeading,
-  coverLabel = 'Capa',
-  hasCoverPage,
+  coverLabel: _coverLabel = 'Capa',
+  hasCoverPage: _hasCoverPage = false,
   hasInfoPage,
   infoLabel,
   hasEndPage = false,
@@ -342,33 +385,32 @@ export function buildVisibleTocXhtml({
   tocGroups
 }) {
   const items = [];
-  if (hasCoverPage) {
-    items.push(`    <li><a href="cover.xhtml">${escapeXml(coverLabel)}</a></li>`);
-  }
   if (hasInfoPage) {
-    items.push(`    <li><a href="info.xhtml">${escapeXml(infoLabel)}</a></li>`);
+    items.push(`      <p class="toc-item"><a href="info.xhtml">${escapeXml(infoLabel)}</a></p>`);
   }
 
   const relHref = (href) => String(href || '').replace(/^text\//, '');
-  if (tocGroups.length > 1 || (tocGroups.length === 1 && tocGroups[0].volume)) {
+  const useGroups = Array.isArray(tocGroups) && tocGroups.length > 1 && tocGroups.some((g) => Boolean(g?.volume));
+  if (useGroups) {
     for (const grp of tocGroups) {
       if (!grp.items?.length) continue;
-      const firstHref = relHref(grp.items[0].href);
-      items.push(`    <li><a href="${escapeXml(firstHref)}">${escapeXml(grp.volume)}</a>\n      <ol>`);
+      const volHref = relHref(grp.dividerHref || grp.items[0].href);
+      items.push(`      <h2 class="toc-volume"><a href="${escapeXml(volHref)}">${escapeXml(grp.volume)}</a></h2>`);
+      items.push('      <div class="toc-group">');
       for (const rec of grp.items) {
-        items.push(`        <li><a href="${escapeXml(relHref(rec.href))}">${escapeXml(rec.navTitle)}</a></li>`);
+        items.push(`        <p class="toc-item"><a href="${escapeXml(relHref(rec.href))}">${escapeXml(rec.navTitle)}</a></p>`);
       }
-      items.push('      </ol>\n    </li>');
+      items.push('      </div>');
     }
   } else {
     for (const grp of tocGroups) {
       for (const rec of grp.items) {
-        items.push(`    <li><a href="${escapeXml(relHref(rec.href))}">${escapeXml(rec.navTitle)}</a></li>`);
+        items.push(`      <p class="toc-item"><a href="${escapeXml(relHref(rec.href))}">${escapeXml(rec.navTitle)}</a></p>`);
       }
     }
   }
   if (hasEndPage) {
-    items.push(`    <li><a href="end.xhtml">${escapeXml(endLabel)}</a></li>`);
+    items.push(`      <p class="toc-item"><a href="end.xhtml">${escapeXml(endLabel)}</a></p>`);
   }
 
   const safeLang = normalizeBcp47Language(lang, 'pt');
@@ -391,10 +433,12 @@ ${doctype}
   <link rel="stylesheet" type="text/css" href="../styles/stylesheet.css" />
 </head>
 <body>
-  <h1>${escapeXml(tocHeading)}</h1>
-  <ol>
+  <div class="toc-page">
+    <h1>${escapeXml(tocHeading)}</h1>
+    <div class="toc-list">
 ${items.join('\n')}
-  </ol>
+    </div>
+  </div>
 </body>
 </html>`;
 }

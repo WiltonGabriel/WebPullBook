@@ -216,6 +216,28 @@ function enhancePopupFootnotesInDoc(xmlDoc, contentDiv) {
   }
 }
 
+const REDUNDANT_XHTML_XMLNS_RX = /\s+xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/g;
+
+/**
+ * Remove redundant `xmlns="http://www.w3.org/1999/xhtml"` declarations emitted by
+ * XMLSerializer on descendant XHTML tags while keeping the root `<html>` declaration
+ * and any foreign namespaces (such as inline SVG or `xmlns:epub`) intact.
+ */
+export function stripRedundantXhtmlXmlns(serializedHtml) {
+  const s = String(serializedHtml ?? '');
+  const htmlOpenMatch = s.match(/<html\b[^>]*>/i);
+  if (!htmlOpenMatch || htmlOpenMatch.index == null) return s;
+  const splitIdx = htmlOpenMatch.index + htmlOpenMatch[0].length;
+  const headPart = s.slice(0, splitIdx);
+  const restPart = s.slice(splitIdx).replace(/<([A-Za-z][A-Za-z0-9:_-]*)(\s[^<>]*?)>/g, (full, tag, attrs) => {
+    if (!REDUNDANT_XHTML_XMLNS_RX.test(attrs)) return full;
+    REDUNDANT_XHTML_XMLNS_RX.lastIndex = 0;
+    const cleaned = attrs.replace(REDUNDANT_XHTML_XMLNS_RX, '');
+    return `<${tag}${cleaned}>`;
+  });
+  return headPart + restPart;
+}
+
 export function serializeChapterXhtml({
   title,
   subtitle = '',
@@ -223,7 +245,8 @@ export function serializeChapterXhtml({
   nodes,
   stylesheetHref = '../styles/stylesheet.css',
   epub3 = true,
-  popupFootnotes = false
+  popupFootnotes = false,
+  lang = ''
 }) {
   const safeTitle = stripInvalidXmlChars(title) || 'Chapter';
   const safeSubtitle = stripInvalidXmlChars(subtitle);
@@ -245,6 +268,13 @@ export function serializeChapterXhtml({
       html.setAttribute('xmlns:epub', EPUB_NS);
     } else {
       html.removeAttribute('xmlns:epub');
+    }
+  }
+  if (epub3 && lang) {
+    const safeLang = String(lang).trim().replace(/_/g, '-');
+    if (/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(safeLang)) {
+      html.setAttribute('xml:lang', safeLang);
+      html.setAttribute('lang', safeLang);
     }
   }
 
@@ -302,12 +332,14 @@ export function serializeChapterXhtml({
 
   html.replaceChildren(head, body);
 
-  // Serialize documentElement (not xmlDoc) and strip any leading XML PI/DOCTYPE so browsers
-  // never emit a duplicate `<?xml ...?>` declaration after line 1.
-  const serialized = new XMLSerializer()
-    .serializeToString(xmlDoc.documentElement)
-    .replace(/^(?:\s*<\?xml[^?]*\?>|\s*<!DOCTYPE[^>]*>)+/i, '')
-    .trimStart();
+  // Serialize documentElement (not xmlDoc), strip any leading XML PI/DOCTYPE so browsers
+  // never emit a duplicate `<?xml ...?>` declaration after line 1, and drop redundant XHTML xmlns.
+  const serialized = stripRedundantXhtmlXmlns(
+    new XMLSerializer()
+      .serializeToString(xmlDoc.documentElement)
+      .replace(/^(?:\s*<\?xml[^?]*\?>|\s*<!DOCTYPE[^>]*>)+/i, '')
+      .trimStart()
+  );
   const doctype = epub3
     ? '<!DOCTYPE html>'
     : '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">';

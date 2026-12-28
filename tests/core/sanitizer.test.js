@@ -514,3 +514,52 @@ test('HtmlSanitizer preserves table <caption> elements instead of unwrapping bar
   assert.equal(parsed.querySelector('parsererror'), null);
   assert.equal(parsed.querySelector('table > caption')?.textContent?.trim(), 'Orbital periods');
 });
+
+test('serializeChapterXhtml removes redundant descendant XHTML xmlns while keeping root and epub namespace', () => {
+  const root = parseHtmlBodyFragment(`
+    <div>
+      <p>Primeiro parágrafo.</p>
+      <p>Segundo parágrafo.</p>
+      <p>Texto com literal xmlns="http://www.w3.org/1999/xhtml" em exemplo.</p>
+    </div>
+  `);
+  const res = sanitizeChapterContent(root, 'https://example.com/ch-xmlns');
+  const xhtml = serializeChapterXhtml({
+    title: 'Namespace Test',
+    xmlDoc: res.xmlDoc,
+    nodes: res.nodes,
+    epub3: true,
+    lang: 'pt'
+  });
+
+  const tagMatches = xhtml.match(/<[^>]*xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"[^>]*>/g) || [];
+  assert.equal(tagMatches.length, 1, 'Only the root <html> element should declare XHTML xmlns');
+  assert.match(tagMatches[0], /^<html\b/);
+  assert.match(xhtml, /xmlns:epub="http:\/\/www\.idpf\.org\/2007\/ops"/);
+  assert.match(xhtml, /xml:lang="pt"/);
+  assert.match(xhtml, /literal xmlns="http:\/\/www\.w3\.org\/1999\/xhtml" em exemplo/);
+
+  const parsed = new DOMParser().parseFromString(xhtml, 'application/xhtml+xml');
+  assert.equal(parsed.querySelector('parsererror'), null);
+});
+
+test('HtmlSanitizer normalizes excessive non-breaking and horizontal spaces in prose but preserves pre/code', () => {
+  const root = parseHtmlBodyFragment(`
+    <p>Olá,\u00a0\u00a0mundo\u00a0<b>bravo</b> \u00a0<i>novo</i>.</p>
+    <pre>a\u00a0\u00a0   b</pre>
+    <p>Inline: <code>x\u00a0\u00a0  y</code>.</p>
+  `);
+  const res = sanitizeChapterContent(root, 'https://example.com/ch-nbsp');
+  const xhtml = serializeChapterXhtml({
+    title: 'Whitespace Test',
+    xmlDoc: res.xmlDoc,
+    nodes: res.nodes,
+    epub3: true
+  });
+  const parsed = new DOMParser().parseFromString(xhtml, 'application/xhtml+xml');
+  assert.equal(parsed.querySelector('parsererror'), null);
+  const paras = parsed.querySelectorAll('p');
+  assert.equal(paras[0].textContent, 'Olá, mundo bravo novo.');
+  assert.equal(parsed.querySelector('pre')?.textContent, 'a\u00a0\u00a0   b');
+  assert.equal(parsed.querySelector('code')?.textContent, 'x\u00a0\u00a0  y');
+});

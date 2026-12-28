@@ -10,11 +10,13 @@ export {
   extractCleanSynopsis,
   extractVolumeLabel,
   extractVolumeNumber,
+  normalizeAuthorName,
   normalizeSpaces,
   normalizeUrl,
   resolveSafeHttpUrl,
   sanitizeFilename,
   sanitizePathSegment,
+  stripSynopsisDisclaimer,
   toHighResCoverUrl
 } from './text-utils.js';
 export {
@@ -55,7 +57,11 @@ export {
   resolveAbsoluteUrl
 } from './parser/parser-helpers.js';
 export { buildReadableSelector, generateCssSelector } from './parser/selector-utils.js';
-export { detectFrontMatterChapterKind } from './packaging/epub-templates.js';
+export {
+  buildVolumeDividerXhtml,
+  detectFrontMatterChapterKind,
+  shouldUseVolumeGroups
+} from './packaging/epub-templates.js';
 export { readImageDimensions } from './packaging/image-processor.js';
 export {
   FIXED_LAYOUT_CSS,

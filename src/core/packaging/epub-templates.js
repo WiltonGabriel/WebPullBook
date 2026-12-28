@@ -9,6 +9,7 @@ import {
   buildEpub2TocXhtml,
   buildInfoXhtml,
   buildVisibleTocXhtml,
+  buildVolumeDividerXhtml,
   detectFrontMatterChapterKind,
   getBookLocaleLabels,
   normalizeBcp47Language,
@@ -22,12 +23,17 @@ export {
   buildEpub2TocXhtml,
   buildInfoXhtml,
   buildVisibleTocXhtml,
+  buildVolumeDividerXhtml,
   detectFrontMatterChapterKind,
   getBookLocaleLabels,
   normalizeBcp47Language,
   normalizeChapterHrefKey,
   resolveFrontMatterModes
 };
+
+export function shouldUseVolumeGroups(tocGroups) {
+  return Array.isArray(tocGroups) && tocGroups.length > 1 && tocGroups.some((g) => Boolean(g?.volume));
+}
 
 export function groupTocByVolume(chapterRecords, groupNestedVolumes) {
   if (!groupNestedVolumes) {
@@ -62,18 +68,15 @@ export function buildNavXhtml({
   tocGroups
 }) {
   const items = [];
-  if (hasCoverPage) {
-    items.push(`      <li><a href="text/cover.xhtml">${escapeXml(coverLabel)}</a></li>`);
-  }
   if (hasInfoPage) {
     items.push(`      <li><a href="text/info.xhtml">${escapeXml(infoLabel)}</a></li>`);
   }
 
-  if (tocGroups.length > 1 || (tocGroups.length === 1 && tocGroups[0].volume)) {
+  if (shouldUseVolumeGroups(tocGroups)) {
     for (const grp of tocGroups) {
       if (!grp.items?.length) continue;
-      const firstHref = grp.items[0].href;
-      items.push(`      <li><a href="${escapeXml(firstHref)}">${escapeXml(grp.volume)}</a>\n        <ol>`);
+      const volHref = grp.dividerHref || grp.items[0].href;
+      items.push(`      <li><a href="${escapeXml(volHref)}">${escapeXml(grp.volume)}</a>\n        <ol>`);
       for (const rec of grp.items) {
         items.push(`          <li><a href="${escapeXml(rec.href)}">${escapeXml(rec.navTitle)}</a></li>`);
       }
@@ -128,8 +131,8 @@ ${items.join('\n')}
 export function buildTocNcx({
   uuid,
   bookTitle,
-  coverLabel = 'Capa',
-  hasCoverPage,
+  coverLabel: _coverLabel = 'Capa',
+  hasCoverPage: _hasCoverPage = false,
   hasInfoPage,
   infoLabel = 'Informações',
   hasEndPage = false,
@@ -140,12 +143,6 @@ export function buildTocNcx({
   const navPoints = [];
   let maxDepth = 1;
 
-  if (hasCoverPage) {
-    navPoints.push(`    <navPoint id="nav-cover" playOrder="${playOrder++}">
-      <navLabel><text>${escapeXml(coverLabel)}</text></navLabel>
-      <content src="text/cover.xhtml"/>
-    </navPoint>`);
-  }
   if (hasInfoPage) {
     navPoints.push(`    <navPoint id="nav-info" playOrder="${playOrder++}">
       <navLabel><text>${escapeXml(infoLabel)}</text></navLabel>
@@ -153,15 +150,16 @@ export function buildTocNcx({
     </navPoint>`);
   }
 
-  const useGroups = tocGroups.length > 1 || (tocGroups.length === 1 && tocGroups[0].volume);
+  const useGroups = shouldUseVolumeGroups(tocGroups);
   if (useGroups) {
     maxDepth = 2;
     let volIdx = 1;
     for (const grp of tocGroups) {
       if (!grp.items?.length) continue;
-      const firstHref = grp.items[0].href;
-      // Parent volume navPoint shares playOrder with its first chapter because both target firstHref
-      const vp = playOrder;
+      const volHref = grp.dividerHref || grp.items[0].href;
+      // Distinct volume divider pages get their own strictly increasing playOrder so
+      // MOBI/AZW3 converters never drop the first chapter of each volume.
+      const vp = grp.dividerHref ? playOrder++ : playOrder;
       const children = grp.items
         .map((rec) => {
           const p = playOrder++;
@@ -173,7 +171,7 @@ export function buildTocNcx({
         .join('\n');
       navPoints.push(`    <navPoint id="nav-vol-${volIdx++}" playOrder="${vp}">
       <navLabel><text>${escapeXml(grp.volume)}</text></navLabel>
-      <content src="${escapeXml(firstHref)}"/>
+      <content src="${escapeXml(volHref)}"/>
 ${children}
     </navPoint>`);
     }
@@ -238,6 +236,7 @@ export function buildContentOpf({
 }) {
   const version = epub3 ? '3.0' : '2.0';
   const modifiedIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const pubDate = modifiedIso.slice(0, 10);
   const activeSpineRecords = Array.isArray(spineRecords) && spineRecords.length > 0 ? spineRecords : chapterRecords;
   const isFxl = Boolean(epub3 && fixedLayout);
 
@@ -347,7 +346,8 @@ export function buildContentOpf({
     <dc:identifier id="BookId">urn:uuid:${escapeXml(uuid)}</dc:identifier>
     <dc:title>${escapeXml(bookTitle)}</dc:title>
     ${creatorTag}
-    <dc:language>${escapeXml(safeLang)}</dc:language>${sourceTag}${subjectTags}${descTag}${coverMeta}${modifiedMeta}${fxlMeta}${epub3SeriesMeta}
+    <dc:language>${escapeXml(safeLang)}</dc:language>
+    <dc:date>${pubDate}</dc:date>${sourceTag}${subjectTags}${descTag}${coverMeta}${modifiedMeta}${fxlMeta}${epub3SeriesMeta}
   </metadata>
   <manifest>
 ${manifestItems.join('\n')}

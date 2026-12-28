@@ -4,6 +4,7 @@
  */
 import {
   extractCleanSynopsis,
+  normalizeAuthorName,
   normalizeSpaces,
   resolveSafeHttpUrl,
   toHighResCoverUrl
@@ -166,7 +167,7 @@ export function extractCommonMetadata(doc, targetUrl, overrides = {}) {
     doc.querySelector('[rel="author"], .author a, .author')?.textContent ||
     dlMeta.author ||
     '';
-  const author = normalizeSpaces(authorMeta || jsonLd.author) || '<unknown>';
+  const author = normalizeAuthorName(authorMeta || jsonLd.author) || '<unknown>';
 
   const status = dlMeta.status || jsonLd.status || '';
 

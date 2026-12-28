@@ -4,9 +4,12 @@ import { installDomGlobals } from '../helpers/dom-env.js';
 import {
   buildOutputPath,
   ensureAscendingChapterOrder,
+  extractCleanSynopsis,
   extractVolumeLabel,
   generateCssSelector,
+  normalizeAuthorName,
   sanitizePathSegment,
+  stripSynopsisDisclaimer,
   toHighResCoverUrl
 } from '../../src/core/parser-engine.js';
 
@@ -204,4 +207,41 @@ test('ensureAscendingChapterOrder preserves ascending multi-digit sequences with
   const reversed = [...chs].reverse();
   const ordered = ensureAscendingChapterOrder(reversed);
   assert.deepEqual(ordered.map((c) => c.numText), ['2', '10', '11']);
+});
+
+test('stripSynopsisDisclaimer and extractCleanSynopsis remove aggregator/DMCA tails without cutting story text', () => {
+  const withInlineNotice =
+    'Um estudante viajou para outro mundo e tornou-se rei. AVISO Esta obra foi traduzida por terceiros e divulgada sem autorização prévia. Se você possui os direitos legais sobre a obra, solicite a remoção.';
+  assert.equal(
+    stripSynopsisDisclaimer(withInlineNotice),
+    'Um estudante viajou para outro mundo e tornou-se rei.'
+  );
+
+  const storyWithWordAviso =
+    'Ele recebeu um aviso da guilda dizendo que o portal abriria ao amanhecer.';
+  assert.equal(stripSynopsisDisclaimer(storyWithWordAviso), storyWithWordAviso);
+
+  const doc = new DOMParser().parseFromString(
+    `<div class="syn">
+      <p>Primeiro parágrafo da sinopse.</p>
+      <p>Segundo parágrafo com um aviso real da trama.</p>
+      <p>AVISO Esta novel foi traduzida pela Equipe X sem autorização prévia.</p>
+      <p>Texto extra depois do aviso que não deve aparecer.</p>
+    </div>`,
+    'text/html'
+  );
+  assert.equal(
+    extractCleanSynopsis(doc.querySelector('.syn')),
+    'Primeiro parágrafo da sinopse.\n\nSegundo parágrafo com um aviso real da trama.'
+  );
+});
+
+test('normalizeAuthorName deduplicates aliases and drops pure CJK/Hangul tokens only when Latin name exists', () => {
+  assert.equal(normalizeAuthorName('Ni Cang Tian, 逆苍天'), 'Ni Cang Tian');
+  assert.equal(normalizeAuthorName('Chocolion, Qi Peijia, 齐佩甲'), 'Chocolion, Qi Peijia');
+  assert.equal(normalizeAuthorName('Shin Noah, 신노아'), 'Shin Noah');
+  assert.equal(normalizeAuthorName('Shen Tian Yi (神天衣)'), 'Shen Tian Yi');
+  assert.equal(normalizeAuthorName('Author A, author a'), 'Author A');
+  assert.equal(normalizeAuthorName('逆苍天'), '逆苍天');
+  assert.equal(normalizeAuthorName('Alice Smith, Bob Jones'), 'Alice Smith, Bob Jones');
 });
