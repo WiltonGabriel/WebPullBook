@@ -46,7 +46,8 @@ export class GenericHtmlParser extends BaseParser {
   constructor() {
     super({
       id: 'generic-html',
-      name: 'Universal Smart Extractor'
+      name: 'Universal Smart Extractor',
+      maxIndexPages: 150
     });
   }
 

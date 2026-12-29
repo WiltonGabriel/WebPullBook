@@ -755,3 +755,28 @@ test('AI validation and test_rule reject truncated contentSelector and trigger s
   assert.equal(res.plan.contentSelector, '.chapter-body');
   assert.equal(res.validation.contentChars > 1000, true);
 });
+
+test('callAiProvider retries transient HTTP 503 and succeeds on recovery', async () => {
+  const { callAiProvider } = await import('../../src/core/ai/ai-client.js');
+  let calls = 0;
+  const parsed = await callAiProvider({
+    provider: 'gemini',
+    apiKey: 'AIzaTestKey',
+    model: 'gemini-3.6-flash',
+    systemPrompt: 'sys',
+    userPrompt: 'usr',
+    maxRetries: 2,
+    retryDelayMs: 1,
+    fetchImpl: async () => {
+      calls++;
+      if (calls === 1) {
+        return jsonResponse({ error: { code: 503, message: 'High demand', status: 'UNAVAILABLE' } }, 503);
+      }
+      return jsonResponse({
+        candidates: [{ content: { parts: [{ text: '{"ok": true}' }] } }]
+      });
+    }
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(parsed, { ok: true });
+});

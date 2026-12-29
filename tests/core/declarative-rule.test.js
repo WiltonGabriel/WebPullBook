@@ -8,6 +8,7 @@ import {
   resolveCustomContentRoot,
   serializeSurgicalHtmlSnippet
 } from '../../src/core/parser-engine.js';
+import { extractCommonMetadata } from '../../src/core/parser/metadata-extractor.js';
 
 let restoreDom;
 
@@ -197,4 +198,25 @@ test('resolveCustomContentRoot merges split blocks without truncating and select
   </body></html>`);
   const comicRoot = resolveCustomContentRoot(mangaDoc, '.pages img');
   assert.equal(comicRoot?.querySelectorAll('img').length, 3);
+});
+
+test('extractMetadataWithDeclarativeRule joins multi-node synopsisSelector and extractCommonMetadata recovers intro synopsis before chapter table', () => {
+  const doc = parseHtml(`<!doctype html><html><body>
+    <h1>Defense Game Novel</h1>
+    <div class="entry-content">
+      <p>First synopsis line.<br>Second line after break.</p>
+      <p>Third synopsis line.</p>
+      <table class="chapter-table"><tbody>
+        ${Array.from({ length: 10 }, (_, i) => `<tr><td><a href="/ch-${i + 1}/">Chapter ${i + 1}</a></td></tr>`).join('')}
+      </tbody></table>
+    </div>
+  </body></html>`);
+
+  const ruleMeta = extractMetadataWithDeclarativeRule(doc, 'https://novel.example/book/', {
+    synopsisSelector: '.entry-content p:nth-of-type(-n+2)'
+  });
+  assert.equal(ruleMeta.synopsis, 'First synopsis line.\nSecond line after break.\n\nThird synopsis line.');
+
+  const autoMeta = extractCommonMetadata(doc, 'https://novel.example/book/');
+  assert.equal(autoMeta.synopsis, 'First synopsis line.\nSecond line after break.\n\nThird synopsis line.');
 });

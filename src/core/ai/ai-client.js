@@ -41,6 +41,27 @@ export const AI_PROVIDERS = {
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const DEFAULT_AI_TIMEOUT_MS = 75000;
 const AI_CONNECT_TEST_TIMEOUT_MS = 30000;
+const AI_RETRYABLE_HTTP_STATUSES = new Set([429, 502, 503, 504]);
+const DEFAULT_AI_MAX_RETRIES = 2;
+const DEFAULT_AI_RETRY_DELAY_MS = 600;
+
+function waitForAiRetry(delayMs, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason || new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.('abort', onAbort);
+      resolve();
+    }, delayMs);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason || new DOMException('Aborted', 'AbortError'));
+    };
+    signal?.addEventListener?.('abort', onAbort, { once: true });
+  });
+}
 
 /**
  * Validates and normalizes the configured AI endpoint URL.
@@ -308,6 +329,8 @@ export async function callAiProvider({
   userPrompt = '',
   messages = null,
   timeoutMs = DEFAULT_AI_TIMEOUT_MS,
+  maxRetries = DEFAULT_AI_MAX_RETRIES,
+  retryDelayMs = DEFAULT_AI_RETRY_DELAY_MS,
   signal,
   fetchImpl = globalThis.fetch
 }) {
@@ -382,26 +405,48 @@ export async function callAiProvider({
       }
     }
 
+    const maxAttempts = 1 + Math.max(0, Math.min(4, Math.trunc(Number(maxRetries) || 0)));
     let res;
-    try {
-      res = await fetchImpl(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(bodyObj),
-        signal: reqTimeout.signal
-      });
-    } catch (err) {
-      throw mapAiFetchError(err, {
-        cfg,
-        resolvedModel,
-        endpointBase,
-        parentSignal: signal,
-        didTimeout: reqTimeout.didTimeout,
-        resolvedTimeoutMs: reqTimeout.resolvedTimeoutMs
-      });
-    }
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        res = await fetchImpl(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(bodyObj),
+          signal: reqTimeout.signal
+        });
+      } catch (err) {
+        throw mapAiFetchError(err, {
+          cfg,
+          resolvedModel,
+          endpointBase,
+          parentSignal: signal,
+          didTimeout: reqTimeout.didTimeout,
+          resolvedTimeoutMs: reqTimeout.resolvedTimeoutMs
+        });
+      }
 
-    if (!res.ok) {
+      if (res.ok) break;
+
+      if (AI_RETRYABLE_HTTP_STATUSES.has(res.status) && attempt < maxAttempts) {
+        const delayMs = Math.max(0, Number(retryDelayMs) || 0) * 2 ** (attempt - 1);
+        if (delayMs > 0) {
+          try {
+            await waitForAiRetry(delayMs, reqTimeout.signal);
+          } catch (err) {
+            throw mapAiFetchError(err, {
+              cfg,
+              resolvedModel,
+              endpointBase,
+              parentSignal: signal,
+              didTimeout: reqTimeout.didTimeout,
+              resolvedTimeoutMs: reqTimeout.resolvedTimeoutMs
+            });
+          }
+        }
+        continue;
+      }
+
       const errText = await res.text().catch(() => '');
       const httpErr = new Error(formatAiHttpError(cfg, res.status, res.statusText, errText));
       httpErr.status = res.status;

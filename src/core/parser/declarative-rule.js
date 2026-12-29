@@ -378,10 +378,22 @@ export function extractMetadataWithDeclarativeRule(doc, targetUrl, rule = {}) {
     }
   }
 
-  const synEl = querySafeSingle(doc, rule.synopsisSelector);
-  if (synEl) {
-    const synopsis = extractCleanSynopsis(synEl);
-    if (synopsis) meta.synopsis = synopsis;
+  const cleanSynSel = String(rule.synopsisSelector || '').trim();
+  if (cleanSynSel) {
+    try {
+      const synMatches = Array.from(doc.querySelectorAll(cleanSynSel));
+      const topSynMatches = synMatches.filter(
+        (el) => !synMatches.some((other) => other !== el && other.contains?.(el))
+      );
+      const chunks = [];
+      for (const el of topSynMatches) {
+        const part = extractCleanSynopsis(el);
+        if (part) chunks.push(part);
+      }
+      if (chunks.length > 0) meta.synopsis = chunks.join('\n\n');
+    } catch {
+      // Ignore malformed synopsisSelector cleanly
+    }
   }
 
   return meta;

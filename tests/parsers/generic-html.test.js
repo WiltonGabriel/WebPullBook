@@ -277,3 +277,65 @@ test('GenericHtmlParser fixes all 6 weaknesses: <br> prose, TOC vs chapter detec
   const sug = genericHtmlParser.suggestSelectors({ indexDoc: tocDoc, targetUrl: tocUrl });
   assert.match(sug.listSelector, /ul\.cap-list/);
 });
+
+test('GenericHtmlParser paginates past 20 pages and BaseParser stops without fetching maxIndexPages + 1', async () => {
+  assert.ok(
+    genericHtmlParser.maxIndexPages >= 100,
+    `Expected genericHtmlParser.maxIndexPages >= 100, got ${genericHtmlParser.maxIndexPages}`
+  );
+
+  const origin = 'https://paged-novel.example';
+  const makePageHtml = (page, totalPages) => {
+    const rows = Array.from({ length: 2 }, (_, i) => {
+      const chNum = (page - 1) * 2 + i + 1;
+      return `<tr><td><a href="${origin}/book-chapter-${chNum}/">Chapter ${chNum}</a></td></tr>`;
+    }).join('');
+    const nextLink =
+      page < totalPages
+        ? `<div class="pagination"><a href="${origin}/book/page/${page + 1}/">${page + 1}</a></div>`
+        : '';
+    return `<!doctype html><html><body><main><h1>Paged Novel</h1>
+      <table class="chapter-table"><tbody>${rows}</tbody></table>
+      ${nextLink}
+    </main></body></html>`;
+  };
+
+  const fetched = [];
+  const totalPages = 25;
+  const routes = {};
+  routes[`${origin}/book/`] = makePageHtml(1, totalPages);
+  for (let p = 2; p <= totalPages; p++) {
+    routes[`${origin}/book/page/${p}/`] = makePageHtml(p, totalPages);
+  }
+  const origFetchFn = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const s = String(url);
+    fetched.push(s);
+    const body = routes[s];
+    if (!body) return new Response('Not found', { status: 404 });
+    return new Response(body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+  };
+  try {
+    const { series } = await loadSeriesWithParser(`${origin}/book/`, { parserId: 'generic-html' });
+    assert.equal(series.chapters.length, 50, 'Must collect all 25 pages (50 chapters) without cutting off at 20 pages');
+    assert.equal(fetched.length, 25, 'Must fetch pages 1..25');
+
+    // Verify BaseParser stops cleanly at maxIndexPages without fetching maxIndexPages + 1
+    fetched.length = 0;
+    const prevMax = genericHtmlParser.maxIndexPages;
+    genericHtmlParser.maxIndexPages = 3;
+    try {
+      const limited = await genericHtmlParser.loadSeries(`${origin}/book/`, { autoFallbackTab: false });
+      assert.equal(limited.chapters.length, 6);
+      assert.deepEqual(
+        fetched,
+        [`${origin}/book/`, `${origin}/book/page/2/`, `${origin}/book/page/3/`],
+        'Must not fetch page 4 when maxIndexPages is 3'
+      );
+    } finally {
+      genericHtmlParser.maxIndexPages = prevMax;
+    }
+  } finally {
+    globalThis.fetch = origFetchFn;
+  }
+});

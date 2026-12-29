@@ -198,8 +198,23 @@ export function extractCommonMetadata(doc, targetUrl, overrides = {}) {
   );
   if (!synContainer) {
     const entryContent = doc.querySelector('.entry-content');
-    if (entryContent && entryContent.querySelectorAll('a[href]').length < 8) {
-      synContainer = entryContent;
+    if (entryContent) {
+      if (entryContent.querySelectorAll('a[href]').length < 8) {
+        synContainer = entryContent;
+      } else {
+        const cleanedEntry = entryContent.cloneNode(true);
+        for (const rm of cleanedEntry.querySelectorAll(
+          'table, ul, ol, nav, .pagination, .nav-links, .chapter-list, .eplister, form, script, style'
+        )) {
+          rm.remove();
+        }
+        const leadingPs = Array.from(cleanedEntry.querySelectorAll('p'));
+        const leadingText = normalizeSpaces(leadingPs.map((p) => p.textContent || '').join(' '));
+        const leadingLinkCount = leadingPs.reduce((sum, p) => sum + p.querySelectorAll('a[href]').length, 0);
+        if (leadingText.length >= 40 && leadingLinkCount <= 2) {
+          synContainer = cleanedEntry;
+        }
+      }
     }
   }
   const ogDesc = doc.querySelector('meta[property="og:description"]')?.getAttribute('content');

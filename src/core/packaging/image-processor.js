@@ -143,26 +143,24 @@ export function decodeDataUrlToBlob(dataUrl) {
   return { blob: new Blob([bytes], { type: mime }), bytes, mime };
 }
 
-export async function fetchImageBytes(url, signal, { refererUrl = '' } = {}) {
-  if (/^data:/i.test(String(url || '').trim())) {
-    return decodeDataUrlToBlob(url);
-  }
-  const safeUrl = assertSafeHttpUrl(url);
+function isNonLoopbackHttpUrl(rawUrl) {
+  return /^http:\/\/(?!localhost(?::|\/|$)|127\.0\.0\.1(?::|\/|$)|\[::1\](?::|\/|$))/i.test(String(rawUrl || ''));
+}
+
+async function tryFetchImageResponse(targetUrl, signal, { refererUrl = '', canTryReferer = false } = {}) {
   let resp = null;
   let firstErr = null;
   try {
-    resp = await fetch(safeUrl, { credentials: 'include', signal });
+    resp = await fetch(targetUrl, { credentials: 'include', signal });
   } catch (err) {
     if (err.name === 'AbortError') throw err;
     firstErr = err;
   }
 
-  const canTryReferer = Boolean(refererUrl && /^https?:\/\//i.test(refererUrl));
-
   // Some CDNs / S3 buckets reject credentialed requests or Referer headers with 400/401/403/404/406 or CORS errors
   if (!resp || !resp.ok) {
     try {
-      const anonResp = await fetch(safeUrl, {
+      const anonResp = await fetch(targetUrl, {
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         signal
@@ -173,8 +171,7 @@ export async function fetchImageBytes(url, signal, { refererUrl = '' } = {}) {
     } catch (err) {
       if (err.name === 'AbortError') throw err;
       if (!resp && !canTryReferer) {
-        if (firstErr) throw firstErr;
-        throw err;
+        return { resp: null, firstErr: firstErr || err };
       }
       if (!resp && !firstErr) firstErr = err;
     }
@@ -182,28 +179,52 @@ export async function fetchImageBytes(url, signal, { refererUrl = '' } = {}) {
 
   // Some hotlink-protected CDNs reject fetches lacking a same-site/source Referer header
   if ((!resp || !resp.ok) && canTryReferer) {
-    const installed = await applyImageRefererRule(safeUrl, refererUrl);
+    const installed = await applyImageRefererRule(targetUrl, refererUrl);
     if (installed) {
       try {
-        const refResp = await fetch(safeUrl, { credentials: 'include', signal });
+        const refResp = await fetch(targetUrl, { credentials: 'include', signal });
         if (refResp.ok || !resp) {
           resp = refResp;
         }
       } catch (err) {
         if (err.name === 'AbortError') throw err;
-        if (!resp && firstErr) throw firstErr;
-        if (!resp) throw err;
+        if (!resp) return { resp: null, firstErr: firstErr || err };
       } finally {
-        await clearImageRefererRules(safeUrl, refererUrl);
+        await clearImageRefererRules(targetUrl, refererUrl);
       }
     }
   }
 
+  return { resp, firstErr };
+}
+
+export async function fetchImageBytes(url, signal, { refererUrl = '' } = {}) {
+  if (/^data:/i.test(String(url || '').trim())) {
+    return decodeDataUrlToBlob(url);
+  }
+  const safeUrl = assertSafeHttpUrl(url);
+  const canTryReferer = Boolean(refererUrl && /^https?:\/\//i.test(refererUrl));
+
+  let activeUrl = safeUrl;
+  let { resp, firstErr } = await tryFetchImageResponse(activeUrl, signal, { refererUrl, canTryReferer });
+
+  if ((!resp || !resp.ok) && isNonLoopbackHttpUrl(safeUrl)) {
+    const httpsUrl = `https://${safeUrl.slice(7)}`;
+    const httpsAttempt = await tryFetchImageResponse(httpsUrl, signal, { refererUrl, canTryReferer });
+    if (httpsAttempt.resp?.ok || (!resp && httpsAttempt.resp)) {
+      activeUrl = httpsUrl;
+      resp = httpsAttempt.resp;
+      firstErr = httpsAttempt.firstErr;
+    } else if (!resp && !firstErr && httpsAttempt.firstErr) {
+      firstErr = httpsAttempt.firstErr;
+    }
+  }
+
   if (!resp) {
-    throw firstErr || new Error(`Failed to fetch image ${safeUrl}`);
+    throw firstErr || new Error(`Failed to fetch image ${activeUrl}`);
   }
   if (!resp.ok) {
-    throw new Error(`HTTP ${resp.status} while fetching image ${safeUrl}`);
+    throw new Error(`HTTP ${resp.status} while fetching image ${activeUrl}`);
   }
   const rawBlob = await resp.blob();
   const bytes = new Uint8Array(await rawBlob.arrayBuffer());

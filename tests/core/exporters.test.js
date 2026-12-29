@@ -898,3 +898,19 @@ test('fetchImageBytes tries DNR Referer fallback when credentialed and anonymous
   assert.equal(result.mime, 'image/png');
   assert.ok(result.bytes.length > 0);
 });
+
+test('fetchImageBytes upgrades non-loopback http:// image URLs to https:// on failure', async () => {
+  const calledUrls = [];
+  globalThis.fetch = async (url) => {
+    const s = String(url);
+    calledUrls.push(s);
+    if (s.startsWith('http://')) {
+      throw new TypeError('Mixed content / HTTP blocked');
+    }
+    return new Response(PNG_1X1, { status: 200, headers: { 'content-type': 'image/png' } });
+  };
+
+  const result = await fetchImageBytes('http://cdn.example.org/cover.png');
+  assert.equal(result.mime, 'image/png');
+  assert.ok(calledUrls.some((u) => u === 'https://cdn.example.org/cover.png'));
+});

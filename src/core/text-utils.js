@@ -342,11 +342,27 @@ export function stripSynopsisDisclaimer(text) {
   return cutIdx >= 0 ? s.slice(0, cutIdx).trim() : s.trim();
 }
 
+function normalizeSynopsisBlockText(rawText) {
+  return String(rawText || '')
+    .split(/\r?\n/)
+    .map((line) => normalizeSpaces(line))
+    .filter(Boolean)
+    .join('\n');
+}
+
 export function extractCleanSynopsis(container) {
   if (!container) return '';
   const clone = container.cloneNode(true);
   for (const rm of clone.querySelectorAll('script, style, .aviso, .notice, .disclaimer')) {
     rm.remove();
+  }
+  const ownerDoc = clone.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  for (const br of clone.querySelectorAll('br')) {
+    if (ownerDoc?.createTextNode) {
+      br.replaceWith(ownerDoc.createTextNode('\n'));
+    } else {
+      br.remove();
+    }
   }
 
   const lines = [];
@@ -368,11 +384,11 @@ export function extractCleanSynopsis(container) {
           stop = true;
           break;
         }
-        const rawTxt = normalizeSpaces(child.textContent);
+        const rawTxt = normalizeSynopsisBlockText(child.textContent);
         if (!rawTxt) continue;
         const cleanTxt = stripSynopsisDisclaimer(rawTxt);
         if (cleanTxt !== rawTxt) {
-          if (cleanTxt) lines.push(cleanTxt);
+          if (cleanTxt) lines.push(normalizeSynopsisBlockText(cleanTxt));
           stop = true;
           break;
         }
@@ -385,7 +401,7 @@ export function extractCleanSynopsis(container) {
   walk(clone);
 
   if (lines.length === 0) {
-    return stripSynopsisDisclaimer(normalizeSpaces(clone.textContent));
+    return stripSynopsisDisclaimer(normalizeSynopsisBlockText(clone.textContent));
   }
   return lines.join('\n\n');
 }

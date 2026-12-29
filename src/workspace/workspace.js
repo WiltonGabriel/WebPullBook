@@ -436,9 +436,26 @@ function wireEvents() {
     }
     updateCoverPreview();
   });
+  $('cover-preview').addEventListener('load', () => {
+    delete $('cover-preview').dataset.wpbHttpsRetriedUrl;
+  });
   $('cover-preview').addEventListener('error', () => {
+    const coverEl = $('cover-preview');
     const failedUrl = $('meta-cover-url').value.trim();
     if (!failedUrl || /^data:/i.test(failedUrl)) return;
+    if (/^http:\/\/(?!localhost(?::|\/|$)|127\.0\.0\.1(?::|\/|$)|\[::1\](?::|\/|$))/i.test(failedUrl)) {
+      const upgradedUrl = `https://${failedUrl.slice(7)}`;
+      if (coverEl.dataset.wpbHttpsRetriedUrl !== upgradedUrl) {
+        coverEl.dataset.wpbHttpsRetriedUrl = upgradedUrl;
+        $('meta-cover-url').value = upgradedUrl;
+        state.metadata.coverUrl = upgradedUrl;
+        state.metadata.coverThumbUrl = upgradedUrl;
+        updateCoverPreview();
+        appendLog(`[IMG] Capa HTTP falhou (${failedUrl}) — tentando HTTPS...`, 'debug');
+        return;
+      }
+    }
+    delete coverEl.dataset.wpbHttpsRetriedUrl;
     const fallbackCover = generateDefaultCoverDataUrl({
       title: state.metadata.title || $('meta-title').value.trim(),
       author: state.metadata.author || $('meta-author').value.trim()

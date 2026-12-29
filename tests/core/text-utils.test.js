@@ -245,3 +245,16 @@ test('normalizeAuthorName deduplicates aliases and drops pure CJK/Hangul tokens 
   assert.equal(normalizeAuthorName('逆苍天'), '逆苍天');
   assert.equal(normalizeAuthorName('Alice Smith, Bob Jones'), 'Alice Smith, Bob Jones');
 });
+
+test('extractCleanSynopsis preserves line breaks for <br> tags inside paragraphs', () => {
+  const doc = new DOMParser().parseFromString(
+    `<div class="syn">
+      <p>I saw the ending of the game.<br>But when I woke up, I was inside it.<br><br>Now I must clear it!</p>
+    </div>`,
+    'text/html'
+  );
+  assert.equal(
+    extractCleanSynopsis(doc.querySelector('.syn')),
+    'I saw the ending of the game.\nBut when I woke up, I was inside it.\nNow I must clear it!'
+  );
+});

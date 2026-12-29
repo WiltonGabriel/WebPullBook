@@ -241,8 +241,9 @@ export class BaseParser {
         }
       }
 
-      // Stop paginating immediately if this page contributed 0 new chapters (guards against chapter-page/cyclic loops)
-      if (pageItems.length === 0 || addedThisPage === 0) break;
+      // Stop paginating immediately if this page contributed 0 new chapters or reached maxPages
+      // (avoids fetching maxPages + 1 only to discard it)
+      if (pageItems.length === 0 || addedThisPage === 0 || pageCount + 1 >= maxPages) break;
 
       const nextUrl = this.findNextPageUrl(pageDoc, pageUrl);
       const normNext = nextUrl ? normalizeUrl(nextUrl) : '';

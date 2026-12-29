@@ -61,6 +61,7 @@ Additionally, WebPullBook supports Declarative Rule v2 selectors and regex filte
 - "titleSelector" / "titleExcludeSelector": CSS selectors inside each list item to keep only the chapter title or strip trailing dates/badges (for example titleExcludeSelector: ".epl-date, time, .new-badge").
 - "chapterOrder": "auto" | "asc" | "desc" (default "auto" sorts chapters ascending automatically).
 - Optional metadata & reading overrides: "bookTitleSelector", "authorSelector", "synopsisSelector", "chapterTitleSelector", "contentSelector", "excludeSelector", "stripPatterns", plus "requiresTabRender": true when JavaScript must render the page in a tab first. Do NOT extract or override book cover images — WebPullBook handles covers natively via the parser and Cover Editor.
+- "stripPatterns" format: newline-separated entries where plain text matches literally and regexes MUST be wrapped in /pattern/flags delimiters (e.g. "/^[-–—\\s]*TL Notes?[-–—\\s]*$/i"). Match complete boilerplate lines or complete parenthetical notes (e.g. "/\\((?:TL|Translator)\\s+Notes?:[^)]*\\)/gi"). NEVER emit unanchored ".*" regexes that truncate story sentences or leave partial fragments.
 
 WebPullBook CANNOT handle automatically:
 - Interactive JS-only buttons with unpredictable/random UUID/slug URLs and no "Start Reading" or URL pattern.
