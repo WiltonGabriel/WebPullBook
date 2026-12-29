@@ -1,7 +1,7 @@
 # Chrome Web Store & Mozilla Add-ons Listing Readiness — WebPullBook
 
-> Last Updated: 2026-12-27
-> Current Release Status: **Beta (`v1.12.1-beta`)** — published on the [Chrome Web Store](https://chromewebstore.google.com/detail/webpullbook/eailegajfmmhmacieflbeaccidiobgag) (ID: `eailegajfmmhmacieflbeaccidiobgag`), [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/), and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
+> Last Updated: 2026-12-29
+> Current Release Status: **Beta (`v1.12.2-beta`)** — published on the [Chrome Web Store](https://chromewebstore.google.com/detail/webpullbook/eailegajfmmhmacieflbeaccidiobgag) (ID: `eailegajfmmhmacieflbeaccidiobgag`), [Firefox Add-ons (AMO)](https://addons.mozilla.org/firefox/addon/webpullbook/), and [GitHub Releases](https://github.com/WiltonGabriel/WebPullBook/releases).
 
 ## Store Listing
 

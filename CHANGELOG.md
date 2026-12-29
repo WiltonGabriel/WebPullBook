@@ -4,6 +4,14 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [1.12.2] - 2026-12-29 (Beta)
+
+### Pagination, Cover Resilience, Synopsis Extraction & AI Reliability
+- **Expanded Smart Extractor Pagination & Eliminated Extra Fetch (`src/parsers/generic-html.js`, `src/core/parser/base-parser.js`):** Raised `GenericHtmlParser` `maxIndexPages` from the `20`-page base default to `150` so long paginated chapter indexes no longer stop silently at 200 chapters; added a `pageCount + 1 >= maxPages` guard in `BaseParser.collectAllChapters()` to avoid fetching and discarding page `maxPages + 1`.
+- **Automatic `http://` -> `https://` Cover & Image Fallback (`src/workspace/workspace.js`, `src/core/packaging/image-processor.js`):** Upgraded failed non-loopback `http://` cover previews to `https://` once before falling back to the generated default cover, and added an equivalent non-loopback `http://` -> `https://` retry path in `fetchImageBytes()` so HTTPS-enforcing browsers and mixed-content blockers recover remote covers cleanly.
+- **Synopsis `<br>` Line Breaks, Multi-Node `synopsisSelector` & Intro Recovery (`src/core/text-utils.js`, `src/core/parser/declarative-rule.js`, `src/core/parser/metadata-extractor.js`):** Preserved `<br>` line breaks inside `extractCleanSynopsis()` instead of gluing adjacent lines together, updated `extractMetadataWithDeclarativeRule()` to join multiple non-nested nodes matched by `synopsisSelector`, and recovered leading intro synopsis paragraphs from `.entry-content` even when a chapter list table follows in the same container.
+- **AI Provider Transient HTTP Retry & Safer `stripPatterns` Guidance (`src/core/ai/ai-client.js`, `src/core/ai/ai-analyzer.js`):** Added bounded exponential-backoff retries (up to 2 retries) for transient HTTP `429`/`502`/`503`/`504` responses in `callAiProvider()` and clarified `/pattern/flags` full-line/block matching rules in `AI_CAPABILITY_SYSTEM_PROMPT` to prevent unanchored `.*` regexes from leaving partial sentence fragments.
+
 ## [1.12.1] - 2026-12-27 (Beta)
 
 ### EPUB Navigation, Kindle/Calibre Compatibility & Sanitization

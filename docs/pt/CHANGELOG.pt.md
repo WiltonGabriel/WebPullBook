@@ -4,6 +4,14 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [1.12.2] - 2026-12-29 (Beta)
+
+### Paginação, Resiliência de Capa, Sinopse & Confiabilidade da IA
+- **Paginação Ampliada no Extrator Inteligente & Fim da Requisição Extra (`src/parsers/generic-html.js`, `src/core/parser/base-parser.js`):** aumentado o `maxIndexPages` do `GenericHtmlParser` do padrão `20` para `150` para que índices paginados longos não parem silenciosamente em 200 capítulos; adicionada trava `pageCount + 1 >= maxPages` em `BaseParser.collectAllChapters()` para não buscar e descartar a página `maxPages + 1`.
+- **Fallback Automático `http://` -> `https://` para Capas e Imagens (`src/workspace/workspace.js`, `src/core/packaging/image-processor.js`):** quando a prévia `#cover-preview` falha em uma URL `http://` não local, tenta uma vez a versão `https://` antes de aplicar a capa padrão; adicionado o mesmo fallback não local `http://` -> `https://` em `fetchImageBytes()`.
+- **Quebras `<br>` na Sinopse, `synopsisSelector` Multi-Nó & Recuperação em `.entry-content` (`src/core/text-utils.js`, `src/core/parser/declarative-rule.js`, `src/core/parser/metadata-extractor.js`):** preservadas quebras de linha de `<br>` em `extractCleanSynopsis()` sem colar frases, atualizado `extractMetadataWithDeclarativeRule()` para concatenar múltiplos nós não aninhados de `synopsisSelector`, e recuperada a sinopse introdutória de `.entry-content` mesmo quando uma tabela de capítulos vem logo depois no mesmo contêiner.
+- **Retry para Erros HTTP Transitórios na IA & Guia Seguro de `stripPatterns` (`src/core/ai/ai-client.js`, `src/core/ai/ai-analyzer.js`):** adicionadas tentativas com backoff exponencial (até 2 retries) para HTTP `429`/`502`/`503`/`504` em `callAiProvider()` e esclarecido o formato `/pattern/flags` de linha/bloco inteiro em `AI_CAPABILITY_SYSTEM_PROMPT` para evitar regexes `.*` sem âncora que cortam frases pela metade.
+
 ## [1.12.1] - 2026-12-27 (Beta)
 
 ### Navegação EPUB, Compatibilidade Kindle/Calibre & Sanitização
