@@ -10,7 +10,7 @@ export const EXCLUDED_CONTAINER_NO_NAV_ASIDE_SELECTOR =
 export const EXCLUDED_CONTAINER_SELECTOR = `nav, aside, .menu, .navbar, .sidebar, #sidebar, ${EXCLUDED_CONTAINER_NO_NAV_ASIDE_SELECTOR}`;
 
 export const CHAPTER_HINT_RX =
-  /\b(?:cap[íi]tulo|chapter|cap\.?|ch\.?|ep\.?|epis[óo]dio|episode|part|parte|volume|vol\.?|book|livro|pr[óo]logo|prologue|ep[íi]logo|epilogue|se[çc][ãa]o|section|lesson|li[çc][ãa]o|guia|guide)(?:\b|(?=\d))/i;
+  /\b(?:cap[íi]tulo|chapter|cap\.?|ch\.?|ep\.?|epis[óo]dio|episode|part|parte|volume|vol\.?|book|livro|pr[óo]logo|prologue|ep[íi]logo|epilogue|se[çc][ãa]o|section|lesson|li[çc][ãa]o|guia|guide)(?:\b|(?=\d))|(?:第\s*[0-9０-９一二三四五六七八九十百千万〇零两兩]+\s*[章話话回節节幕部卷篇編편화장]|[0-9０-９]+\s*[話话章回화])/i;
 
 export const URL_HINT_RX =
   /(?:^|[/?&#_-])(?:cap|chapter|ch|ep|vol|parte|read|lesson|section|guide|doc|post|article)(?:[-_/\d]|$)/i;
@@ -38,13 +38,13 @@ const RELATED_SECTION_LABEL_RX =
 const MEDIA_BADGE_RX = /\b(?:NOVEL|MANHWA|MANHUA|MANGA|WEBTOON|LIGHT\s*NOVEL)\b/;
 
 export const NEXT_CHAPTER_EXACT_RX =
-  /^(?:[»›→]+\s*)?(?:next(?:\s+(?:chapter|part|page|ep(?:isode)?|post|section))?|pr[óo]xim[oa](?:\s+(?:cap[íi]tulo|parte|p[áa]gina|epis[óo]dio|se[çc][ãa]o))?|cap[íi]tulo\s+seguinte|seguinte|avan[çc]ar|siguiente(?:\s+cap[íi]tulo)?)(?:\s*[»›→]+)?$|^(?:»+|›+|→)$/i;
+  /^(?:[»›→]+\s*)?(?:next(?:\s+(?:chapter|part|page|ep(?:isode)?|post|section))?|pr[óo]xim[oa](?:\s+(?:cap[íi]tulo|parte|p[áa]gina|epis[óo]dio|se[çc][ãa]o))?|cap[íi]tulo\s+seguinte|seguinte|avan[çc]ar|siguiente(?:\s+cap[íi]tulo)?|次へ|次の話|次のページ|下一章|下一页|下一頁|다음\s*화|다음)(?:\s*[»›→]+)?$|^(?:»+|›+|→)$/i;
 
 export const NEXT_CHAPTER_PREFIX_RX =
-  /^(?:[»›→]+\s*)?(?:next(?:\s+(?:chapter|part|page|ep(?:isode)?|post|section))?|pr[óo]xim[oa](?:\s+(?:cap[íi]tulo|parte|p[áa]gina|epis[óo]dio|se[çc][ãa]o))?|cap[íi]tulo\s+seguinte|siguiente(?:\s+cap[íi]tulo)?)(?:\s*[:—–-]\s*.{1,80}|\s*[»›→]+)?$/i;
+  /^(?:[»›→]+\s*)?(?:next(?:\s+(?:chapter|part|page|ep(?:isode)?|post|section))?|pr[óo]xim[oa](?:\s+(?:cap[íi]tulo|parte|p[áa]gina|epis[óo]dio|se[çc][ãa]o))?|cap[íi]tulo\s+seguinte|siguiente(?:\s+cap[íi]tulo)?|次へ|次の話|次のページ|下一章|下一页|下一頁|다음\s*화|다음)(?:\s*[:—–-]\s*.{1,80}|\s*[»›→]+)?$/i;
 
 export const PREV_CHAPTER_RX =
-  /^(?:[«‹←]+\s*)?(?:prev(?:ious)?(?:\s+(?:chapter|part|page|ep(?:isode)?|post|section))?|anterior(?:\s+(?:cap[íi]tulo|parte|p[áa]gina|epis[óo]dio))?|cap[íi]tulo\s+anterior|voltar)(?:\s*[:—–-]\s*.{1,80}|\s*[«‹←]+)?$|^(?:«+|‹+|←)$/i;
+  /^(?:[«‹←]+\s*)?(?:prev(?:ious)?(?:\s+(?:chapter|part|page|ep(?:isode)?|post|section))?|anterior(?:\s+(?:cap[íi]tulo|parte|p[áa]gina|epis[óo]dio))?|cap[íi]tulo\s+anterior|voltar|前へ|前の話|前のページ|上一章|上一页|上一頁|이전\s*화|이전)(?:\s*[:—–-]\s*.{1,80}|\s*[«‹←]+)?$|^(?:«+|‹+|←)$/i;
 
 export const MENU_TEXT_RX =
   /^(?:home|in[íi]cio|p[áa]gina\s+inicial|login|entrar|sign\s*in|sign\s*up|register|cadastr(?:o|ar)|sobre|about|contato|contact|privacidade|privacy|termos|terms|tags?|categorias?|categories|g[êe]neros?|genres?|buscar|search|ranking|populares?|popular|perfil|profile|faq|ajuda|help|discord|patreon|ko-fi|doar|donate|rss|sitemap)$/i;
@@ -53,7 +53,7 @@ const GENRE_TAG_LABEL_RX =
   /^(?:acao|action|aventura|adventure|comedia|comedy|fantasia|fantasy|drama|romance|magia|magic|demonios?|demons?|sobrenatural|supernatural|misterio|mystery|terror|horror|artes?\s+marciais?|martial\s+arts|historico|historical|escolar|vida\s+escolar|school(?:\s+life)?|slice\s+of\s+life|harem|isekai|reencarnacao|reincarnation|sistema|system|cultivo|cultivation|esportes?|sports?|psicologico|psychological|tragedia|tragedy|suspense|thriller|sci-?fi|ficcao\s+cientifica|science\s+fiction|mecha|shounen|shonen|seinen|shoujo|shojo|josei|wuxia|xianxia|xuanhuan|ecchi|adulto|maduro|mature|guerra|war|militar|military|policial|crime|monstros?|monsters?|vampiros?|vampires?|zumbis?|zombies?|jogos?|games?|litrpg|gamelit|vilao|viloes|villain(?:ess)?|em\s+andamento|completo|concluido|ongoing|completed|hiatus|hiato|dropado|dropped|novel|light\s+novel|web\s+novel|manga|manhwa|manhua|webtoon|oneshot|one-shot)$/;
 
 export const VOLUME_HEADING_RX =
-  /\b(?:vol(?:ume)?\.?\s*\d+|book\s*\d+|livro\s*\d+|tome\s*\d+|ano\s*\d+|part(?:e)?\s*(?:\d+|[ivx]+))/i;
+  /\b(?:vol(?:ume)?\.?\s*\d+|book\s*\d+|livro\s*\d+|tome\s*\d+|ano\s*\d+|part(?:e)?\s*(?:\d+|[ivx]+))|第?\s*[0-9０-９一二三四五六七八九十百千万]+\s*[巻卷部章篇編]/i;
 
 export function isTaxonomyUrl(parsedUrl) {
   if (!parsedUrl) return false;
@@ -110,7 +110,7 @@ export function computeUrlTemplate(rawUrl) {
       if (isLast && clean.length >= 2) {
         if (/\d+/.test(clean)) {
           hasNumericToken = true;
-          return `${clean.replace(/\d+/g, '{N}')}${ext}`;
+          return `${clean.replace(/\d+(?:[-_.]\d+)*/g, '{N}')}${ext}`;
         }
         return `{S}${ext}`;
       }
@@ -373,9 +373,9 @@ export function extractLinkTextAndDate(a) {
   if (timeEl) {
     const clone = a.cloneNode(true);
     for (const t of clone.querySelectorAll('time')) t.remove();
-    text = normalizeSpaces(clone.textContent);
+    text = getSpacedTextContent(clone);
   } else {
-    text = normalizeSpaces(a.textContent);
+    text = getSpacedTextContent(a);
   }
   const dateText = timeEl
     ? (timeEl.getAttribute('datetime') || '').slice(0, 10) || normalizeSpaces(timeEl.textContent)

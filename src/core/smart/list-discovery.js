@@ -115,7 +115,7 @@ function scoreMainListCandidate(container, targetUrl, baseOrigin, context = {}) 
   for (const l of links) {
     if (CHAPTER_HINT_RX.test(l.text)) chapterHints += 1;
     if (URL_HINT_RX.test(l.url)) urlHints += 1;
-    if (/\d+/.test(l.text)) numericHints += 1;
+    if (/[0-9０-９]+/.test(l.text)) numericHints += 1;
     try {
       const parts = new URL(l.url).pathname.split('/').filter(Boolean);
       const prefix = parts.length > 1 ? `/${parts[0]}/` : '/';
@@ -183,7 +183,9 @@ function scoreMainListCandidate(container, targetUrl, baseOrigin, context = {}) 
   else if (tplStats.coherence < 0.35 && links.length >= 4 && chapterHints === 0) score -= 18;
   if (linkCoverage > 0.45) score += 10;
   if (linkCoverage < 0.2) score -= 15;
-  if (container.querySelector('h1, form, .synopsis, .description, [data-testid*="synopsis"]')) {
+  if (container.querySelector('form, .synopsis, .description, [data-testid*="synopsis"]')) {
+    score -= 40;
+  } else if (container.querySelector('h1') && !(chapterHints >= 5 && chapterHints / links.length >= 0.45)) {
     score -= 40;
   }
   if (isExplicitClass) {

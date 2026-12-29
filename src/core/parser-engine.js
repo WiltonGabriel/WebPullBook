@@ -6,11 +6,13 @@ export { DEFAULT_EPUB_CSS, buildEpubStylesheet } from './packaging/epub-css.js';
 export {
   FOLDER_LAYOUT_TEMPLATES,
   buildOutputPath,
+  detectPuaObfuscation,
   ensureAscendingChapterOrder,
   extractCleanSynopsis,
   extractVolumeLabel,
   extractVolumeNumber,
   normalizeAuthorName,
+  normalizeFullwidthDigits,
   normalizeSpaces,
   normalizeUrl,
   resolveSafeHttpUrl,
@@ -39,7 +41,7 @@ export {
   waitForTabComplete
 } from './network/net-fetcher.js';
 export { AdaptiveRateLimiter } from './network/rate-limiter.js';
-export { BaseParser, downloadAndParseChapter } from './parser/base-parser.js';
+export { BaseParser, applyCustomTextStripPatterns, downloadAndParseChapter } from './parser/base-parser.js';
 export {
   NON_CHAPTER_ACTION_PATH_RX,
   NON_CHAPTER_FILE_EXT_RX,

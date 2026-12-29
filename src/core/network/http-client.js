@@ -198,7 +198,11 @@ export async function fetchHtmlDocument(url, signal, onLog = null, { timeoutMs =
     if (reqTimer) clearTimeout(reqTimer);
     if (signal) signal.removeEventListener('abort', onCallerAbort);
   }
-  return new DOMParser().parseFromString(html, 'text/html');
+  const parsedDoc = new DOMParser().parseFromString(html, 'text/html');
+  if (response.status === 202 && normalizeSpaces(parsedDoc.body?.textContent || '').length < 150) {
+    parsedDoc._wpbHttp202Challenge = true;
+  }
+  return parsedDoc;
 }
 
 export function sleep(ms, signal) {

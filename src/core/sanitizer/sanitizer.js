@@ -26,6 +26,7 @@ export {
 const ALLOWED_TAGS = new Set([
   'p', 'div', 'span', 'br', 'hr',
   'b', 'strong', 'i', 'em', 'del', 'sup', 'sub', 'small',
+  'ruby', 'rt', 'rp', 'rb',
   'blockquote', 'pre', 'code',
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'ul', 'ol', 'li', 'dl', 'dt', 'dd',
@@ -36,7 +37,8 @@ const ALLOWED_TAGS = new Set([
 const UNWRAP_TAGS = new Set(['center', 'article', 'section', 'main', 'header', 'footer']);
 
 const INLINE_TAGS = new Set([
-  'span', 'b', 'strong', 'i', 'em', 'u', 's', 'del', 'sup', 'sub', 'small', 'code', 'a'
+  'span', 'b', 'strong', 'i', 'em', 'u', 's', 'del', 'sup', 'sub', 'small', 'code', 'a',
+  'ruby', 'rt', 'rp', 'rb'
 ]);
 
 function normalizeHrefForCompare(rawUrl, baseUrl) {
@@ -82,7 +84,8 @@ const NAV_LINK_PATTERNS = [
   /^anterior$/i,
   /^next$/i,
   /^prev(?:ious)?$/i,
-  /[íi]ndice|sum[áa]rio|table\s+of\s+contents|lista\s+de\s+cap[íi]tulos/i
+  /[íi]ndice|sum[áa]rio|table\s+of\s+contents|lista\s+de\s+cap[íi]tulos/i,
+  /^(?:次へ|前へ|次の話|前の話|下一章|上一章|目次|目录|目錄|목차)$/
 ];
 
 const NAV_PROSE_BLOCK_TAGS = new Set([
@@ -183,11 +186,38 @@ export class HtmlSanitizer {
         if (token && this.hiddenClasses.has(token)) return true;
       }
     }
+    const ariaLabel = (el.getAttribute('aria-label') || '').trim().toLowerCase();
+    if (ariaLabel === 'advertisement' && !el.querySelector?.('p')) {
+      return true;
+    }
     const cls = rawCls.toLowerCase();
     if (/(^|\s)(sr-only|visually-hidden)(\s|$)/.test(cls) && !el.querySelector?.('img') && !isLazyImg) {
       return true;
     }
-    return /(^|\s)(code-block|ads|ad-slot|adsby|share-?buttons|naveg|nextprev|wp-block-buttons)(\s|$)/.test(cls);
+    if (
+      /(^|\s)(code-block|ads|ad-slot|ad-container|ad-wrapper|advertisement|ad-banner|adsby|share-?buttons|naveg|nextprev|wp-block-buttons)(\s|$)/.test(
+        cls
+      )
+    ) {
+      return true;
+    }
+    const role = (el.getAttribute('role') || '').trim().toLowerCase();
+    const rawId = (el.getAttribute('id') || '').toLowerCase();
+    if (
+      (role === 'dialog' || role === 'alertdialog' || /toaster|toast-container/.test(rawId) || /(?:^|[\s_-])(?:toaster|toast-container|toast-msg)(?:$|[\s_-])/i.test(cls)) &&
+      !el.querySelector?.('img') &&
+      (el.textContent || '').trim().length <= 400
+    ) {
+      return true;
+    }
+    if (
+      (el.hasAttribute('data-nosnippet') || /(?:^|[\s_-])watermark(?:$|[\s_-])/i.test(cls)) &&
+      !el.querySelector?.('img') &&
+      (el.textContent || '').trim().length <= 160
+    ) {
+      return true;
+    }
+    return false;
   }
 
   isNavContainer(el) {

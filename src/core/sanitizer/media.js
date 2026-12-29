@@ -159,7 +159,7 @@ export function resolveImageUrl(imgEl, baseUrl) {
       const u = new URL(trimmed, baseUrl);
       if (u.protocol === 'http:' || u.protocol === 'https:') {
         const resolved = u.toString();
-        if (/(?:^|\/)(?:blank|spacer|transparent|pixel|1x1|loading|placeholder)\.(?:gif|png|svg)(?:$|\?)/i.test(u.pathname)) {
+        if (/(?:^|\/)(?:blank|spacer|transparent|bg_transparency|transparency|pixel|1x1|loading|placeholder)\.(?:gif|png|svg)(?:$|\?)/i.test(u.pathname)) {
           if (!fallbackPlaceholderHttp) fallbackPlaceholderHttp = resolved;
           continue;
         }

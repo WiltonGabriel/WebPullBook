@@ -563,3 +563,41 @@ test('HtmlSanitizer normalizes excessive non-breaking and horizontal spaces in p
   assert.equal(parsed.querySelector('pre')?.textContent, 'a\u00a0\u00a0   b');
   assert.equal(parsed.querySelector('code')?.textContent, 'x\u00a0\u00a0  y');
 });
+
+test('HtmlSanitizer splits newline-delimited prose, handles ruby for EPUB 3/2, strips ads/watermarks, and skips bg_transparency.png', () => {
+  const nlText = [
+    'First paragraph of newline-separated chapter prose with enough words and clear punctuation to pass the threshold.',
+    'Second paragraph continuing the narrative cleanly inside a single paragraph tag without any break tags.',
+    'Third paragraph advancing the scene toward the horizon as the travelers gather their supplies for the night.',
+    'Fourth closing paragraph completing the section smoothly with clear dialogue and vivid description.'
+  ].join('\n');
+
+  const root = parseHtmlBodyFragment(`
+    <p data-lnt-prose="">${nlText}</p>
+    <div id="novelBody">${nlText}</div>
+    <p><ruby>恩恵<rp>(</rp><rt>ギフト</rt><rp>)</rp></ruby>を発動した。</p>
+    <div class="ad-container" aria-label="Advertisement">Sponsored link</div>
+    <div id="bookmark_save_toaster">Saved notification</div>
+    <div role="dialog">Login modal</div>
+    <div class="cs-reader-end-watermark" data-nosnippet="">Read this on Example.net</div>
+    <img src="https://static.example.com/image/bg_transparency.png" data-url="https://cdn.example.com/page-01.jpg" alt="Page 1">
+    <nav><a href="https://example.com/2/">次へ</a></nav>
+  `);
+  const res = sanitizeChapterContent(root, 'https://example.com/1/');
+  assert.equal(res.images.length, 1);
+  assert.equal(res.images[0].originalUrl, 'https://cdn.example.com/page-01.jpg');
+
+  const xhtml3 = serializeChapterXhtml({ title: 'Test', xmlDoc: res.xmlDoc, nodes: res.nodes, epub3: true });
+  const parsed3 = new DOMParser().parseFromString(xhtml3, 'application/xhtml+xml');
+  assert.equal(parsed3.querySelector('parsererror'), null);
+  assert.ok(parsed3.querySelector('ruby rt'), 'EPUB 3 must preserve <ruby><rt>');
+  assert.ok(parsed3.querySelectorAll('p').length >= 8, 'Both single <p> and raw <div> newline blocks must split into <p>');
+  assert.doesNotMatch(parsed3.body.textContent, /Sponsored link|Saved notification|Login modal|Read this on Example\.net|次へ/);
+
+  const res2 = sanitizeChapterContent(root, 'https://example.com/1/');
+  const xhtml2 = serializeChapterXhtml({ title: 'Test', xmlDoc: res2.xmlDoc, nodes: res2.nodes, epub3: false });
+  const parsed2 = new DOMParser().parseFromString(xhtml2, 'application/xhtml+xml');
+  assert.equal(parsed2.querySelector('parsererror'), null);
+  assert.equal(parsed2.querySelector('ruby'), null, 'EPUB 2 must convert <ruby> to valid XHTML 1.1 spans');
+  assert.match(parsed2.body.textContent, /恩恵\s*\(ギフト\)/);
+});

@@ -66,6 +66,34 @@ function normalizeXhtmlForEpub2(xmlDoc, contentDiv) {
     cap.replaceWith(p);
   }
 
+  // EPUB 2 (XHTML 1.1 Strict) does not allow <ruby>/<rt>/<rp>/<rb>; convert to readable inline spans
+  for (const ruby of Array.from(contentDiv.querySelectorAll('ruby'))) {
+    const span = xmlDoc.createElementNS(XHTML_NS, 'span');
+    span.setAttribute('class', 'wpb-ruby');
+    for (const child of Array.from(ruby.childNodes)) {
+      if (child.nodeType === 1) {
+        const tag = child.tagName?.toLowerCase();
+        if (tag === 'rp') continue;
+        if (tag === 'rb') {
+          while (child.firstChild) span.appendChild(child.firstChild);
+          continue;
+        }
+        if (tag === 'rt') {
+          const rtText = (child.textContent || '').trim();
+          if (rtText) {
+            const rtSpan = xmlDoc.createElementNS(XHTML_NS, 'span');
+            rtSpan.setAttribute('class', 'wpb-rt');
+            rtSpan.textContent = ` (${rtText})`;
+            span.appendChild(rtSpan);
+          }
+          continue;
+        }
+      }
+      span.appendChild(child);
+    }
+    ruby.replaceWith(span);
+  }
+
   // XHTML 1.1 Strict requires block elements (e.g., <p>) inside <blockquote>, not bare inline/text nodes
   for (const bq of Array.from(contentDiv.querySelectorAll('blockquote'))) {
     const children = Array.from(bq.childNodes);

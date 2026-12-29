@@ -17,11 +17,11 @@ import {
 } from './url-heuristics.js';
 
 const HIDDEN_CHAPTER_TAB_RX =
-  /^(?:cap[íi]tulos|chapters?|lista\s+de\s+cap[íi]tulos|chapter\s+list|todos\s+os\s+cap[íi]tulos|ver\s+todos(?:\s+os\s+cap[íi]tulos)?|mostrar\s+todos|carregar\s+mais|show\s+all(?:\s+chapters)?|load\s+more|view\s+all|table\s+of\s+contents|sum[áa]rio|[íi]ndice)(?:\s*\(\d+\))?$/i;
+  /^(?:cap[íi]tulos|chapters?|lista\s+de\s+cap[íi]tulos|chapter\s+list|todos\s+os\s+cap[íi]tulos|ver\s+todos(?:\s+os\s+cap[íi]tulos)?|mostrar\s+todos|carregar\s+mais|show\s+all(?:\s+chapters)?|load\s+more|load\s+\d+\s+more(?:\s+chapters?)?|view\s+all|table\s+of\s+contents|sum[áa]rio|[íi]ndice|目次|目录|目錄|목차|全\d+話)(?:\s*\(\d+\))?$/i;
 
 export function detectHiddenChapterTab(doc) {
   if (!doc?.querySelectorAll) return null;
-  const candidates = doc.querySelectorAll('button, [role="tab"], a[href^="#"], summary');
+  const candidates = doc.querySelectorAll('button, [role="tab"], a[href^="#"], a[href*="tab="], summary');
   for (const el of candidates) {
     const label = normalizeSpaces(el.textContent || el.getAttribute?.('aria-label') || '');
     if (!label || label.length > 60) continue;

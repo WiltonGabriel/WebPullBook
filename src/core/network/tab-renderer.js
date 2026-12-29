@@ -250,8 +250,7 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
   if (!waitMs || waitMs <= 0) return;
   const selectorStr = String(waitForSelector || '').trim();
   const maxWaitMs = selectorStr ? Math.max(waitMs, 6000) : Math.max(waitMs, 2600);
-  let abortListener = null;
-  try {
+  const runWaitScript = async () => {
     const scriptPromise = chrome.scripting.executeScript({
       target: { tabId },
       args: [maxWaitMs, selectorStr],
@@ -333,23 +332,34 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
           check();
         })
     });
-    const res = signal
-      ? await Promise.race([
-          scriptPromise,
-          new Promise((_, reject) => {
-            abortListener = () => reject(new DOMException('Aborted', 'AbortError'));
-            signal.addEventListener('abort', abortListener, { once: true });
-          })
-        ])
-      : await scriptPromise;
+    if (!signal) return scriptPromise;
+    let onAbort = null;
+    try {
+      return await Promise.race([
+        scriptPromise,
+        new Promise((_, reject) => {
+          onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+          signal.addEventListener('abort', onAbort, { once: true });
+        })
+      ]);
+    } finally {
+      if (onAbort) signal.removeEventListener('abort', onAbort);
+    }
+  };
+  try {
+    let res;
+    try {
+      res = await runWaitScript();
+    } catch (navErr) {
+      if (navErr?.name === 'AbortError') throw navErr;
+      // Retry once after reload (e.g. AWS WAF HTTP 202 JS auto-reload)
+      await waitForTabComplete(tabId, null, signal, 8000);
+      res = await runWaitScript();
+    }
     if (res?.[0]?.result === true) return;
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     // Fall back to bounded sleep if script injection cannot run async waiter
-  } finally {
-    if (signal && abortListener) {
-      signal.removeEventListener('abort', abortListener);
-    }
   }
   await sleep(waitMs, signal);
 }
@@ -531,10 +541,44 @@ export async function fetchRenderedTabDocument(
     }
     const injected = await chrome.scripting.executeScript({
       target: { tabId: targetTabId },
-      func: () => ({
-        html: document.documentElement.outerHTML,
-        finalUrl: window.location?.href || ''
-      })
+      func: () => {
+        const tagged = [];
+        try {
+          const imgs = Array.from(document.querySelectorAll('img[src^="blob:"]'))
+            .filter((img) => img.complete && img.naturalWidth >= 80 && img.naturalHeight >= 80)
+            .sort((a, b) => {
+              const aPref = a.closest('main, article, .cover, .thumb, .book-cover') ? 1 : 0;
+              const bPref = b.closest('main, article, .cover, .thumb, .book-cover') ? 1 : 0;
+              return bPref - aPref;
+            })
+            .slice(0, 3);
+          for (const img of imgs) {
+            const maxDim = 900;
+            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) continue;
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+            if (dataUrl && dataUrl.startsWith('data:image/')) {
+              img.setAttribute('data-wpb-blob-cover', dataUrl);
+              tagged.push(img);
+            }
+          }
+        } catch {
+          // Ignore tainted canvas or unsupported blob conversion
+        }
+        const html = document.documentElement.outerHTML;
+        for (const img of tagged) {
+          img.removeAttribute('data-wpb-blob-cover');
+        }
+        return {
+          html,
+          finalUrl: window.location?.href || ''
+        };
+      }
     });
     const payload = injected?.[0]?.result;
     const renderedHtml = typeof payload === 'string' ? payload : payload?.html || '';
@@ -651,7 +695,41 @@ export async function readOpenTabDocument(url, { tabId = null, preferOpenTab = t
   try {
     const results = await chrome.scripting.executeScript({
       target: { tabId: targetId },
-      func: () => document.documentElement.outerHTML
+      func: () => {
+        const tagged = [];
+        try {
+          const imgs = Array.from(document.querySelectorAll('img[src^="blob:"]'))
+            .filter((img) => img.complete && img.naturalWidth >= 80 && img.naturalHeight >= 80)
+            .sort((a, b) => {
+              const aPref = a.closest('main, article, .cover, .thumb, .book-cover') ? 1 : 0;
+              const bPref = b.closest('main, article, .cover, .thumb, .book-cover') ? 1 : 0;
+              return bPref - aPref;
+            })
+            .slice(0, 3);
+          for (const img of imgs) {
+            const maxDim = 900;
+            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) continue;
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+            if (dataUrl && dataUrl.startsWith('data:image/')) {
+              img.setAttribute('data-wpb-blob-cover', dataUrl);
+              tagged.push(img);
+            }
+          }
+        } catch {
+          // Ignore tainted canvas or unsupported blob conversion
+        }
+        const html = document.documentElement.outerHTML;
+        for (const img of tagged) {
+          img.removeAttribute('data-wpb-blob-cover');
+        }
+        return html;
+      }
     });
     const liveHtml = results?.[0]?.result;
     if (!liveHtml || liveHtml.length <= 60) return null;

@@ -148,25 +148,73 @@ export function extractDlMetadata(doc) {
   return out;
 }
 
+function extractAuthorCandidate(doc) {
+  const pickClean = (el) => {
+    if (!el) return '';
+    const link = el.querySelector?.('a');
+    if (link) {
+      const linkTxt = normalizeSpaces(link.textContent || '');
+      if (linkTxt && linkTxt.length <= 60) return linkTxt;
+    }
+    return normalizeSpaces(el.textContent || '');
+  };
+  const directEl = doc.querySelector('[rel="author"], .author a, .author');
+  const direct = pickClean(directEl);
+  if (direct) return direct;
+  for (const el of doc.querySelectorAll('[class*="author" i]')) {
+    if (el.closest('header, footer, nav, aside, #comments, .comments')) continue;
+    const cls = String(el.getAttribute('class') || '').toLowerCase();
+    const txt = pickClean(el);
+    if (!txt || txt.length > 80) continue;
+    if (/\b(?:bio|note|comment|avatar|img|icon|box|card|wrap|list|section)\b/.test(cls) && txt.length > 60) {
+      continue;
+    }
+    return txt;
+  }
+  return '';
+}
+
 export function extractCommonMetadata(doc, targetUrl, overrides = {}) {
   const jsonLd = overrides.jsonLd ?? extractJsonLdMetadata(doc);
   const dlMeta = overrides.dlMeta ?? extractDlMetadata(doc);
   const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content');
-  const h1Title = extractCleanHeadingText(doc.querySelector('h1'));
+  const isUsableBookH1 = (el) => {
+    if (!el) return false;
+    if (el.closest('header, nav, .menu, .navbar, [class*="menu" i]')) return false;
+    const txt = extractCleanHeadingText(el);
+    return Boolean(txt && !/\b(?:bar\s+menu|navigation|search)\b|^menu$/i.test(txt));
+  };
+  const h1El =
+    Array.from(doc.querySelectorAll('main h1, article h1, h1.post-title, h1.entry-title')).find(isUsableBookH1) ||
+    Array.from(doc.querySelectorAll('h1')).find(isUsableBookH1) ||
+    doc.querySelector('h1');
+  const h1Raw = extractCleanHeadingText(h1El);
+  const h1Title = h1Raw && !/\b(?:bar\s+menu|navigation|search)\b|^menu$/i.test(h1Raw) ? h1Raw : '';
   const title = normalizeSpaces(h1Title || jsonLd.title || ogTitle || doc.title) || 'WebPullBook';
 
-  const langAttr = (doc.documentElement?.getAttribute?.('lang') || 'pt-BR').trim().replace(/_/g, '-');
-  const language = langAttr.split('-')[0].toLowerCase() || 'pt';
+  const rawHtmlLang = (doc.documentElement?.getAttribute?.('lang') || '').trim().replace(/_/g, '-');
+  const metaContentLang = (
+    doc.querySelector('meta[http-equiv="content-language"]')?.getAttribute('content') ||
+    doc.querySelector('meta[property="og:locale"]')?.getAttribute('content') ||
+    ''
+  )
+    .trim()
+    .replace(/_/g, '-');
+  let language = (rawHtmlLang || metaContentLang).split('-')[0].toLowerCase();
+  if (!language) {
+    const sampleText = `${title} ${normalizeSpaces(doc.title || '')}`;
+    if (/[\u3040-\u30ff]/.test(sampleText)) language = 'ja';
+    else if (/[\uac00-\ud7af]/.test(sampleText)) language = 'ko';
+    else if (/[\u4e00-\u9fff]/.test(sampleText)) language = 'zh';
+    else language = 'pt';
+  }
 
   const ogSiteName = normalizeSpaces(doc.querySelector('meta[property="og:site_name"]')?.getAttribute('content') || '');
   const rawMetaAuthor = normalizeSpaces(doc.querySelector('meta[name="author"]')?.getAttribute('content') || '');
   const validMetaAuthor =
     rawMetaAuthor && !(ogSiteName && rawMetaAuthor.toLowerCase() === ogSiteName.toLowerCase()) ? rawMetaAuthor : '';
-  const authorMeta =
-    validMetaAuthor ||
-    doc.querySelector('[rel="author"], .author a, .author')?.textContent ||
-    dlMeta.author ||
-    '';
+  const authorMetaRaw = validMetaAuthor || extractAuthorCandidate(doc) || dlMeta.author || '';
+  const authorMeta = normalizeSpaces(authorMetaRaw).replace(/^(?:author|autor|writer|escritor|by|作者)\s*[:：]?\s*/i, '');
   const author = normalizeAuthorName(authorMeta || jsonLd.author) || '<unknown>';
 
   const status = dlMeta.status || jsonLd.status || '';
@@ -191,7 +239,15 @@ export function extractCommonMetadata(doc, targetUrl, overrides = {}) {
     jsonLd.coverUrl ||
     doc.querySelector('.cover img, .thumb img, .book-cover img, main img')?.getAttribute('src') ||
     '';
-  const coverUrl = rawCover ? resolveSafeHttpUrl(rawCover, targetUrl) || '' : '';
+  let coverUrl = rawCover ? resolveSafeHttpUrl(rawCover, targetUrl) || '' : '';
+  if (!coverUrl) {
+    const blobCoverData = (
+      doc.querySelector('img[data-wpb-blob-cover]')?.getAttribute('data-wpb-blob-cover') || ''
+    ).trim();
+    if (/^data:image\/(?:jpeg|png|webp);base64,/i.test(blobCoverData)) {
+      coverUrl = blobCoverData;
+    }
+  }
 
   let synContainer = doc.querySelector(
     '.synopsis, .description, .summary, [itemprop="description"], [data-testid*="synopsis"], [data-testid*="description"]'

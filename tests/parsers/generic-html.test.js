@@ -339,3 +339,95 @@ test('GenericHtmlParser paginates past 20 pages and BaseParser stops without fet
     globalThis.fetch = origFetchFn;
   }
 });
+
+test('GenericHtmlParser handles CJK/extended pagination, volume accordions, header h1 avoidance, PUA warning, and HTTP 202 SPA shell', async () => {
+  const { looksLikeSpaShell } = await import('../../src/parsers/index.js');
+
+  const syosetuDoc = new DOMParser().parseFromString(
+    `<html><body><div class="c-pager"><a class="c-pager__item c-pager__item--next" href="/n9584gd/?p=2">次へ</a></div></body></html>`,
+    'text/html'
+  );
+  assert.equal(genericHtmlParser.findNextPageUrl(syosetuDoc, 'https://example.jp/n9584gd/'), 'https://example.jp/n9584gd/?p=2');
+
+  const zeroPagedDoc = new DOMParser().parseFromString(
+    `<html><body><nav aria-label="Chapter pages"><a href="/novel/book?customPageIdx=1">2</a><a href="/novel/book?customPageIdx=2">3</a></nav></body></html>`,
+    'text/html'
+  );
+  assert.equal(genericHtmlParser.findNextPageUrl(zeroPagedDoc, 'https://example.com/novel/book'), 'https://example.com/novel/book?customPageIdx=1');
+  assert.equal(
+    genericHtmlParser.findNextPageUrl(zeroPagedDoc, 'https://example.com/novel/book?customPageIdx=1'),
+    'https://example.com/novel/book?customPageIdx=2'
+  );
+
+  const webtoonPagedDoc = new DOMParser().parseFromString(
+    `<html><body><div class="paginate"><a class="pg_next" href="/list?title_no=1&page=2">Next</a></div></body></html>`,
+    'text/html'
+  );
+  assert.equal(
+    genericHtmlParser.findNextPageUrl(webtoonPagedDoc, 'https://example.com/list?title_no=1'),
+    'https://example.com/list?title_no=1&page=2'
+  );
+
+  // Episode h2 preferred over header/series h1
+  const epHeadingDoc = new DOMParser().parseFromString(
+    `<html><body><header><h1>Site Brand</h1></header><main><h1 class="p-novel-episode__title">Series Title</h1><h2 class="p-novel-episode__episode-title">Episode 1 Title</h2></main></body></html>`,
+    'text/html'
+  );
+  assert.equal(genericHtmlParser.extractChapterHeading(epHeadingDoc, { url: 'https://example.jp/ep/1' }).chapterTitle, 'Episode 1 Title');
+
+  // HTTP 202 empty challenge shell triggers SPA detection
+  const wafDoc = new DOMParser().parseFromString('<html><body></body></html>', 'text/html');
+  wafDoc._wpbHttp202Challenge = true;
+  assert.equal(looksLikeSpaShell(wafDoc), true);
+
+  // Collapsed volume accordions collected automatically
+  const volRoutes = {
+    'https://acc.example/novel/hero/?tab=table_contents': `
+      <html><body><main>
+        <h3><a href="?tab=table_contents&lnt_volume=10">Volume 1</a></h3>
+        <div class="chapters">
+          <a href="/novel/hero/v1-c1/">Chapter 1</a>
+          <a href="/novel/hero/v1-c2/">Chapter 2</a>
+        </div>
+        <h3><a href="?tab=table_contents&lnt_volume=20">Volume 2</a></h3>
+      </main></body></html>`,
+    'https://acc.example/novel/hero/?tab=table_contents&lnt_volume=20': `
+      <html><body><main>
+        <div class="chapters">
+          <a href="/novel/hero/v2-c3/">Chapter 3</a>
+          <a href="/novel/hero/v2-c4/">Chapter 4</a>
+        </div>
+      </main></body></html>`
+  };
+  const origFetchFn = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const html = volRoutes[String(url)];
+    return html ? new Response(html, { status: 200, headers: { 'content-type': 'text/html' } }) : new Response('404', { status: 404 });
+  };
+  try {
+    const series = await genericHtmlParser.loadSeries('https://acc.example/novel/hero/?tab=table_contents', { autoFallbackTab: false });
+    assert.equal(series.chapters.length, 4);
+    assert.equal(series.chapters[2].volume, 'Volume 02');
+  } finally {
+    globalThis.fetch = origFetchFn;
+  }
+
+  // PUA font obfuscation warning emitted by downloadChapter
+  const logs = [];
+  const puaBody = '陈舟\uE50F\uE53D\uE4D5\uE428\uE4F3\uE4BD忆停留\uE3E9末\uE40C\uE417片猩红\uE4F3天空\uE50F\uE53D。'.repeat(5);
+  globalThis.fetch = async () =>
+    new Response(`<html><body><article><p>${puaBody}</p></article></body></html>`, {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' }
+    });
+  try {
+    const chRes = await genericHtmlParser.downloadChapter(
+      { url: 'https://pua.example/ch/1', displayTitle: 'Ch 1' },
+      { onLog: (msg, lvl) => logs.push({ msg, lvl }) }
+    );
+    assert.equal(chRes.hasFontObfuscation, true);
+    assert.ok(logs.some((l) => l.lvl === 'warn' && /PUA\/DRM/i.test(l.msg)));
+  } finally {
+    globalThis.fetch = origFetchFn;
+  }
+});

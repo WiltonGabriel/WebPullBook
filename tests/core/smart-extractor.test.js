@@ -716,3 +716,69 @@ test('findSmartContentRoot extracts legacy table-cell prose and direct-body book
   assert.match(bodyRoot.textContent, /It is a truth universally acknowledged/);
   assert.match(bodyRoot.textContent, /short quoted letter/);
 });
+
+test('findSmartContentRoot scores div-paragraph readers and #_imageList comic containers', () => {
+  const divReaderHtml = `
+    <html><body>
+      <main>
+        <article>
+          <h1>Chapter 1: The Awakening</h1>
+          <div id="chapter-body">
+            <div id="paragraph-0" role="button"><span>The night air carried the faint scent of rain, dust, and distant pine across the quiet courtyard.</span></div>
+            <div id="paragraph-1" role="button"><span>He adjusted the worn lantern on his belt, listening carefully to the wind moving through the rafters.</span></div>
+            <div id="paragraph-2" role="button"><span>No footsteps echoed from the outer wall, yet the bells in the watchtower began to ring softly.</span></div>
+            <div id="paragraph-3" role="button"><span>Smiling faintly, he opened the heavy wooden door and stepped calmly into the silver mist.</span></div>
+          </div>
+        </article>
+      </main>
+    </body></html>`;
+  const divRoot = findSmartContentRoot(parseHtml(divReaderHtml));
+  assert.equal(divRoot?.id, 'chapter-body');
+
+  const webtoonHtml = `
+    <html><body>
+      <div id="_imageList" class="viewer_img _img_viewer_area">
+        <img src="https://cdn.example.com/1.jpg" data-url="https://cdn.example.com/1.jpg">
+        <img src="https://cdn.example.com/bg_transparency.png" data-url="https://cdn.example.com/2.jpg">
+        <img src="https://cdn.example.com/bg_transparency.png" data-url="https://cdn.example.com/3.jpg">
+      </div>
+    </body></html>`;
+  const comicRoot = findSmartContentRoot(parseHtml(webtoonHtml));
+  assert.equal(comicRoot?.id, '_imageList');
+});
+
+test('discoverListCandidates handles CJK chapter rows, Blogger h1 dividers, and large numeric ranges', () => {
+  const cjkHtml = `
+    <html><body><main>
+      <div class="p-eplist">
+        <div class="p-eplist__sublist"><a href="/n9584gd/1/">０話　無限ガチャ</a></div>
+        <div class="p-eplist__sublist"><a href="/n9584gd/2/">１話　旅立ち</a></div>
+        <div class="p-eplist__sublist"><a href="/n9584gd/3/">２話　再会</a></div>
+      </div>
+    </main></body></html>`;
+  const cjkDisc = discoverListCandidates(parseHtml(cjkHtml), 'https://example.jp/n9584gd/');
+  assert.equal(cjkDisc.bestCandidate?.chapters.length, 3);
+  assert.equal(cjkDisc.confidence, 'high');
+
+  const bloggerHtml = `
+    <html><body><main>
+      <div class="post-body entry-content">
+        <h1>Chapter 0: Arc One</h1>
+        <h2><a href="https://blog.example.com/2021/01/ig-c0e0-1.html">Ep 0 Part 1</a></h2>
+        <h2><a href="https://blog.example.com/2021/01/ig-c0e0-2.html">Ep 0 Part 2</a></h2>
+        <h2><a href="https://blog.example.com/2021/01/ig-c0e1-1.html">Ep 1 Part 1</a></h2>
+        <h1>Chapter 1: Arc Two</h1>
+        <h2><a href="https://blog.example.com/2021/02/ig-c1e1.html">Ep 1</a></h2>
+        <h2><a href="https://blog.example.com/2021/02/ig-c1e2.html">Ep 2</a></h2>
+      </div>
+    </main></body></html>`;
+  const tplA = computeUrlTemplate('https://blog.example.com/2021/01/ig-c0e0-1.html').template;
+  const tplB = computeUrlTemplate('https://blog.example.com/2021/01/ig-c0e1-1.html').template;
+  assert.equal(tplA, tplB);
+  const bloggerDisc = discoverListCandidates(parseHtml(bloggerHtml), 'https://blog.example.com/p/list.html');
+  assert.equal(bloggerDisc.bestCandidate?.chapters.length, 5);
+
+  const ranged = generateNumericUrlRange('https://example.com/novel/chapter-1', 'https://example.com/novel/chapter-744');
+  assert.equal(ranged.valid, true);
+  assert.equal(ranged.count, 744);
+});

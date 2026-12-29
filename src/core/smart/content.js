@@ -83,21 +83,56 @@ function scoreProseElement(el) {
     }
   }
 
-  if (blocks.length === 0 && brCount < 3 && directTextLen < 70) return null;
+  let leafDivs = [];
+  if (blocks.length < 3) {
+    leafDivs = Array.from(el.querySelectorAll('div')).filter((d) => {
+      if (isNoiseRegion(d)) return false;
+      if (d.querySelector('p, div, ul, ol, table, form, nav, header, footer, aside')) return false;
+      return normalizeSpaces(d.textContent).length >= 15;
+    });
+  }
+
+  if (blocks.length === 0 && brCount < 3 && directTextLen < 70 && leafDivs.length < 4) return null;
 
   let pTextLen = 0;
   let commaCount = 0;
-  if (blocks.length > 0) {
+  let divParagraphCount = 0;
+  if (blocks.length >= 3) {
     for (const blk of blocks) {
       const txt = normalizeSpaces(blk.textContent);
       pTextLen += txt.length;
-      commaCount += (txt.match(/[,.;!?—。，！？]/g) || []).length;
+      commaCount += (txt.match(/[,.;!?—。，、！？]/g) || []).length;
     }
   } else {
-    const txt = normalizeSpaces(el.textContent);
-    pTextLen = txt.length;
-    commaCount = (txt.match(/[,.;!?—。，！？]/g) || []).length;
-    if (brCount < 3 && commaCount < 2) return null;
+    // Support readers that wrap each paragraph in a leaf <div> (e.g. <div id="paragraph-N" role="button"><span>...</span></div>)
+    if (leafDivs.length >= 4) {
+      let leafLen = 0;
+      let leafPunct = 0;
+      for (const d of leafDivs) {
+        const txt = normalizeSpaces(d.textContent);
+        leafLen += txt.length;
+        leafPunct += (txt.match(/[,.;!?—。，、！？]/g) || []).length;
+      }
+      if (leafLen >= 200 && leafPunct >= 4) {
+        pTextLen = leafLen;
+        commaCount = leafPunct;
+        divParagraphCount = leafDivs.length;
+      }
+    }
+    if (divParagraphCount === 0) {
+      if (blocks.length > 0) {
+        for (const blk of blocks) {
+          const txt = normalizeSpaces(blk.textContent);
+          pTextLen += txt.length;
+          commaCount += (txt.match(/[,.;!?—。，、！？]/g) || []).length;
+        }
+      } else {
+        const txt = normalizeSpaces(el.textContent);
+        pTextLen = txt.length;
+        commaCount = (txt.match(/[,.;!?—。，、！？]/g) || []).length;
+        if (brCount < 3 && commaCount < 2) return null;
+      }
+    }
   }
   if (pTextLen < 40) return null;
 
@@ -111,8 +146,12 @@ function scoreProseElement(el) {
 
   const nonProseOverhead = Math.max(0, totalLen - pTextLen);
   const brBonus = blocks.length === 0 ? Math.min(40, brCount * 4) : 0;
+  const nlCount = blocks.length === 0 && brCount === 0 && divParagraphCount === 0 && directTextLen >= 280
+    ? ((el.textContent || '').match(/\r?\n/g) || []).length
+    : 0;
+  const nlBonus = nlCount >= 3 ? Math.min(40, nlCount * 3) : 0;
   const proseScore =
-    pTextLen * 0.1 + commaCount * 2 + brBonus - linkDensity * 200 - nonProseOverhead * 0.05;
+    pTextLen * 0.1 + commaCount * 2 + brBonus + nlBonus - linkDensity * 200 - nonProseOverhead * 0.05;
   let score = proseScore;
   const tag = el.tagName.toLowerCase();
   if (tag === 'article') score += 40;
@@ -140,7 +179,7 @@ function isCleanProseSibling(sib, refTag) {
     0
   );
   if (linkLen / txt.length > 0.15) return false;
-  const punct = (txt.match(/[,.;!?—。，！？]/g) || []).length;
+  const punct = (txt.match(/[,.;!?—。，、！？]/g) || []).length;
   return punct >= 2;
 }
 
@@ -151,10 +190,13 @@ function pickInnermostScored(scored) {
   for (let i = 1; i < scored.length; i++) {
     const challenger = scored[i];
     if (!isDescendantOf(challenger.el, best.el)) continue;
+    const isCleanerDescendant =
+      challenger.pTextLen >= best.pTextLen * 0.9 && challenger.linkDensity < best.linkDensity;
     if (
-      challenger.pTextLen >= best.pTextLen * 0.85 &&
-      challenger.linkDensity <= best.linkDensity + 0.05 &&
-      challenger.proseScore >= best.proseScore * 0.85
+      isCleanerDescendant ||
+      (challenger.pTextLen >= best.pTextLen * 0.85 &&
+        challenger.linkDensity <= best.linkDensity + 0.05 &&
+        challenger.proseScore >= best.proseScore * 0.85)
     ) {
       best = challenger;
     }

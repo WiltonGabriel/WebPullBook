@@ -32,16 +32,47 @@ export function resolveSafeHttpUrl(rawHref, baseUrl = '') {
   }
 }
 
+export function normalizeFullwidthDigits(str) {
+  return String(str ?? '').replace(/[\uFF10-\uFF19]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+}
+
+export function detectPuaObfuscation(text) {
+  const s = String(text ?? '');
+  let totalChars = 0;
+  let puaCount = 0;
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code <= 0x20 || code === 0xa0) continue;
+    totalChars++;
+    if (code >= 0xe000 && code <= 0xf8ff) {
+      puaCount++;
+    }
+  }
+  const ratio = totalChars > 0 ? puaCount / totalChars : 0;
+  return {
+    isObfuscated: puaCount >= 10 && ratio >= 0.08,
+    puaCount,
+    totalChars,
+    ratio: Number(ratio.toFixed(4))
+  };
+}
+
 function parseChapterOrderNum(ch) {
   const candidates = [ch?.numText, ch?.displayTitle, ch?.titleText];
-  for (const text of candidates) {
-    if (!text) continue;
+  for (const rawText of candidates) {
+    if (!rawText) continue;
+    const text = normalizeFullwidthDigits(rawText);
     const m =
-      String(text).match(/(?:\b(?:cap(?:[íi]tulo)?|chapter|ch\.?|ep\.?|parte)|#)\s*(\d+(?:\.\d+)?)/i) ||
-      String(text).match(/^\s*(\d+(?:\.\d+)?)\b/);
+      text.match(/(?:\b(?:cap(?:[íi]tulo)?|chapter|ch\.?|ep\.?|parte)|#)\s*(\d+(?:\.\d+)?)/i) ||
+      text.match(/第\s*(\d+(?:\.\d+)?)\s*[章話话回節节幕]/) ||
+      text.match(/^\s*(\d+(?:\.\d+)?)\s*[話话章回화]/) ||
+      text.match(/^\s*(\d+(?:\.\d+)?)\b/);
     if (m) return parseFloat(m[1]);
   }
-  const urlMatch = String(ch?.url || '').match(/(\d+(?:\.\d+)?)\/?$/);
+  const url = String(ch?.url || '');
+  const queryMatch = url.match(/[?&](?:episode_no|chapter_no|chapter|ch|ep|cid)=(\d+(?:\.\d+)?)/i);
+  if (queryMatch) return parseFloat(queryMatch[1]);
+  const urlMatch = url.match(/(\d+(?:\.\d+)?)(?:\.(?:html?|php|aspx?))?\/?(?:[?#].*)?$/i);
   return urlMatch ? parseFloat(urlMatch[1]) : null;
 }
 
@@ -247,13 +278,32 @@ export function toHighResCoverUrl(url) {
   }
 }
 
+const CJK_DIGIT_MAP = { '〇': 0, '零': 0, '一': 1, '二': 2, '两': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+
+function parseCjkSmallInt(raw) {
+  const s = String(raw || '').trim();
+  if (/^\d+$/.test(s)) return parseInt(s, 10);
+  if (s === '十') return 10;
+  if (s.includes('十')) {
+    const [tens, ones] = s.split('十');
+    const t = tens ? CJK_DIGIT_MAP[tens] : 1;
+    const o = ones ? CJK_DIGIT_MAP[ones] : 0;
+    if (t != null && o != null) return t * 10 + o;
+  }
+  if (s.length === 1 && CJK_DIGIT_MAP[s] != null) return CJK_DIGIT_MAP[s];
+  return NaN;
+}
+
 export function extractVolumeLabel(rawLabel, numText = '', href = '') {
   const sources = [rawLabel, numText, href];
   for (const src of sources) {
     if (!src) continue;
-    const match = String(src).match(/(?:\bvol(?:ume)?[.\s_-]*|\blivro[.\s_-]*|\bbook[.\s_-]*|\btome[.\s_-]*|[-/]volume-)(\d+)/i);
+    const normSrc = normalizeFullwidthDigits(src);
+    const match =
+      normSrc.match(/(?:\bvol(?:ume)?[.\s_-]*|\blivro[.\s_-]*|\bbook[.\s_-]*|\btome[.\s_-]*|[-/]volume-)(\d+)/i) ||
+      normSrc.match(/第?\s*(\d+|[〇零一二两兩三四五六七八九十]{1,3})\s*[巻卷部]/);
     if (match) {
-      const n = parseInt(match[1], 10);
+      const n = parseCjkSmallInt(match[1]);
       if (!Number.isNaN(n)) {
         return `Volume ${String(n).padStart(2, '0')}`;
       }

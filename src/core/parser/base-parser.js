@@ -14,7 +14,7 @@ import {
   extractDlMetadata,
   extractJsonLdMetadata
 } from './metadata-extractor.js';
-import { normalizeAuthorName, normalizeSpaces, normalizeUrl, resolveSafeHttpUrl } from '../text-utils.js';
+import { detectPuaObfuscation, normalizeAuthorName, normalizeSpaces, normalizeUrl, resolveSafeHttpUrl } from '../text-utils.js';
 import {
   canUseTabScripting,
   fetchDocumentWithOptions,
@@ -47,10 +47,21 @@ function compileStripRegexList(rawPatterns) {
   return compiled;
 }
 
-function applyCustomTextStripPatterns(nodes, rawPatterns) {
+const BLOCK_STRIP_TAGS = new Set(['p', 'div', 'blockquote', 'li', 'figcaption']);
+
+export function applyCustomTextStripPatterns(nodes, rawPatterns) {
   if (!rawPatterns || !Array.isArray(nodes) || nodes.length === 0) return;
+  const lines = String(rawPatterns || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   const regexes = compileStripRegexList(rawPatterns);
   if (regexes.length === 0) return;
+
+  const isWholeBlockPattern = lines.map((line) => {
+    const rxMatch = line.match(/^\/(.+)\/([gimsuy]*)$/);
+    return !rxMatch || (rxMatch[1].startsWith('^') && rxMatch[1].endsWith('$'));
+  });
 
   const stripTextNodes = (root) => {
     if (!root) return;
@@ -72,7 +83,6 @@ function applyCustomTextStripPatterns(nodes, rawPatterns) {
 
   for (let i = nodes.length - 1; i >= 0; i--) {
     const node = nodes[i];
-    stripTextNodes(node);
     const tag = node?.tagName?.toLowerCase() || '';
     const hasMedia =
       tag === 'img' ||
@@ -80,6 +90,31 @@ function applyCustomTextStripPatterns(nodes, rawPatterns) {
       tag === 'hr' ||
       tag === 'br' ||
       Boolean(node.querySelector?.('img, svg, hr, br'));
+
+    // Whole-block boilerplate check (handles formatted notes like <p><strong>Translator:</strong> Name</p>)
+    if (!hasMedia && BLOCK_STRIP_TAGS.has(tag)) {
+      const fullText = normalizeSpaces(node.textContent || '');
+      let dropWhole = false;
+      for (let r = 0; r < regexes.length; r++) {
+        const rx = regexes[r];
+        rx.lastIndex = 0;
+        if (!rx.test(fullText)) continue;
+        rx.lastIndex = 0;
+        const remainder = fullText.replace(rx, '').trim();
+        if (isWholeBlockPattern[r] || !/[\p{L}\p{N}]/u.test(remainder)) {
+          if (!/[\p{L}\p{N}]/u.test(remainder)) {
+            dropWhole = true;
+            break;
+          }
+        }
+      }
+      if (dropWhole) {
+        nodes.splice(i, 1);
+        continue;
+      }
+    }
+
+    stripTextNodes(node);
     if (!hasMedia && !normalizeSpaces(node.textContent || '')) {
       nodes.splice(i, 1);
     }
@@ -377,14 +412,20 @@ export class BaseParser {
   }
 
   extractChapterHeading(doc, chapter) {
+    const semanticHeading =
+      doc.querySelector('h1.entry-title, h1.post-title') ||
+      doc.querySelector(
+        'h2[class*="episode-title" i], h2[class*="chapter-title" i], h2[class*="chapter-heading" i], main [class*="episode-title" i], main [class*="chapter-title" i], main [class*="chapter-heading" i], article [class*="episode-title" i], article [class*="chapter-title" i], article [class*="chapter-heading" i]'
+      );
+    const semanticText = extractCleanHeadingText(semanticHeading);
     const h1El =
-      doc.querySelector('h1.entry-title') ||
       doc.querySelector('article h1, main h1') ||
-      doc.querySelector('h1');
-    const h1 = extractCleanHeadingText(h1El);
+      Array.from(doc.querySelectorAll('h1')).find((el) => !el.closest('header, nav'));
+    const h1Text = extractCleanHeadingText(h1El);
+    const chosenTitle = semanticText || h1Text || chapter.displayTitle || chapter.url;
     const sub = normalizeSpaces(doc.querySelector('.cat-series')?.textContent);
     return {
-      chapterTitle: h1 || chapter.displayTitle || chapter.url,
+      chapterTitle: chosenTitle,
       subtitle: sub || chapter.titleText || ''
     };
   }
@@ -557,6 +598,15 @@ export class BaseParser {
     const sanitized = sanitizer.sanitize(extracted.contentRoot, chapter.url);
     applyCustomTextStripPatterns(sanitized.nodes, options.customStripPatterns);
 
+    const sanitizedText = sanitized.nodes.map((n) => n?.textContent || '').join(' ');
+    const puaInfo = detectPuaObfuscation(sanitizedText);
+    if (puaInfo.isObfuscated) {
+      onLog?.(
+        `[PARSE] Aviso: possível ofuscação por fonte customizada (PUA/DRM) detectada em "${chapter.displayTitle || chapter.url}" (${puaInfo.puaCount}/${puaInfo.totalChars} caracteres).`,
+        'warn'
+      );
+    }
+
     const pageMetadata = options.extractPageMetadata
       ? {
           ...activeParser.extractCommonMetadata(doc, chapter.url),
@@ -569,6 +619,7 @@ export class BaseParser {
       chapterTitle: extracted.chapterTitle,
       subtitle: extracted.subtitle,
       detectedParser: activeParser,
+      ...(puaInfo.isObfuscated ? { hasFontObfuscation: true } : {}),
       ...(pageMetadata ? { pageMetadata } : {}),
       ...sanitized,
       serialize(stylesheetHref, epub3, { popupFootnotes = false } = {}) {

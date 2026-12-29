@@ -23,7 +23,7 @@ import {
 } from './url-heuristics.js';
 
 const NON_LINK_CHAPTER_ROW_RX =
-  /^(?:cap(?:[íi]tulo)?\.?\s*#?\s*(\d+(?:\.\d+)?)|chapter\.?\s*#?\s*(\d+(?:\.\d+)?)|ch\.?\s*#?\s*(\d+(?:\.\d+)?)|ep(?:is[óo]dio|isode)?\.?\s*#?\s*(\d+(?:\.\d+)?)|parte?\.?\s*#?\s*(\d+(?:\.\d+)?)|#\s*(\d+(?:\.\d+)?))\b(?:\s*[:—–-]\s*(.+))?/i;
+  /^(?:(?:cap(?:[íi]tulo)?\.?\s*#?\s*(\d+(?:\.\d+)?)|chapter\.?\s*#?\s*(\d+(?:\.\d+)?)|ch\.?\s*#?\s*(\d+(?:\.\d+)?)|ep(?:is[óo]dio|isode)?\.?\s*#?\s*(\d+(?:\.\d+)?)|parte?\.?\s*#?\s*(\d+(?:\.\d+)?)|#\s*(\d+(?:\.\d+)?))\b|第\s*(\d+(?:\.\d+)?)\s*[章話话回])(?:\s*[:—–-]\s*(.+))?/i;
 
 const TRAILING_RELATIVE_TIME_RX =
   /\s+(?:há\s+\d+\s*[a-z]+|\d+\s*(?:d|h|min|m|s|w|y|dias?|horas?|semanas?|mes(?:es)?|anos?|days?|hours?|mins?|weeks?|months?|years?)(?:\s+ago)?|\d{2}\/\d{2}\/\d{2,4})$/i;
@@ -304,7 +304,7 @@ export function inferChaptersFromSeed(doc, indexUrl, firstChapterUrl, secondChap
  * Opt-in numeric sequence generator: only succeeds when firstUrl and lastUrl share the exact same
  * origin, path, and query structure differing strictly by a single integer token.
  */
-export function generateNumericUrlRange(firstUrl, lastUrl, maxItems = 500) {
+export function generateNumericUrlRange(firstUrl, lastUrl, maxItems = 2000) {
   const safeFirst = resolveSafeHttpUrl(firstUrl);
   const safeLast = resolveSafeHttpUrl(lastUrl);
   if (!safeFirst || !safeLast) {
@@ -422,7 +422,7 @@ export function detectNonLinkChapterRows(doc) {
     const cleanTitle = cleanNonLinkRowTitle(text);
     const m = cleanTitle.match(NON_LINK_CHAPTER_ROW_RX);
     if (!m) continue;
-    const rawNum = m[1] || m[2] || m[3] || m[4] || m[5] || m[6] || '';
+    const rawNum = m[1] || m[2] || m[3] || m[4] || m[5] || m[6] || m[7] || '';
     const num = parseFloat(rawNum);
     if (!Number.isFinite(num)) continue;
     rawMatches.push({ el, num, rawNum, title: cleanTitle || text });

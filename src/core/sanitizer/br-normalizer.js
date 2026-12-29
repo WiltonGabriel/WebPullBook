@@ -124,6 +124,76 @@ function splitInlineRunIntoParagraphs(xmlDoc, inlineNodes, { splitOnSingleBr = f
   return out;
 }
 
+function analyzeNewlineRuns(nodes) {
+  let newlineCount = 0;
+  let textLen = 0;
+  let nonEmptyLines = 0;
+  for (const n of nodes) {
+    if (!n) continue;
+    if (n.nodeType === Node.TEXT_NODE) {
+      const raw = n.nodeValue || '';
+      const matches = raw.match(/\r?\n/g);
+      if (matches) newlineCount += matches.length;
+      const parts = raw.split(/\r?\n/);
+      for (const part of parts) {
+        const trimmed = part.trim();
+        if (trimmed) {
+          textLen += trimmed.length;
+          nonEmptyLines++;
+        }
+      }
+    } else if (n.nodeType === Node.ELEMENT_NODE && !isBlockElement(n)) {
+      const txt = (n.textContent || '').trim();
+      textLen += txt.length;
+    }
+  }
+  return { newlineCount, textLen, nonEmptyLines };
+}
+
+function splitNewlineTextIntoParagraphs(xmlDoc, inlineNodes, { className = '', firstId = '' } = {}) {
+  const segments = [];
+  let current = [];
+  const flush = () => {
+    if (segmentHasMeaningfulContent(current)) {
+      segments.push(current);
+    }
+    current = [];
+  };
+
+  for (const node of inlineNodes) {
+    if (!node) continue;
+    if (node.nodeType === Node.TEXT_NODE) {
+      const raw = node.nodeValue || '';
+      if (/\r?\n/.test(raw)) {
+        const parts = raw.split(/\r?\n+/);
+        for (let i = 0; i < parts.length; i++) {
+          if (i > 0) flush();
+          if (parts[i]) {
+            current.push(xmlDoc.createTextNode(parts[i]));
+          }
+        }
+        continue;
+      }
+    }
+    current.push(node);
+  }
+  flush();
+
+  const out = [];
+  segments.forEach((seg, idx) => {
+    const cleanSeg = trimEdgeWhitespaceNodes(seg);
+    if (!segmentHasMeaningfulContent(cleanSeg)) return;
+    const p = xmlDoc.createElementNS(XHTML_NS, 'p');
+    if (className) p.setAttribute('class', className);
+    if (idx === 0 && firstId) p.setAttribute('id', firstId);
+    for (const child of cleanSeg) {
+      p.appendChild(child);
+    }
+    out.push(p);
+  });
+  return out;
+}
+
 export function normalizeBrParagraphNodeList(xmlDoc, nodes) {
   const expanded = [];
   for (const node of nodes) {
@@ -174,6 +244,18 @@ export function normalizeBrParagraphNodeList(xmlDoc, nodes) {
           expanded.push(...splitPs);
           continue;
         }
+      } else if (brCount === 0) {
+        const nl = analyzeNewlineRuns(pChildren);
+        if (nl.newlineCount >= 3 && nl.nonEmptyLines >= 3 && nl.textLen >= 280) {
+          const splitPs = splitNewlineTextIntoParagraphs(xmlDoc, pChildren, {
+            className: (node.getAttribute('class') || '').trim(),
+            firstId: (node.getAttribute('id') || '').trim()
+          });
+          if (splitPs.length >= 3) {
+            expanded.push(...splitPs);
+            continue;
+          }
+        }
       }
       expanded.push(node);
       continue;
@@ -182,10 +264,37 @@ export function normalizeBrParagraphNodeList(xmlDoc, nodes) {
     expanded.push(node);
   }
 
-  // Split loose top-level / container inline runs separated by <br /> into <p> elements
+  // Split loose top-level / container inline runs separated by <br /> or raw \n into <p> elements
   const { brCount, hasDoubleBr, textLen } = analyzeBrRuns(expanded);
   const splitSingle = !hasDoubleBr && brCount >= 3 && textLen >= 280;
   if (!hasDoubleBr && !splitSingle) {
+    if (brCount === 0) {
+      const nlTop = analyzeNewlineRuns(expanded);
+      if (nlTop.newlineCount >= 3 && nlTop.nonEmptyLines >= 3 && nlTop.textLen >= 280) {
+        const nlResult = [];
+        let nlInline = [];
+        const flushNl = () => {
+          if (nlInline.length === 0) return;
+          const runNl = analyzeNewlineRuns(nlInline);
+          if (runNl.newlineCount >= 3 && runNl.nonEmptyLines >= 3 && runNl.textLen >= 280) {
+            nlResult.push(...splitNewlineTextIntoParagraphs(xmlDoc, nlInline));
+          } else {
+            nlResult.push(...nlInline);
+          }
+          nlInline = [];
+        };
+        for (const n of expanded) {
+          if (isBlockElement(n)) {
+            flushNl();
+            nlResult.push(n);
+          } else {
+            nlInline.push(n);
+          }
+        }
+        flushNl();
+        return nlResult;
+      }
+    }
     return expanded;
   }
 

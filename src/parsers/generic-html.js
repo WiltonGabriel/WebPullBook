@@ -18,10 +18,16 @@ import {
   verifyNextChapterCandidate
 } from '../core/parser-engine.js';
 
+import {
+  NEXT_CHAPTER_EXACT_RX,
+  TAXONOMY_QUERY_KEY_RX,
+  VOLUME_HEADING_RX
+} from '../core/smart/url-heuristics.js';
+
 const TAXONOMY_PATH_RX =
   /(?:^|\/)(?:genero|generos|genre|genres|tag|tags|category|categories|categoria|categorias|author|authors|autor|autores|perfil|profile|user|users|login|register|signup|signin|account|search|busca|sobre|about|contato|contact|privacy|privacidade|terms|termos)(?:\/|$)/i;
 const TOC_LINK_RX =
-  /^(?:[íi]ndice|sum[áa]rio|table\s+of\s+contents|toc|lista\s+de\s+cap[íi]tulos|todos\s+os\s+cap[íi]tulos|all\s+chapters|chapters?\s+list|chapter\s+index|back\s+to\s+(?:index|toc|series|novel|book))$/i;
+  /^(?:[íi]ndice|sum[áa]rio|table\s+of\s+contents|toc|lista\s+de\s+cap[íi]tulos|todos\s+os\s+cap[íi]tulos|all\s+chapters|chapters?\s+list|chapter\s+index|back\s+to\s+(?:index|toc|series|novel|book)|目次|目录|目錄|목차)$/i;
 
 function serializeCandidate(cand) {
   if (!cand) return null;
@@ -221,26 +227,142 @@ export class GenericHtmlParser extends BaseParser {
   findNextPageUrl(doc, currentUrl) {
     const baseNext = super.findNextPageUrl(doc, currentUrl);
     if (baseNext) return baseNext;
-    // Detect numeric pagination links (e.g. ?page=2, /page/2, /p/2) inside explicit pagination containers
-    const pagBox = doc?.querySelector?.('.pagination, .nav-links, .pager, [role="navigation"][aria-label*="pag" i]');
-    if (!pagBox || !currentUrl) return null;
+    const pagBoxes = Array.from(
+      doc?.querySelectorAll?.(
+        '.pagination, .nav-links, .pager, .c-pager, .paginate, [class*="pager" i], [class*="pagination" i], [class*="paginate" i], nav[aria-label*="pag" i]'
+      ) || []
+    );
+    if (pagBoxes.length === 0 || !currentUrl) return null;
     try {
       const curU = new URL(currentUrl);
-      const curPage = parseInt(curU.searchParams.get('page') || curU.pathname.match(/\/(?:page|p)\/(\d+)/i)?.[1] || '1', 10);
-      for (const a of pagBox.querySelectorAll('a[href]')) {
-        const abs = resolveSafeHttpUrl(a.getAttribute('href'), currentUrl);
-        if (!abs) continue;
+      const normCurrent = normalizeUrl(currentUrl);
+      const validate = (rawHref) => {
+        const abs = resolveSafeHttpUrl(rawHref, currentUrl);
+        if (!abs) return null;
         const candU = new URL(abs);
-        if (candU.origin !== curU.origin) continue;
-        const candPage = parseInt(candU.searchParams.get('page') || candU.pathname.match(/\/(?:page|p)\/(\d+)/i)?.[1] || '0', 10);
-        if (candPage === curPage + 1) {
-          return normalizeUrl(abs);
+        if (candU.origin !== curU.origin) return null;
+        const norm = normalizeUrl(abs);
+        return norm && norm !== normCurrent ? { norm, candU } : null;
+      };
+
+      // 1. Explicit next-page links inside pagination containers (including CJK Next labels)
+      for (const pagBox of pagBoxes) {
+        const explicitNext = pagBox.querySelector(
+          'a[rel="next"], a.next, a[class*="--next" i], a[class*="pg_next" i], a[class*="next-page" i]'
+        );
+        if (explicitNext && !explicitNext.classList?.contains('disabled') && !explicitNext.classList?.contains('off')) {
+          const hit = validate(explicitNext.getAttribute('href'));
+          if (hit) return hit.norm;
         }
+        for (const a of pagBox.querySelectorAll('a[href]')) {
+          if (a.classList?.contains('disabled') || a.classList?.contains('off')) continue;
+          const label = normalizeSpaces(a.textContent);
+          const aria = normalizeSpaces(a.getAttribute('aria-label') || a.getAttribute('title') || '');
+          if (NEXT_CHAPTER_EXACT_RX.test(label) || (aria && NEXT_CHAPTER_EXACT_RX.test(aria))) {
+            const hit = validate(a.getAttribute('href'));
+            if (hit) return hit.norm;
+          }
+        }
+      }
+
+      // 2. Dynamic structural numeric query-parameter pagination (supports both 1-indexed & 0-indexed params) and /page/N paths
+      const pagLinks = [];
+      const paramValues = new Map();
+      for (const pagBox of pagBoxes) {
+        for (const a of pagBox.querySelectorAll('a[href]')) {
+          const hit = validate(a.getAttribute('href'));
+          if (!hit) continue;
+          const label = normalizeSpaces(a.textContent || '');
+          pagLinks.push({ ...hit, label });
+          for (const [k, v] of hit.candU.searchParams.entries()) {
+            if (TAXONOMY_QUERY_KEY_RX.test(k) || !/^\d+$/.test(v)) continue;
+            const n = parseInt(v, 10);
+            if (!paramValues.has(k)) paramValues.set(k, new Map());
+            if (!paramValues.get(k).has(n)) paramValues.get(k).set(n, { norm: hit.norm, label });
+          }
+        }
+      }
+
+      // If current URL already carries one of the discovered numeric pagination params, follow curVal + 1
+      for (const [k, valMap] of paramValues.entries()) {
+        if (!curU.searchParams.has(k)) continue;
+        const curRaw = curU.searchParams.get(k) || '';
+        if (!/^\d+$/.test(curRaw)) continue;
+        const nextEntry = valMap.get(parseInt(curRaw, 10) + 1);
+        if (nextEntry) return nextEntry.norm;
+      }
+
+      // Fallback to path-based pagination (/page/N or /p/N)
+      const curPathPage = curU.pathname.match(/\/(?:page|p)\/(\d+)/i)?.[1];
+      if (curPathPage) {
+        const targetPage = parseInt(curPathPage, 10) + 1;
+        for (const link of pagLinks) {
+          const candVal = parseInt(link.candU.pathname.match(/\/(?:page|p)\/(\d+)/i)?.[1] || '0', 10);
+          if (candVal === targetPage) return link.norm;
+        }
+      }
+
+      // First page without query param: infer 0-indexed (next=1 when 0 exists or labeled "2") vs 1-indexed (next=2)
+      for (const [, valMap] of paramValues.entries()) {
+        if (valMap.has(1) && (valMap.has(0) || valMap.get(1).label === '2')) {
+          return valMap.get(1).norm;
+        }
+        if (valMap.has(2) && !valMap.has(0)) {
+          return valMap.get(2).norm;
+        }
+      }
+
+      for (const link of pagLinks) {
+        const candPathPage = parseInt(link.candU.pathname.match(/\/(?:page|p)\/(\d+)/i)?.[1] || '0', 10);
+        if (candPathPage === 2) return link.norm;
       }
     } catch {
       return null;
     }
     return null;
+  }
+
+  _findCollapsedVolumeLinks(doc, targetUrl) {
+    if (!doc?.querySelectorAll || !targetUrl) return [];
+    let base;
+    try {
+      base = new URL(targetUrl);
+    } catch {
+      return [];
+    }
+    const normTarget = normalizeUrl(targetUrl);
+    const seen = new Set([normTarget]);
+    const results = [];
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const rawHref = a.getAttribute('href') || '';
+      if (!rawHref || !rawHref.includes('?')) continue;
+      const abs = resolveSafeHttpUrl(rawHref, targetUrl);
+      if (!abs) continue;
+      let u;
+      try {
+        u = new URL(abs);
+      } catch {
+        continue;
+      }
+      if (u.origin !== base.origin || u.pathname !== base.pathname) continue;
+      const norm = normalizeUrl(abs);
+      if (!norm || seen.has(norm)) continue;
+      const text = normalizeSpaces(a.textContent || '');
+      if (!text || text.length > 100 || !VOLUME_HEADING_RX.test(text)) continue;
+
+      let hasDistinctNumericParam = false;
+      for (const [k, v] of u.searchParams.entries()) {
+        if (TAXONOMY_QUERY_KEY_RX.test(k) || /^(?:page|p|pg)$/i.test(k)) continue;
+        if (/^\d+$/.test(v) && base.searchParams.get(k) !== v) {
+          hasDistinctNumericParam = true;
+          break;
+        }
+      }
+      if (!hasDistinctNumericParam) continue;
+      seen.add(norm);
+      results.push({ url: norm, label: extractVolumeLabel(text, '', norm) });
+    }
+    return results;
   }
 
   async crawlConfirmedNextChapters(startDoc, startUrl, options = {}, signal) {
@@ -562,6 +684,44 @@ export class GenericHtmlParser extends BaseParser {
 
     const superOpts = { ...options, _usedCustomListFallback: false };
     const collected = await super.collectAllChapters(indexDoc, targetUrl, superOpts, signal);
+
+    // Collect collapsed same-page volume-accordion links and exclude the toggle links themselves from chapters
+    const volumeLinks = this._findCollapsedVolumeLinks(indexDoc, targetUrl);
+    if (volumeLinks.length > 0 && collected.length > 0) {
+      const volumeUrlSet = new Set(volumeLinks.map((v) => v.url));
+      const baseFiltered = collected.filter((c) => !volumeUrlSet.has(normalizeUrl(c.url)));
+      collected.length = 0;
+      collected.push(...baseFiltered);
+      const seenUrls = new Set(collected.map((c) => normalizeUrl(c.url)));
+      const maxVolFetches = Math.max(0, (this.maxIndexPages || 150) - 1);
+      for (let i = 0; i < Math.min(volumeLinks.length, maxVolFetches); i++) {
+        if (signal?.aborted) break;
+        const volEntry = volumeLinks[i];
+        try {
+          const volDoc = await fetchDocumentWithOptions(volEntry.url, options, signal);
+          const volChapters = this.collectChapterNodes(volDoc, volEntry.url, options, {
+            pageIndex: i + 1,
+            knownPrefixes: new Set()
+          });
+          for (const ch of volChapters) {
+            const key = normalizeUrl(ch.url);
+            if (seenUrls.has(key) || volumeUrlSet.has(key)) continue;
+            seenUrls.add(key);
+            collected.push({
+              ...ch,
+              volume: volEntry.label || ch.volume
+            });
+          }
+        } catch (err) {
+          if (err?.name === 'AbortError') throw err;
+          options.onLog?.(
+            `[PARSER] Volume ${volEntry.label} ignorado (${err.message}); preservando ${collected.length} capítulo(s).`,
+            'warn'
+          );
+        }
+      }
+    }
+
     const ordered = ensureAscendingChapterOrder(collected, false);
 
     this._writeDiagnostics(options, {

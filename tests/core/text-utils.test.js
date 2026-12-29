@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { installDomGlobals } from '../helpers/dom-env.js';
 import {
   buildOutputPath,
+  detectPuaObfuscation,
   ensureAscendingChapterOrder,
   extractCleanSynopsis,
   extractVolumeLabel,
   generateCssSelector,
   normalizeAuthorName,
+  normalizeFullwidthDigits,
   sanitizePathSegment,
   stripSynopsisDisclaimer,
   toHighResCoverUrl
@@ -257,4 +259,54 @@ test('extractCleanSynopsis preserves line breaks for <br> tags inside paragraphs
     extractCleanSynopsis(doc.querySelector('.syn')),
     'I saw the ending of the game.\nBut when I woke up, I was inside it.\nNow I must clear it!'
   );
+});
+
+test('CJK helpers handle fullwidth digits, chapter/URL ordering, volume labels, and PUA obfuscation', () => {
+  assert.equal(normalizeFullwidthDigits('０話・１２３'), '0話・123');
+  assert.equal(extractVolumeLabel('第一巻：試練'), 'Volume 01');
+  assert.equal(extractVolumeLabel('第2巻'), 'Volume 02');
+  assert.equal(extractVolumeLabel('１０巻'), 'Volume 10');
+
+  const cjkDesc = [
+    { url: 'https://e.org/1416262_10.html', displayTitle: '第10章 Ten' },
+    { url: 'https://e.org/1416262_2.html', displayTitle: '第2章 Two' },
+    { url: 'https://e.org/1416262_1.html', displayTitle: '第1章 One' }
+  ];
+  assert.deepEqual(
+    ensureAscendingChapterOrder(cjkDesc).map((c) => c.url),
+    ['https://e.org/1416262_1.html', 'https://e.org/1416262_2.html', 'https://e.org/1416262_10.html']
+  );
+
+  const jpFullwidth = [
+    { url: 'https://e.org/n/3/', displayTitle: '２話 Two' },
+    { url: 'https://e.org/n/2/', displayTitle: '１話 One' },
+    { url: 'https://e.org/n/1/', displayTitle: '０話 Zero' }
+  ];
+  assert.deepEqual(
+    ensureAscendingChapterOrder(jpFullwidth).map((c) => c.displayTitle),
+    ['０話 Zero', '１話 One', '２話 Two']
+  );
+
+  const queryEpisodes = [
+    { url: 'https://e.org/list?title_no=1&episode_no=12', displayTitle: 'Ep' },
+    { url: 'https://e.org/list?title_no=1&episode_no=2', displayTitle: 'Ep' },
+    { url: 'https://e.org/list?title_no=1&episode_no=1', displayTitle: 'Ep' }
+  ];
+  assert.deepEqual(
+    ensureAscendingChapterOrder(queryEpisodes).map((c) => c.url),
+    [
+      'https://e.org/list?title_no=1&episode_no=1',
+      'https://e.org/list?title_no=1&episode_no=2',
+      'https://e.org/list?title_no=1&episode_no=12'
+    ]
+  );
+
+  const obfuscated = '陈舟\uE50F\uE53D\uE4D5\uE428\uE4F3\uE4BD忆，停留\uE3E9末\uE40C\uE417片猩红\uE4F3天空\uE50F\uE53D。';
+  const puaRes = detectPuaObfuscation(obfuscated);
+  assert.equal(puaRes.isObfuscated, true);
+  assert.ok(puaRes.puaCount >= 10);
+
+  const clean = detectPuaObfuscation('天启历1455年，神龙帝国，东海市第一中学。');
+  assert.equal(clean.isObfuscated, false);
+  assert.equal(clean.puaCount, 0);
 });
