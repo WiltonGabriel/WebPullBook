@@ -51,7 +51,7 @@ const BLOCK_STRIP_TAGS = new Set(['p', 'div', 'blockquote', 'li', 'figcaption'])
 
 export function applyCustomTextStripPatterns(nodes, rawPatterns) {
   if (!rawPatterns || !Array.isArray(nodes) || nodes.length === 0) return;
-  const lines = String(rawPatterns || '')
+  const lines = String(rawPatterns)
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
