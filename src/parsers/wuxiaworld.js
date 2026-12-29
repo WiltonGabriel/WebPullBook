@@ -60,8 +60,14 @@ export class WuxiaworldParser extends BaseParser {
 
     for (const el of doc.querySelectorAll('div, p, span')) {
       const txt = normalizeSpaces(el.textContent || '');
-      if (/^Author\s*:\s*\S+/i.test(txt) && txt.length <= 80 && el.children.length <= 2) {
-        const author = normalizeAuthorName(txt.replace(/^Author\s*:\s*/i, ''));
+      if (
+        /^Author\s*:\s*\S+/i.test(txt) &&
+        !/Translator\s*:/i.test(txt) &&
+        txt.length <= 80 &&
+        el.children.length <= 2
+      ) {
+        const cleaned = txt.replace(/^Author\s*:\s*/i, '').replace(/\s*\([^)]*[\u3040-\u9fff][^)]*\)\s*/g, ' ');
+        const author = normalizeAuthorName(cleaned);
         if (author) {
           out.author = author;
           break;
