@@ -219,6 +219,16 @@ export async function handleSmartInferFromSeed() {
     }
 
     if (seedRes.found && seedRes.chapters.length >= 2) {
+      const lastUrl = ($('smart-last-url')?.value || '').trim();
+      if (lastUrl && /^https?:\/\//i.test(lastUrl)) {
+        const ranged = generateNumericUrlRange(firstUrl, lastUrl, 2000);
+        if (ranged.valid && ranged.chapters.length > seedRes.chapters.length) {
+          state.smartAssistantOpen = false;
+          await applySmartChaptersList(ranged.chapters, { sourceLabel: 'numeric-range' });
+          actionHooks.renderSmartAssistant?.();
+          return;
+        }
+      }
       state.smartDiagnostics = {
         ...(state.smartDiagnostics || {}),
         confidence: seedRes.confidence,
@@ -246,6 +256,17 @@ export async function handleSmartInferFromSeed() {
       });
       actionHooks.renderSmartAssistant?.();
       return;
+    }
+
+    const fallbackLastUrl = ($('smart-last-url')?.value || '').trim();
+    if (fallbackLastUrl && /^https?:\/\//i.test(fallbackLastUrl)) {
+      const ranged = generateNumericUrlRange(firstUrl, fallbackLastUrl, 2000);
+      if (ranged.valid && ranged.chapters.length >= 2) {
+        state.smartAssistantOpen = false;
+        await applySmartChaptersList(ranged.chapters, { sourceLabel: 'numeric-range' });
+        actionHooks.renderSmartAssistant?.();
+        return;
+      }
     }
 
     // Seed was NOT on the index page: inspect the 1st chapter itself for <select> or "Next"

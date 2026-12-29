@@ -574,3 +574,30 @@ test('AI Refine button appears when an AI result exists and sends previousPlan w
   assert.equal(state.aiResult.ok, true);
   assert.equal(state.aiResult.plan.excludeSelector, '.translator-note');
 });
+
+test('renderSmartAssistant shows aiBadgeFallbackModel badge when fallbackModelUsed is present', () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  state.aiAssistantOpen = true;
+  state.aiResult = {
+    ok: true,
+    stepsUsed: 1,
+    fallbackModelUsed: 'gemini-2.5-flash',
+    plan: {
+      strategy: 'css_links',
+      listSelector: '.toc a'
+    },
+    validation: {
+      valid: true,
+      chapters: [
+        { url: 'https://fb.example/c/1', displayTitle: 'Ch 1' },
+        { url: 'https://fb.example/c/2', displayTitle: 'Ch 2' }
+      ],
+      contentChars: 500,
+      filteredNoiseCount: 0,
+      reorderedToAscending: false
+    }
+  };
+  renderSmartAssistant();
+  assert.match(globalThis.document.getElementById('ai-result-area').textContent, /Fallback: gemini-2\.5-flash/);
+});

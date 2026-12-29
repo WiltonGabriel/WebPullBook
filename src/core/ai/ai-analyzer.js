@@ -72,7 +72,9 @@ Selector precision rules (CRITICAL):
 - Target ONLY primary reading links. NEVER include secondary download/export/action/icon links such as /pdf/, /epub/, /download/, /print/, comment links, or empty-text icon <a> tags inside list rows (use narrow "listSelector" like "... li > a:first-of-type" or set "urlExcludeRegex").
 - Inspect "sampleFirstHtml", "sampleLastHtml", "sampleHtml", "multiLinkRows", "emptyTextCount", "actionLinkCount", and "primaryLinkSelectorHint" carefully! If a row puts a date inside <a> (e.g. <span class="epl-date">junho 21, 2026</span>), set "titleExcludeSelector" (or "titleSelector") so dates are NOT included in chapter titles.
 - If "existingExtraction.isDedicatedParser" is true in the digest, a native adapter is already active; do not propose a noisier or broader selector than what already works.
-- For "contentSelector", pick the wrapper covering the ENTIRE chapter prose/images (NEVER a single intro paragraph, summary box, or header cell). Always inspect "chapterPreview.chars" vs "chapterPreview.baselineChars" via "test_rule", and leave "contentSelector" empty ("") if default extraction already captures the full chapter.
+- For "contentSelector", pick the wrapper covering the ENTIRE chapter prose/images (NEVER a single intro paragraph, summary box, or header cell). Always inspect "chapterPreview.chars" vs "chapterPreview.baselineChars" and "chapterPreview.stripPreview" via "test_rule", and leave "contentSelector" empty ("") if default extraction already captures the full chapter.
+- Use "index.metadataHints" ("authorCandidates", "synopsisCandidates") to fill "authorSelector" / "synopsisSelector" when default metadata is missing or noisy.
+- Check "index.paginationHints": static pagination ("nextPageUrl") and collapsed volume accordions ("volumeAccordionCount") are followed automatically by WebPullBook; when "hasLoadMoreButton" is true on a site with sequential numeric chapter URLs, you may return "url_template" with "{N}", "minChapter", and "maxChapter".
 
 Read-only DOM tools (OPTIONAL — max 4 steps total):
 Before submitting your final rule, you MAY call a read-only local DOM tool by returning ONE JSON object:
@@ -204,7 +206,8 @@ export function validateAiExtractionPlan(
         const baseline = computeBaselineChapterCoverage(chapterDoc, chapterUrl || indexUrl);
         const cov = measureContentRootCoverage(resolvedRoot, {
           chapterUrl: chapterUrl || indexUrl,
-          excludeSelector: plan.excludeSelector
+          excludeSelector: plan.excludeSelector,
+          stripPatterns: plan.stripPatterns || ''
         });
         contentChars = cov.chars;
         const truncErr = checkContentCoverageError({
@@ -214,6 +217,15 @@ export function validateAiExtractionPlan(
           baselineChars: baseline.chars
         });
         if (truncErr) errors.push(truncErr);
+        if (
+          cov.stripPreview &&
+          cov.stripPreview.beforeChars >= 600 &&
+          cov.stripPreview.afterChars < cov.stripPreview.beforeChars * 0.55
+        ) {
+          errors.push(
+            `stripPatterns removed too much prose (${cov.stripPreview.strippedPct}% dropped: ${cov.stripPreview.beforeChars} -> ${cov.stripPreview.afterChars} chars). Anchor regexes to complete boilerplate lines only.`
+          );
+        }
       } else {
         contentChars = Array.from(nodes).reduce((sum, n) => sum + normalizeSpaces(n.textContent).length, 0);
       }
@@ -517,6 +529,7 @@ export async function analyzePageWithAi({
   let validation = null;
   let retried = false;
   let stepsUsed = 0;
+  let fallbackModelUsed = '';
 
   for (let step = 1; step <= maxLoopSteps; step++) {
     stepsUsed = step;
@@ -536,9 +549,14 @@ export async function analyzePageWithAi({
         ? { userPrompt: messages[0].content }
         : { userPrompt: initialPrompt, messages }),
       ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+      allowModelFallback: true,
+      onLog,
       signal,
       fetchImpl
     });
+    if (raw?._fallbackModelUsed) {
+      fallbackModelUsed = raw._fallbackModelUsed;
+    }
 
     const action = String(raw?.action || '').trim();
     onLog?.(
@@ -629,6 +647,7 @@ export async function analyzePageWithAi({
     validation,
     retried,
     stepsUsed,
-    toolTrace
+    toolTrace,
+    ...(fallbackModelUsed ? { fallbackModelUsed } : {})
   };
 }

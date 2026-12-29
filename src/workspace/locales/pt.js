@@ -949,6 +949,7 @@ export const PT_MESSAGES = {
   msgDomainRulesImported: '{count} regra(s) de domínio importada(s).',
   btnSmartAiRefine: 'Refinar com IA',
   aiBadgeStepsUsed: '{count} etapas de verificação',
+  aiBadgeFallbackModel: 'Fallback: {model}',
   aiProgressStepAnalyze: 'Etapa {step}/{maxSteps}: analisando estrutura da página...',
   aiProgressStepInspect: 'Etapa {step}/{maxSteps}: inspecionando HTML ({detail})...',
   aiProgressStepTest: 'Etapa {step}/{maxSteps}: testando regra localmente ({detail} caps)...',

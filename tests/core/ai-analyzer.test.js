@@ -333,8 +333,8 @@ test('listAiProviderModels filters non-text models and testAiProviderConnection 
         ]
       })
   });
-  assert.deepEqual(geminiListed.models, ['gemini-3.6-flash', 'gemini-2.5-flash', 'gemini-2.5-pro']);
-  assert.equal(geminiListed.recommendedModel, 'gemini-3.6-flash');
+  assert.deepEqual(geminiListed.models, ['gemini-2.5-flash', 'gemini-3.6-flash', 'gemini-2.5-pro']);
+  assert.equal(geminiListed.recommendedModel, 'gemini-2.5-flash');
 
   // Ollama auto-fills first local model when configured model is empty or absent
   const ollamaConn = await testAiProviderConnection({
@@ -388,7 +388,7 @@ test('listAiProviderModels filters non-text models and testAiProviderConnection 
     capturedErr.message,
     'Google Gemini HTTP 503 (UNAVAILABLE): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.'
   );
-  assert.deepEqual(capturedErr.availableModels, ['gemini-3.6-flash', 'gemini-2.5-flash']);
+  assert.deepEqual(capturedErr.availableModels, ['gemini-2.5-flash', 'gemini-3.6-flash']);
 });
 
 test('buildAiDomDigest flags multi-link rows, action links, and last samples; validator triggers retry and normalizes descending order', async () => {
@@ -779,4 +779,162 @@ test('callAiProvider retries transient HTTP 503 and succeeds on recovery', async
   });
   assert.equal(calls, 2);
   assert.deepEqual(parsed, { ok: true });
+});
+
+test('AI digest handles >600 links and div prose; test_rule dry-runs stripPatterns and guards over-stripping', () => {
+  const manyLinks = Array.from({ length: 700 }, (_, i) => `<a href="/reader/${i + 1}">Chapter ${i + 1}</a>`).join('');
+  const indexDoc = new DOMParser().parseFromString(`<html><body><main><div class="chapter">${manyLinks}</div></main></body></html>`, 'text/html');
+  const chBody = Array.from(
+    { length: 8 },
+    (_, i) => `<div id="paragraph-${i}" role="button"><span>Paragraph ${i} with enough readable prose, commas, and clear dialogue for testing.</span></div>`
+  ).join('');
+  const chapterDoc = new DOMParser().parseFromString(
+    `<html><body><article id="chapter-body">${chBody}<p>Translator Note: Join our Discord!</p></article></body></html>`,
+    'text/html'
+  );
+
+  const digest = buildAiDomDigest({
+    indexDoc,
+    indexUrl: 'https://example.com/page/1',
+    chapterDoc,
+    chapterUrl: 'https://example.com/reader/1'
+  });
+  assert.ok(digest.index.linkClusters.some((c) => c.count === 700), 'Digest must keep clusters up to 5000 links');
+  assert.ok(digest.chapter.proseCandidates.length >= 1, 'Digest must surface div-paragraph prose candidates');
+
+  const safeStrip = executeAiToolCall(
+    {
+      action: 'test_rule',
+      rule: {
+        listSelector: '.chapter a',
+        contentSelector: '#chapter-body',
+        stripPatterns: 'Translator Note: Join our Discord!'
+      }
+    },
+    { indexDoc, indexUrl: 'https://example.com/page/1', chapterDoc, chapterUrl: 'https://example.com/reader/1' }
+  );
+  assert.equal(safeStrip.ok, true);
+  assert.ok(safeStrip.chapterPreview.stripPreview.removedBlocks >= 1);
+  assert.ok(safeStrip.chapterPreview.stripPreview.afterChars < safeStrip.chapterPreview.stripPreview.beforeChars);
+
+  const destructiveStrip = executeAiToolCall(
+    {
+      action: 'test_rule',
+      rule: {
+        listSelector: '.chapter a',
+        contentSelector: '#chapter-body',
+        stripPatterns: '/.*/g'
+      }
+    },
+    { indexDoc, indexUrl: 'https://example.com/page/1', chapterDoc, chapterUrl: 'https://example.com/reader/1' }
+  );
+  assert.equal(destructiveStrip.ok, false);
+  assert.ok(destructiveStrip.errors.some((e) => /stripPatterns removed too much prose/i.test(e)));
+});
+
+test('callAiProvider falls back to healthy Gemini model on persistent HTTP 503/404', async () => {
+  const { callAiProvider } = await import('../../src/core/ai/ai-client.js');
+  const seenUrls = [];
+  const res = await callAiProvider({
+    provider: 'gemini',
+    apiKey: 'AIzaTestKey',
+    model: 'gemini-unavailable-model',
+    systemPrompt: 'sys',
+    userPrompt: 'usr',
+    maxRetries: 0,
+    allowModelFallback: true,
+    fetchImpl: async (url) => {
+      const s = String(url);
+      seenUrls.push(s);
+      if (s.includes('/models/gemini-unavailable-model:')) {
+        return jsonResponse({ error: { code: 404, message: 'Model not found' } }, 404);
+      }
+      if (s.endsWith('/models')) {
+        return jsonResponse({
+          models: [
+            { name: 'models/gemini-unavailable-model', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }
+          ]
+        });
+      }
+      return jsonResponse({
+        candidates: [{ content: { parts: [{ text: '{"ok": true}' }] } }]
+      });
+    }
+  });
+  assert.deepEqual(res, { ok: true });
+  assert.equal(res._fallbackModelUsed, 'gemini-2.5-flash');
+  assert.ok(seenUrls.some((u) => u.includes('/models/gemini-2.5-flash:generateContent')));
+});
+
+test('AI digest emits metadataHints/paginationHints, whole-block strip removes formatted notes, and validator rejects over-stripping', async () => {
+  const { applyCustomTextStripPatterns } = await import('../../src/core/parser-engine.js');
+  const indexDoc = new DOMParser().parseFromString(
+    `<html><body><main>
+      <h1>Book Title</h1>
+      <div class="writer-author">Author: Jane Doe</div>
+      <div class="book-synopsis">An epic journey across uncharted oceans where forgotten kingdoms rise once more.</div>
+      <div class="toc">
+        <a href="/book/ch-1">Chapter 1</a>
+        <a href="/book/ch-2">Chapter 2</a>
+        <a href="/book/ch-3">Chapter 3</a>
+      </div>
+      <button>Load 20 more</button>
+    </main></body></html>`,
+    'text/html'
+  );
+  const digest = buildAiDomDigest({ indexDoc, indexUrl: 'https://example.com/book' });
+  assert.equal(digest.index.metadataHints.authorCandidates?.[0]?.text, 'Author: Jane Doe');
+  assert.ok(digest.index.metadataHints.synopsisCandidates?.length >= 1);
+  assert.equal(digest.index.paginationHints.hasLoadMoreButton, true);
+
+  const chapterDoc = new DOMParser().parseFromString(
+    `<html><body><article class="chapter-body">
+      <p><strong>Translator:</strong> TestGroup</p>
+      <p>${'A long readable story paragraph with clear punctuation, vivid imagery, and smooth pacing. '.repeat(12)}</p>
+    </article></body></html>`,
+    'text/html'
+  );
+  const nodes = Array.from(chapterDoc.querySelectorAll('p'));
+  applyCustomTextStripPatterns(nodes, 'Translator: TestGroup');
+  assert.equal(nodes.length, 1, 'Whole-block strip must remove formatted <strong>Translator:</strong> block cleanly');
+
+  const badPlan = validateAiExtractionPlan(
+    {
+      supported: true,
+      needsDedicatedParser: false,
+      strategy: 'css_links',
+      listSelector: '.toc a',
+      contentSelector: '.chapter-body',
+      stripPatterns: '/.*/g'
+    },
+    { indexDoc, indexUrl: 'https://example.com/book', chapterDoc, chapterUrl: 'https://example.com/book/ch-1' }
+  );
+  assert.equal(badPlan.valid, false);
+  assert.ok(badPlan.errors.some((e) => /stripPatterns removed too much prose/i.test(e)));
+});
+
+test('listAiProviderModels filters non-text Gemini models and prefers stable fallback models', async () => {
+  const { listAiProviderModels } = await import('../../src/core/ai/ai-client.js');
+  const listed = await listAiProviderModels({
+    provider: 'gemini',
+    apiKey: 'AIzaTestKey',
+    fetchImpl: async () =>
+      jsonResponse({
+        models: [
+          { name: 'models/gemini-omni-flash-preview', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-3.1-flash-image', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/lyria-3-pro-preview', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-transcribe-1', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-nano-banana-3', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/antigravity-preview-05-2026', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-3.1-pro-preview-customtools', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }
+        ]
+      })
+  });
+  assert.equal(listed.recommendedModel, 'gemini-2.5-flash');
+  assert.deepEqual(listed.models, ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash']);
 });

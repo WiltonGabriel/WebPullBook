@@ -431,6 +431,12 @@ export function wireSmartAssistantEvents() {
 
   $('btn-smart-infer')?.addEventListener('click', handleSmartInferFromSeed);
   $('btn-smart-stop-crawl')?.addEventListener('click', handleSmartStopNextCrawl);
+  $('smart-last-url')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSmartGenerateRange();
+    }
+  });
   $('btn-smart-generate-range')?.addEventListener('click', handleSmartGenerateRange);
   $('btn-smart-visual-assist')?.addEventListener('click', () => state.onSmartPickRequested?.('list'));
   $('btn-smart-test-selectors')?.addEventListener('click', () =>

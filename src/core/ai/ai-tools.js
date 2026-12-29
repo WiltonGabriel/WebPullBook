@@ -2,6 +2,7 @@
  * Read-only local DOM inspection and rule-dry-run tools invoked by the agentic AI loop.
  * Never executes arbitrary scripts or external fetches; operates only on parsed DOM trees.
  */
+import { applyCustomTextStripPatterns } from '../parser/base-parser.js';
 import {
   extractChapterWithDeclarativeRule,
   extractChaptersWithDeclarativeRule,
@@ -75,10 +76,14 @@ function handleInspectHtml(args, { indexDoc, chapterDoc }) {
 /**
  * Measures sanitized text characters and image count for a candidate chapter content root.
  */
-export function measureContentRootCoverage(root, { chapterUrl = '', excludeSelector = '', chapterTitle = '' } = {}) {
-  if (!root) return { chars: 0, images: 0, cleanText: '' };
+export function measureContentRootCoverage(
+  root,
+  { chapterUrl = '', excludeSelector = '', chapterTitle = '', stripPatterns = '' } = {}
+) {
+  if (!root) return { chars: 0, images: 0, cleanText: '', stripPreview: null };
   let cleanText = normalizeSpaces(root.textContent || '');
   let images = root.tagName?.toUpperCase?.() === 'IMG' ? 1 : root.querySelectorAll?.('img')?.length || 0;
+  let stripPreview = null;
   try {
     const sanitizer = new HtmlSanitizer({
       removeNavLinks: true,
@@ -86,12 +91,29 @@ export function measureContentRootCoverage(root, { chapterUrl = '', excludeSelec
       chapterTitle: chapterTitle || ''
     });
     const clean = sanitizer.sanitize(root, chapterUrl || 'https://localhost/');
-    cleanText = normalizeSpaces((clean.nodes || []).map((n) => n.textContent || '').join(' '));
+    const nodes = Array.isArray(clean.nodes) ? clean.nodes : [];
+    const beforeChars = normalizeSpaces(nodes.map((n) => n.textContent || '').join(' ')).length;
+    const beforeCount = nodes.length;
+    const hasStrip = Boolean(String(stripPatterns || '').trim());
+    if (hasStrip) {
+      applyCustomTextStripPatterns(nodes, stripPatterns);
+    }
+    cleanText = normalizeSpaces(nodes.map((n) => n.textContent || '').join(' '));
     images = Array.isArray(clean.images) ? clean.images.length : images;
+    if (hasStrip) {
+      const afterChars = cleanText.length;
+      const strippedPct = beforeChars > 0 ? Number((((beforeChars - afterChars) / beforeChars) * 100).toFixed(1)) : 0;
+      stripPreview = {
+        beforeChars,
+        afterChars,
+        removedBlocks: Math.max(0, beforeCount - nodes.length),
+        strippedPct
+      };
+    }
   } catch {
     // Keep raw normalized text length if sanitizer throws on edge fixture
   }
-  return { chars: cleanText.length, images, cleanText };
+  return { chars: cleanText.length, images, cleanText, stripPreview };
 }
 
 /**
@@ -155,7 +177,8 @@ function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl }) {
       const cov = measureContentRootCoverage(chRes.contentRoot, {
         chapterUrl: chapterUrl || indexUrl,
         excludeSelector: rule.excludeSelector,
-        chapterTitle: chRes.chapterTitle || ''
+        chapterTitle: chRes.chapterTitle || '',
+        stripPatterns: rule.stripPatterns || ''
       });
       const truncErr = checkContentCoverageError({
         selector: rule.contentSelector,
@@ -164,6 +187,15 @@ function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl }) {
         baselineChars: baseline.chars
       });
       if (truncErr) errors.push(truncErr);
+      if (
+        cov.stripPreview &&
+        cov.stripPreview.beforeChars >= 600 &&
+        cov.stripPreview.afterChars < cov.stripPreview.beforeChars * 0.55
+      ) {
+        errors.push(
+          `stripPatterns removed too much prose (${cov.stripPreview.strippedPct}% dropped: ${cov.stripPreview.beforeChars} -> ${cov.stripPreview.afterChars} chars). Anchor regexes to complete boilerplate lines only.`
+        );
+      }
       chapterPreview = {
         chapterTitle: chRes.chapterTitle || '',
         chars: cov.chars,
@@ -171,7 +203,8 @@ function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl }) {
         baselineChars: baseline.chars,
         coverageRatio: baseline.chars > 0 ? Number((cov.chars / baseline.chars).toFixed(2)) : 1,
         excerptStart: cov.cleanText.slice(0, 140),
-        excerptEnd: cov.cleanText.length > 160 ? cov.cleanText.slice(-140) : ''
+        excerptEnd: cov.cleanText.length > 160 ? cov.cleanText.slice(-140) : '',
+        ...(cov.stripPreview ? { stripPreview: cov.stripPreview } : {})
       };
     }
   }

@@ -3,12 +3,14 @@
  */
 import { normalizeSpaces } from '../text-utils.js';
 
+export const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+
 export const AI_PROVIDERS = {
   gemini: {
     id: 'gemini',
     label: 'Google Gemini',
     defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-    defaultModel: 'gemini-3.6-flash',
+    defaultModel: 'gemini-2.5-flash',
     requiresKey: true,
     isLocal: false
   },
@@ -129,7 +131,7 @@ export function formatAiHttpError(cfg, status, statusText, rawBody) {
 }
 
 function isGeminiTextModel(name) {
-  return !/(?:embedding|imagen|veo|aqa|tts|audio|robotics|computer-use|learnlm)/i.test(name);
+  return !/(?:embedding|imagen|veo|aqa|tts|audio|robotics|computer-use|learnlm|omni|image|nano-banana|lyria|transcribe|antigravity|customtools)/i.test(name);
 }
 
 function isOpenAiChatModel(id) {
@@ -139,10 +141,13 @@ function isOpenAiChatModel(id) {
 function sortGeminiModels(models) {
   const rank = (name) => {
     const lower = name.toLowerCase();
-    if (lower.includes('flash') && !lower.includes('lite')) return 0;
-    if (lower.includes('flash')) return 1;
-    if (lower.includes('pro')) return 2;
-    return 3;
+    const stableIdx = GEMINI_FALLBACK_MODELS.indexOf(lower);
+    if (stableIdx !== -1) return stableIdx;
+    if (lower.includes('flash') && !lower.includes('lite') && !lower.includes('preview') && !lower.includes('latest')) return 10;
+    if (lower.includes('flash') && !lower.includes('lite')) return 11;
+    if (lower.includes('flash')) return 12;
+    if (lower.includes('pro')) return 13;
+    return 14;
   };
   return [...models].sort((a, b) => rank(a) - rank(b) || b.localeCompare(a));
 }
@@ -331,6 +336,8 @@ export async function callAiProvider({
   timeoutMs = DEFAULT_AI_TIMEOUT_MS,
   maxRetries = DEFAULT_AI_MAX_RETRIES,
   retryDelayMs = DEFAULT_AI_RETRY_DELAY_MS,
+  allowModelFallback = false,
+  onLog = null,
   signal,
   fetchImpl = globalThis.fetch
 }) {
@@ -450,6 +457,64 @@ export async function callAiProvider({
       const errText = await res.text().catch(() => '');
       const httpErr = new Error(formatAiHttpError(cfg, res.status, res.statusText, errText));
       httpErr.status = res.status;
+
+      if (
+        allowModelFallback &&
+        cfg.id === 'gemini' &&
+        (res.status === 503 || res.status === 404) &&
+        !signal?.aborted
+      ) {
+        let candidates = GEMINI_FALLBACK_MODELS.filter((m) => m !== resolvedModel);
+        try {
+          const listed = await listAiProviderModels({
+            provider: cfg.id,
+            apiKey: trimmedKey,
+            baseUrl: endpointBase,
+            timeoutMs: Math.min(reqTimeout.resolvedTimeoutMs, 15000),
+            signal,
+            fetchImpl
+          });
+          if (listed.models?.length > 0) {
+            const available = listed.models.filter((m) => m !== resolvedModel);
+            const preferred = GEMINI_FALLBACK_MODELS.filter((m) => available.includes(m));
+            candidates = preferred.length > 0 ? preferred : available;
+          }
+        } catch {
+          // Keep static GEMINI_FALLBACK_MODELS if model listing fails
+        }
+        const fallbackModel = candidates[0];
+        if (fallbackModel) {
+          onLog?.(
+            `[AI] Modelo "${resolvedModel}" indisponível (HTTP ${res.status}); tentando fallback "${fallbackModel}"...`,
+            'warn'
+          );
+          const fallbackRes = await callAiProvider({
+            provider: cfg.id,
+            apiKey: trimmedKey,
+            baseUrl: endpointBase,
+            model: fallbackModel,
+            systemPrompt,
+            userPrompt,
+            messages,
+            timeoutMs,
+            maxRetries: 0,
+            retryDelayMs: 0,
+            allowModelFallback: false,
+            onLog,
+            signal,
+            fetchImpl
+          });
+          if (fallbackRes && typeof fallbackRes === 'object') {
+            Object.defineProperty(fallbackRes, '_fallbackModelUsed', {
+              value: fallbackModel,
+              enumerable: false,
+              configurable: true
+            });
+          }
+          return fallbackRes;
+        }
+      }
+
       throw httpErr;
     }
 

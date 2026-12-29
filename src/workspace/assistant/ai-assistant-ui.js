@@ -267,6 +267,9 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
       $('smart-ai-digest-preview').textContent = res?.digest ? JSON.stringify(res.digest, null, 2) : '';
     }
 
+    if (res.fallbackModelUsed) {
+      appendLog(`[AI] Resposta obtida via modelo de fallback: ${res.fallbackModelUsed}.`, 'info');
+    }
     if (res.ok) {
       appendLog(
         `[AI] Plano validado (${res.validation.chapters.length} capítulo(s), estratégia: ${res.plan.strategy}).`,
@@ -353,6 +356,7 @@ export function renderAiAssistantCard() {
   let resultCard;
   if (aiRes.ok) {
     const badges = [];
+    if (aiRes.fallbackModelUsed) badges.push(t('aiBadgeFallbackModel', { model: aiRes.fallbackModelUsed }));
     if (aiRes.stepsUsed > 1) badges.push(t('aiBadgeStepsUsed', { count: aiRes.stepsUsed }));
     if (aiRes.validation?.contentChars > 0) badges.push(`~${aiRes.validation.contentChars} chars`);
     if (aiRes.plan?.requiresTabRender) badges.push('SPA / Tab');

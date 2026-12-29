@@ -949,6 +949,7 @@ export const EN_MESSAGES = {
   msgDomainRulesImported: 'Imported {count} domain rule(s).',
   btnSmartAiRefine: 'Refine with AI',
   aiBadgeStepsUsed: '{count} verification steps',
+  aiBadgeFallbackModel: 'Fallback: {model}',
   aiProgressStepAnalyze: 'Step {step}/{maxSteps}: analyzing page structure...',
   aiProgressStepInspect: 'Step {step}/{maxSteps}: inspecting HTML ({detail})...',
   aiProgressStepTest: 'Step {step}/{maxSteps}: dry-running rule ({detail} ch)...',

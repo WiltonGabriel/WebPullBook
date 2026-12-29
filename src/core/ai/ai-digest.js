@@ -64,7 +64,7 @@ function summarizeLinkClusters(doc, indexUrl) {
         };
       })
       .filter(Boolean);
-    if (links.length < 3 || links.length > 600) continue;
+    if (links.length < 3 || links.length > 5000) continue;
 
     // Skip bloated wrapper nodes covering too many links when a tighter descendant exists
     const hasTighter = Array.from(el.children).some((child) => child.querySelectorAll('a[href]').length >= links.length * 0.8);
@@ -209,9 +209,22 @@ function summarizeProseCandidates(doc) {
   };
 
   if (smartRoot) pushCandidate(smartRoot, true);
-  for (const el of root.querySelectorAll('article, main, .chapter-content, .reading-content, .entry-content, section, div')) {
+  for (const el of root.querySelectorAll(
+    'article, main, .chapter-content, .reading-content, .entry-content, section, div'
+  )) {
     if (list.length >= 12) break;
-    if (el.querySelectorAll('p').length >= 2 || el.querySelectorAll('img').length >= 2) {
+    const pCount = el.querySelectorAll('p').length;
+    const imgCount = el.querySelectorAll('img').length;
+    const hasDivProse =
+      pCount < 2 &&
+      el.querySelectorAll('div').length >= 4 &&
+      Array.from(el.querySelectorAll('div')).filter(
+        (d) => !d.querySelector('p, div, ul, ol, table') && normalizeSpaces(d.textContent).length >= 15
+      ).length >= 4;
+    const rawTxt = el.textContent || '';
+    const hasNewlineProse =
+      pCount < 2 && (rawTxt.match(/\r?\n/g) || []).length >= 3 && normalizeSpaces(rawTxt).length >= 280;
+    if (pCount >= 2 || imgCount >= 2 || hasDivProse || hasNewlineProse) {
       pushCandidate(el, false);
     }
   }
@@ -263,21 +276,73 @@ export function buildAiDomDigest({
       if (selectMenus.length >= 3) break;
     }
 
-    for (const btn of indexDoc.querySelectorAll('button, .pagination a, a.next')) {
+    for (const btn of indexDoc.querySelectorAll(
+      'button, .pagination a, .c-pager a, .paginate a, nav[aria-label*="pag" i] a, a.next, a[href*="tab="]'
+    )) {
       const t = normalizeSpaces(btn.textContent || '');
       if (!t || t.length > 50) continue;
-      if (/(?:mostrar|carregar|more|next|pr[óo]xim|p[áa]gina|page|\d+)/i.test(t)) {
+      if (/(?:mostrar|carregar|more|next|pr[óo]xim|p[áa]gina|page|次へ|下一页|다음|table\s+of\s+contents|\d+)/i.test(t)) {
         paginationButtons.push({
           tag: btn.tagName.toLowerCase(),
           text: t,
           selector: buildReadableSelector(btn, indexDoc)
         });
-        if (paginationButtons.length >= 4) break;
+        if (paginationButtons.length >= 6) break;
       }
     }
   }
 
   const h1El = indexDoc?.querySelector?.('h1') || null;
+  const authorCandidates = [];
+  const synopsisCandidates = [];
+  if (indexDoc?.querySelectorAll) {
+    const seenAuthorSel = new Set();
+    for (const el of indexDoc.querySelectorAll('[rel="author"], [class*="author" i], [itemprop="author"]')) {
+      if (el.closest('header, footer, nav, aside, #comments, .comments')) continue;
+      const text = normalizeSpaces(el.textContent || '');
+      if (!text || text.length > 80) continue;
+      const selector = buildReadableSelector(el, indexDoc);
+      if (!selector || seenAuthorSel.has(selector)) continue;
+      seenAuthorSel.add(selector);
+      authorCandidates.push({ selector, text });
+      if (authorCandidates.length >= 3) break;
+    }
+
+    const seenSynSel = new Set();
+    for (const el of indexDoc.querySelectorAll(
+      '[itemprop="description"], [class*="synopsis" i], [class*="description" i], [class*="summary" i], [class*="abstract" i]'
+    )) {
+      if (el.closest('header, footer, nav, aside, #comments, .comments')) continue;
+      const text = normalizeSpaces(el.textContent || '');
+      if (text.length < 40) continue;
+      const selector = buildReadableSelector(el, indexDoc);
+      if (!selector || seenSynSel.has(selector)) continue;
+      seenSynSel.add(selector);
+      synopsisCandidates.push({ selector, excerpt: text.slice(0, 100) });
+      if (synopsisCandidates.length >= 2) break;
+    }
+  }
+
+  const nextPagEl = indexDoc?.querySelector?.(
+    'a[rel="next"], .pagination a.next, .nav-links a.next, [class*="pager" i] a[class*="next" i], [class*="paginate" i] a[class*="next" i]'
+  );
+  const paginationHints = {
+    nextPageUrl: nextPagEl?.getAttribute?.('href') ? resolveSafeHttpUrl(nextPagEl.getAttribute('href'), safeIndexUrl) || '' : '',
+    hasLoadMoreButton: paginationButtons.some((b) => /(?:load|more|carregar|mostrar)/i.test(b.text)),
+    volumeAccordionCount: indexDoc
+      ? Array.from(indexDoc.querySelectorAll('a[href*="?"]')).filter((a) => {
+          const t = normalizeSpaces(a.textContent || '');
+          return t.length <= 80 && /\b(?:vol(?:ume)?\.?\s*\d+|book\s*\d+|livro\s*\d+)/i.test(t);
+        }).length
+      : 0
+  };
+
+  const chapterH1El = chapterDoc?.querySelector?.('h1') || null;
+  const chapterH1InHeader = Boolean(chapterH1El?.closest?.('header, nav'));
+  const chapterH2El =
+    !chapterH1El || chapterH1InHeader
+      ? chapterDoc?.querySelector?.('h2[class*="episode" i], h2[class*="chapter" i], main h2, article h2') || null
+      : null;
 
   return {
     index: {
@@ -285,8 +350,11 @@ export function buildAiDomDigest({
       title: normalizeSpaces(indexDoc?.title || '').slice(0, 120),
       h1: normalizeSpaces(h1El?.textContent || '').slice(0, 120),
       metadataHints: {
-        h1Selector: h1El ? buildReadableSelector(h1El, indexDoc) : ''
+        h1Selector: h1El ? buildReadableSelector(h1El, indexDoc) : '',
+        ...(authorCandidates.length > 0 ? { authorCandidates } : {}),
+        ...(synopsisCandidates.length > 0 ? { synopsisCandidates } : {})
       },
+      paginationHints,
       hasMain: Boolean(indexDoc?.querySelector?.('main')),
       hasArticle: Boolean(indexDoc?.querySelector?.('article')),
       linkClusters: indexDoc && safeIndexUrl ? summarizeLinkClusters(indexDoc, safeIndexUrl) : [],
@@ -307,7 +375,13 @@ export function buildAiDomDigest({
       ? {
           url: resolveSafeHttpUrl(chapterUrl) || '',
           title: normalizeSpaces(chapterDoc.title || '').slice(0, 120),
-          h1: normalizeSpaces(chapterDoc.querySelector?.('h1')?.textContent || '').slice(0, 120),
+          h1: normalizeSpaces(chapterH1El?.textContent || '').slice(0, 120),
+          ...(chapterH2El
+            ? {
+                h2: normalizeSpaces(chapterH2El.textContent || '').slice(0, 120),
+                h2Selector: buildReadableSelector(chapterH2El, chapterDoc)
+              }
+            : {}),
           proseCandidates: summarizeProseCandidates(chapterDoc),
           nextCandidates: Array.from(chapterDoc.querySelectorAll?.('a[href], button') || [])
             .filter((el) => {
