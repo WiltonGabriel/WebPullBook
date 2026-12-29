@@ -242,5 +242,137 @@
         "volume": "Volume 01"
       }
     ]
+  },
+  "syosetu": {
+    "parserId": "syosetu",
+    "startingUrl": "https://ncode.syosetu.com/n0000aa/",
+    "title": "星降る迷宮の物語",
+    "author": "山田太郎",
+    "language": "ja",
+    "genres": [],
+    "coverUrl": "https://sbo.syosetu.com/n0000aa/twitter.png",
+    "synopsis": "迷宮の最奥から始まる静かな冒険譚。",
+    "chapters": [
+      {
+        "url": "https://ncode.syosetu.com/n0000aa/1/",
+        "displayTitle": "０話 始まりの朝",
+        "volume": "第1章 旅立ち"
+      },
+      {
+        "url": "https://ncode.syosetu.com/n0000aa/2/",
+        "displayTitle": "１話 最初の街",
+        "volume": "第1章 旅立ち"
+      }
+    ]
+  },
+  "webtoons": {
+    "parserId": "webtoons",
+    "startingUrl": "https://www.webtoons.com/en/action/skyward-forge/list?title_no=1",
+    "title": "Skyward Forge",
+    "author": "Studio North",
+    "language": "en",
+    "genres": ["Action"],
+    "coverUrl": "https://cdn.webtoons.example/cover.jpg",
+    "synopsis": "Forging legends above the clouds.",
+    "chapters": [
+      {
+        "url": "https://www.webtoons.com/en/action/skyward-forge/episode-1/viewer?title_no=1&episode_no=1",
+        "displayTitle": "Episode 1",
+        "volume": "Volume 01"
+      },
+      {
+        "url": "https://www.webtoons.com/en/action/skyward-forge/episode-2/viewer?title_no=1&episode_no=2",
+        "displayTitle": "Episode 2",
+        "volume": "Volume 01"
+      }
+    ]
+  },
+  "faloo": {
+    "parserId": "faloo",
+    "startingUrl": "https://b.faloo.com/9001.html",
+    "title": "星辰之主",
+    "author": "青空笔客",
+    "language": "zh",
+    "genres": ["玄幻", "系统"],
+    "coverUrl": "https://img.faloo.example/cover.jpg",
+    "synopsis": "一个关于星辰与法则的故事。",
+    "chapters": [
+      {
+        "url": "https://b.faloo.com/9001_1.html",
+        "displayTitle": "第1章 觉醒",
+        "volume": "Volume 01"
+      },
+      {
+        "url": "https://b.faloo.com/9001_2.html",
+        "displayTitle": "第2章 试炼",
+        "volume": "Volume 01"
+      }
+    ]
+  },
+  "alphapolis": {
+    "parserId": "alphapolis",
+    "startingUrl": "https://www.alphapolis.co.jp/novel/1/2",
+    "title": "異世界の灯台守",
+    "author": "佐藤花子",
+    "language": "ja",
+    "genres": ["ファンタジー", "冒険"],
+    "coverUrl": "https://cdn.alphapolis.example/cover.jpg",
+    "synopsis": "静かな海に立つ灯台と旅人の記録。",
+    "chapters": [
+      {
+        "url": "https://www.alphapolis.co.jp/novel/1/2/episode/10",
+        "displayTitle": "霧の朝",
+        "volume": "第2章 海霧"
+      },
+      {
+        "url": "https://www.alphapolis.co.jp/novel/1/2/episode/11",
+        "displayTitle": "灯台の火",
+        "volume": "第2章 海霧"
+      }
+    ]
+  },
+  "webnovel": {
+    "parserId": "webnovel",
+    "startingUrl": "https://www.webnovel.com/book/1001/catalog",
+    "title": "Iron Lantern",
+    "author": "NorthStar",
+    "language": "en",
+    "genres": ["ACTION", "FANTASY"],
+    "coverUrl": "https://img.webnovel.example/cover.jpg",
+    "synopsis": "A courier carries an unbroken flame through winter.",
+    "chapters": [
+      {
+        "url": "https://www.webnovel.com/book/iron-lantern_1001/ch-1_2001",
+        "displayTitle": "Ch. 1 — First Ember",
+        "volume": "Volume 01"
+      },
+      {
+        "url": "https://www.webnovel.com/book/iron-lantern_1001/ch-2_2002",
+        "displayTitle": "Ch. 2 — Cold Road",
+        "volume": "Volume 01"
+      }
+    ]
+  },
+  "wuxiaworld": {
+    "parserId": "wuxiaworld",
+    "startingUrl": "https://www.wuxiaworld.com/novel/cloudblade",
+    "title": "Cloudblade",
+    "author": "WindReader",
+    "language": "en",
+    "genres": ["Xuanhuan"],
+    "coverUrl": "https://cdn.wuxiaworld.example/images/covers/cloudblade.webp",
+    "synopsis": "A swordsman climbs the silent peak.",
+    "chapters": [
+      {
+        "url": "https://www.wuxiaworld.com/novel/cloudblade/cb-chapter-1",
+        "displayTitle": "Chapter 1: Quiet Peak",
+        "volume": "Volume 01"
+      },
+      {
+        "url": "https://www.wuxiaworld.com/novel/cloudblade/cb-chapter-2",
+        "displayTitle": "Chapter 2: Blade Song",
+        "volume": "Volume 01"
+      }
+    ]
   }
 }

@@ -31,6 +31,12 @@ Adapters or structural layouts already implemented (with unit fixtures), awaitin
 | :--- | :--- | :--- | :--- | :--- |
 | Other WordPress novel theme clones (`.eplister`, `.ts-chl-collapsible`, `.epcontent`) | `wp-lightnovel` | Structural match | [wp-lightnovel-index.html](../tests/fixtures/wp-lightnovel-index.html) | Shares the same WordPress novel DOM layout as Central Novel; awaiting individual live reports. |
 | Bookkor-style Laravel/Inertia SSR novel portals (`.ep-chunk`, `article.novel-reader`) | `bookkor` | Structural match | [bookkor-index.html](../tests/fixtures/bookkor-index.html) | Extracts JSON-LD/Inertia metadata, paginated ascending episode lists (`?order=asc&page=`), `.nv-say` dialogue formatting, chapter-to-index resolution, and anti-scraping decoy fallback; awaiting broader live reports. |
+| Syosetu | `syosetu` | Structural match | [syosetu-index.html](../tests/fixtures/syosetu-index.html) | Extracts paginated chapter lists, arc headings, metadata, and clean `.p-novel__text` prose with `<ruby>` furigana support while excluding preface/afterword and bookmark widgets. |
+| WEBTOON | `webtoons` | Structural match | [webtoons-index.html](../tests/fixtures/webtoons-index.html) | Extracts paginated ascending episode lists, series metadata, and `#_imageList` comic panels using `data-url` lazy-image resolution. |
+| Faloo | `faloo` | Structural match | [faloo-index.html](../tests/fixtures/faloo-index.html) | Extracts GB2312 Chinese series metadata and free public chapter tables (`.DivTd3`) while skipping VIP tables and volume header links. |
+| AlphaPolis | `alphapolis` | Structural match | [alphapolis-index.html](../tests/fixtures/alphapolis-index.html) | Uses tab rendering for AWS WAF/Vue hydration, extracts free public episodes with arc headings, and skips rental-locked volume panels cleanly. |
+| WebNovel | `webnovel` | Structural match | [webnovel-index.html](../tests/fixtures/webnovel-index.html) | Resolves `/catalog` volume lists, skips `#i-lock` paid chapters, and extracts clean `.cha-words` prose without paragraph comment-count badges or infinite-scroll loaders. |
+| Wuxiaworld | `wuxiaworld` | Structural match | [wuxiaworld-index.html](../tests/fixtures/wuxiaworld-index.html) | Uses tab rendering for SPA hydration, skips Karma/wait-locked chapters, and strips inline comment-count badges from `.chapter-content`. |
 
 ## Potentially Compatible (Potencialmente Compatíveis)
 
@@ -66,4 +72,10 @@ Authoritative inventory of every parser module registered in [src/parsers/index.
 | `novelbin` | 2026-12-06 | [novelbin-index.html](../tests/fixtures/novelbin-index.html) | [novelbin-chapter.html](../tests/fixtures/novelbin-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
 | `mediawiki` | 2026-12-06 | [mediawiki-article.html](../tests/fixtures/mediawiki-article.html) | [mediawiki-book-index.html](../tests/fixtures/mediawiki-book-index.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
 | `bookkor` | 2026-12-15 | [bookkor-index.html](../tests/fixtures/bookkor-index.html) | [bookkor-chapter.html](../tests/fixtures/bookkor-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
+| `syosetu` | 2026-12-29 | [syosetu-index.html](../tests/fixtures/syosetu-index.html) | [syosetu-chapter.html](../tests/fixtures/syosetu-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
+| `webtoons` | 2026-12-29 | [webtoons-index.html](../tests/fixtures/webtoons-index.html) | [webtoons-chapter.html](../tests/fixtures/webtoons-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
+| `faloo` | 2026-12-29 | [faloo-index.html](../tests/fixtures/faloo-index.html) | [faloo-chapter.html](../tests/fixtures/faloo-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
+| `alphapolis` | 2026-12-29 | [alphapolis-index.html](../tests/fixtures/alphapolis-index.html) | [alphapolis-chapter.html](../tests/fixtures/alphapolis-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
+| `webnovel` | 2026-12-29 | [webnovel-index.html](../tests/fixtures/webnovel-index.html) | [webnovel-chapter.html](../tests/fixtures/webnovel-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
+| `wuxiaworld` | 2026-12-29 | [wuxiaworld-index.html](../tests/fixtures/wuxiaworld-index.html) | [wuxiaworld-chapter.html](../tests/fixtures/wuxiaworld-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |
 | `generic-html` | 2026-12-06 | [generic-index-p1.html](../tests/fixtures/generic-index-p1.html) | [generic-chapter.html](../tests/fixtures/generic-chapter.html) | [snapshots.json](../tests/fixtures/snapshots.json) |

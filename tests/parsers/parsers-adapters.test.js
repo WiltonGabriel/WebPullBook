@@ -886,3 +886,57 @@ test('Regression snapshot: bookkor chapter-to-index resolution, paginated ascend
     (err) => err.isAntiBotChallenge === true && err.isDecoyContent === true && err.status === 403
   );
 });
+
+test('Dedicated adapters (syosetu, webtoons, faloo, alphapolis, webnovel, wuxiaworld) match snapshots and strip noise/locks', async () => {
+  const { assertParserSnapshot } = await import('../helpers/parser-snapshot.js');
+  const { extractCommonMetadata } = await import('../../src/core/parser/metadata-extractor.js');
+  const cases = [
+    { id: 'syosetu', idx: 'syosetu-index.html', ch: 'syosetu-chapter.html' },
+    { id: 'webtoons', idx: 'webtoons-index.html', ch: 'webtoons-chapter.html' },
+    { id: 'faloo', idx: 'faloo-index.html', ch: 'faloo-chapter.html' },
+    { id: 'alphapolis', idx: 'alphapolis-index.html', ch: 'alphapolis-chapter.html' },
+    { id: 'webnovel', idx: 'webnovel-index.html', ch: 'webnovel-chapter.html' },
+    { id: 'wuxiaworld', idx: 'wuxiaworld-index.html', ch: 'wuxiaworld-chapter.html' }
+  ];
+
+  for (const c of cases) {
+    const snap = SNAPSHOTS[c.id];
+    mockFetchRoutes({
+      [snap.startingUrl]: readFixture(c.idx),
+      [snap.chapters[0].url]: readFixture(c.ch)
+    });
+    const { parser, series } = await loadSeriesWithParser(snap.startingUrl, { autoFallbackTab: false });
+    assert.equal(parser.id, c.id, `Expected parser ${c.id}, got ${parser.id}`);
+    assertParserSnapshot(snap, { parser, series });
+
+    const chRes = await parser.downloadChapter(series.chapters[0], { autoFallbackTab: false });
+    const xml = chRes.serialize('../styles/stylesheet.css', true);
+    if (c.id === 'syosetu') {
+      assert.match(xml, /<ruby>.*<rt>ギフト<\/rt>/);
+      assert.doesNotMatch(xml, /ブックマークに追加しました|前書きです|後書きです/);
+    } else if (c.id === 'webtoons') {
+      assert.equal(chRes.images.length, 2);
+      assert.equal(chRes.images[1].originalUrl, 'https://webtoon-phinf.example/2.jpg');
+    } else if (c.id === 'faloo') {
+      assert.match(xml, /清晨的阳光/);
+      assert.doesNotMatch(xml, /付费章节/);
+    } else if (c.id === 'alphapolis') {
+      assert.equal(chRes.chapterTitle, '霧の朝');
+      assert.match(xml, /白い霧が/);
+    } else if (c.id === 'webnovel') {
+      assert.equal(chRes.chapterTitle, 'Chapter 1: First Ember');
+      assert.doesNotMatch(xml, /99\+|Loading next chapter/);
+    } else if (c.id === 'wuxiaworld') {
+      assert.match(xml, /jade pavilion/);
+      assert.doesNotMatch(xml, /pavilion\.<\/span>5|calmly\.<\/span>0|>5<|>0</);
+    }
+  }
+
+  // Generic blob: cover extraction via data-wpb-blob-cover
+  const blobDoc = new DOMParser().parseFromString(
+    `<html><body><main><img src="blob:https://spa.example/123" data-wpb-blob-cover="data:image/jpeg;base64,/9j/4AAQSkZJRg=="></main></body></html>`,
+    'text/html'
+  );
+  const blobMeta = extractCommonMetadata(blobDoc, 'https://spa.example/book');
+  assert.equal(blobMeta.coverUrl, 'data:image/jpeg;base64,/9j/4AAQSkZJRg==');
+});

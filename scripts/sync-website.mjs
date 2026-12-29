@@ -154,6 +154,24 @@ const PT_TRANSLATIONS = {
     'Portais de novels Laravel/Inertia SSR no estilo Bookkor (`.ep-chunk`, `article.novel-reader`)',
   'Extracts JSON-LD/Inertia metadata, paginated ascending episode lists (`?order=asc&page=`), `.nv-say` dialogue formatting, chapter-to-index resolution, and anti-scraping decoy fallback; awaiting broader live reports.':
     'Extrai metadados JSON-LD/Inertia, listas paginadas em ordem crescente (`?order=asc&page=`), formatação de diálogos `.nv-say`, resolução capítulo-para-índice e fallback contra texto-isca anti-scraping; aguardando mais relatos em uso real.',
+  'Syosetu': 'Syosetu',
+  'Extracts paginated chapter lists, arc headings, metadata, and clean `.p-novel__text` prose with `<ruby>` furigana support while excluding preface/afterword and bookmark widgets.':
+    'Extrai listas paginadas de capítulos, títulos de arco, metadados e prosa limpa de `.p-novel__text` com suporte a `<ruby>` (furigana), excluindo prefácio/posfácio e widgets de favoritos.',
+  'WEBTOON': 'WEBTOON',
+  'Extracts paginated ascending episode lists, series metadata, and `#_imageList` comic panels using `data-url` lazy-image resolution.':
+    'Extrai listas paginadas de episódios em ordem crescente, metadados da obra e painéis de quadrinhos de `#_imageList` resolvendo imagens lazy via `data-url`.',
+  'Faloo': 'Faloo',
+  'Extracts GB2312 Chinese series metadata and free public chapter tables (`.DivTd3`) while skipping VIP tables and volume header links.':
+    'Extrai metadados de obras chinesas em GB2312 e tabelas públicas gratuitas (`.DivTd3`), ignorando tabelas VIP e links de cabeçalho de volume.',
+  'AlphaPolis': 'AlphaPolis',
+  'Uses tab rendering for AWS WAF/Vue hydration, extracts free public episodes with arc headings, and skips rental-locked volume panels cleanly.':
+    'Usa renderização em aba para hidratação AWS WAF/Vue, extrai episódios públicos gratuitos com títulos de arco e ignora painéis bloqueados por aluguel.',
+  'WebNovel': 'WebNovel',
+  'Resolves `/catalog` volume lists, skips `#i-lock` paid chapters, and extracts clean `.cha-words` prose without paragraph comment-count badges or infinite-scroll loaders.':
+    'Resolve listas de volumes via `/catalog`, ignora capítulos pagos (`#i-lock`) e extrai prosa limpa de `.cha-words` sem contadores de comentários ou carregadores de scroll infinito.',
+  'Wuxiaworld': 'Wuxiaworld',
+  'Uses tab rendering for SPA hydration, skips Karma/wait-locked chapters, and strips inline comment-count badges from `.chapter-content`.':
+    'Usa renderização em aba para hidratação SPA, ignora capítulos bloqueados por Karma/espera e remove contadores de comentários em `.chapter-content`.',
 
   // Tier 3
   'Static HTML chapter indexes, blogs & paginated lists (`rel="next"`)':

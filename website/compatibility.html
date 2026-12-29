@@ -222,6 +222,42 @@
                 <td><span class="badge warn">Structural match</span></td>
                 <td>Extracts JSON-LD/Inertia metadata, paginated ascending episode lists (<code>?order=asc&amp;page=</code>), <code>.nv-say</code> dialogue formatting, chapter-to-index resolution, and anti-scraping decoy fallback; awaiting broader live reports.</td>
               </tr>
+              <tr>
+                <td><strong>Syosetu</strong></td>
+                <td><code>syosetu</code></td>
+                <td><span class="badge warn">Structural match</span></td>
+                <td>Extracts paginated chapter lists, arc headings, metadata, and clean <code>.p-novel__text</code> prose with <code>&lt;ruby&gt;</code> furigana support while excluding preface/afterword and bookmark widgets.</td>
+              </tr>
+              <tr>
+                <td><strong>WEBTOON</strong></td>
+                <td><code>webtoons</code></td>
+                <td><span class="badge warn">Structural match</span></td>
+                <td>Extracts paginated ascending episode lists, series metadata, and <code>#_imageList</code> comic panels using <code>data-url</code> lazy-image resolution.</td>
+              </tr>
+              <tr>
+                <td><strong>Faloo</strong></td>
+                <td><code>faloo</code></td>
+                <td><span class="badge warn">Structural match</span></td>
+                <td>Extracts GB2312 Chinese series metadata and free public chapter tables (<code>.DivTd3</code>) while skipping VIP tables and volume header links.</td>
+              </tr>
+              <tr>
+                <td><strong>AlphaPolis</strong></td>
+                <td><code>alphapolis</code></td>
+                <td><span class="badge warn">Structural match</span></td>
+                <td>Uses tab rendering for AWS WAF/Vue hydration, extracts free public episodes with arc headings, and skips rental-locked volume panels cleanly.</td>
+              </tr>
+              <tr>
+                <td><strong>WebNovel</strong></td>
+                <td><code>webnovel</code></td>
+                <td><span class="badge warn">Structural match</span></td>
+                <td>Resolves <code>/catalog</code> volume lists, skips <code>#i-lock</code> paid chapters, and extracts clean <code>.cha-words</code> prose without paragraph comment-count badges or infinite-scroll loaders.</td>
+              </tr>
+              <tr>
+                <td><strong>Wuxiaworld</strong></td>
+                <td><code>wuxiaworld</code></td>
+                <td><span class="badge warn">Structural match</span></td>
+                <td>Uses tab rendering for SPA hydration, skips Karma/wait-locked chapters, and strips inline comment-count badges from <code>.chapter-content</code>.</td>
+              </tr>
             </tbody>
           </table>
         </div>

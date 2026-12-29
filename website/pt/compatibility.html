@@ -222,6 +222,42 @@
                 <td><span class="badge warn">Compatibilidade estrutural</span></td>
                 <td>Extrai metadados JSON-LD/Inertia, listas paginadas em ordem crescente (<code>?order=asc&amp;page=</code>), formatação de diálogos <code>.nv-say</code>, resolução capítulo-para-índice e fallback contra texto-isca anti-scraping; aguardando mais relatos em uso real.</td>
               </tr>
+              <tr>
+                <td><strong>Syosetu</strong></td>
+                <td><code>syosetu</code></td>
+                <td><span class="badge warn">Compatibilidade estrutural</span></td>
+                <td>Extrai listas paginadas de capítulos, títulos de arco, metadados e prosa limpa de <code>.p-novel__text</code> com suporte a <code>&lt;ruby&gt;</code> (furigana), excluindo prefácio/posfácio e widgets de favoritos.</td>
+              </tr>
+              <tr>
+                <td><strong>WEBTOON</strong></td>
+                <td><code>webtoons</code></td>
+                <td><span class="badge warn">Compatibilidade estrutural</span></td>
+                <td>Extrai listas paginadas de episódios em ordem crescente, metadados da obra e painéis de quadrinhos de <code>#_imageList</code> resolvendo imagens lazy via <code>data-url</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Faloo</strong></td>
+                <td><code>faloo</code></td>
+                <td><span class="badge warn">Compatibilidade estrutural</span></td>
+                <td>Extrai metadados de obras chinesas em GB2312 e tabelas públicas gratuitas (<code>.DivTd3</code>), ignorando tabelas VIP e links de cabeçalho de volume.</td>
+              </tr>
+              <tr>
+                <td><strong>AlphaPolis</strong></td>
+                <td><code>alphapolis</code></td>
+                <td><span class="badge warn">Compatibilidade estrutural</span></td>
+                <td>Usa renderização em aba para hidratação AWS WAF/Vue, extrai episódios públicos gratuitos com títulos de arco e ignora painéis bloqueados por aluguel.</td>
+              </tr>
+              <tr>
+                <td><strong>WebNovel</strong></td>
+                <td><code>webnovel</code></td>
+                <td><span class="badge warn">Compatibilidade estrutural</span></td>
+                <td>Resolve listas de volumes via <code>/catalog</code>, ignora capítulos pagos (<code>#i-lock</code>) e extrai prosa limpa de <code>.cha-words</code> sem contadores de comentários ou carregadores de scroll infinito.</td>
+              </tr>
+              <tr>
+                <td><strong>Wuxiaworld</strong></td>
+                <td><code>wuxiaworld</code></td>
+                <td><span class="badge warn">Compatibilidade estrutural</span></td>
+                <td>Usa renderização em aba para hidratação SPA, ignora capítulos bloqueados por Karma/espera e remove contadores de comentários em <code>.chapter-content</code>.</td>
+              </tr>
             </tbody>
           </table>
         </div>

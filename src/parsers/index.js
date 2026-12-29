@@ -13,6 +13,12 @@ import { novelManiaParser } from './novelmania.js';
 import { novelBinParser } from './novelbin.js';
 import { mediaWikiParser } from './mediawiki.js';
 import { bookkorParser } from './bookkor.js';
+import { syosetuParser } from './syosetu.js';
+import { webtoonsParser } from './webtoons.js';
+import { falooParser } from './faloo.js';
+import { alphaPolisParser } from './alphapolis.js';
+import { webNovelParser } from './webnovel.js';
+import { wuxiaworldParser } from './wuxiaworld.js';
 import { genericHtmlParser } from './generic-html.js';
 
 /**
@@ -68,6 +74,12 @@ export const parserRegistry = new ParserRegistry([
   novelBinParser,
   mediaWikiParser,
   bookkorParser,
+  syosetuParser,
+  webtoonsParser,
+  falooParser,
+  alphaPolisParser,
+  webNovelParser,
+  wuxiaworldParser,
   genericHtmlParser
 ]);
 
@@ -135,7 +147,7 @@ export function resolveParserForChapterUrl(
 }
 
 const KNOWN_SSR_CONTENT_SELECTOR =
-  '.eplister, .epcontent, .ts-chl-collapsible, .wp-manga-chapter, .reading-content, table#chapters, .chapter-inner, ol.toc_ol, #chp_raw, .fic_title, [data-testid="novel-synopsis"], #reader-chapter-title, .chapter-list a.chapter-item, ul.ep-chunk, article.novel-reader';
+  '.eplister, .epcontent, .ts-chl-collapsible, .wp-manga-chapter, .reading-content, table#chapters, .chapter-inner, ol.toc_ol, #chp_raw, .fic_title, [data-testid="novel-synopsis"], #reader-chapter-title, .chapter-list a.chapter-item, ul.ep-chunk, article.novel-reader, .p-eplist, .p-novel__body, #_listUl, #_imageList, .noveContent, .j_catalog_list, .cha-words';
 
 function analyzeVisibleBodyDom(doc) {
   const body = doc?.body;
@@ -156,6 +168,7 @@ function analyzeVisibleBodyDom(doc) {
 
 export function looksLikeSpaShell(doc) {
   if (!doc || !doc.body) return false;
+  if (doc._wpbHttp202Challenge) return true;
   if (doc.querySelector(KNOWN_SSR_CONTENT_SELECTOR)) return false;
 
   const { visibleText, linkCount, paragraphCount, skeletonCount } = analyzeVisibleBodyDom(doc);
