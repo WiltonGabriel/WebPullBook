@@ -186,6 +186,24 @@
                 <td>2026-12-06</td>
                 <td>Verificado de ponta a ponta ao vivo em artigos de enciclopédia e livros em subpáginas: remove avisos editoriais, caixas de navegação e links de edição preservando imagens de conteúdo e citações para notas pop-up EPUB 3.</td>
               </tr>
+              <tr>
+                <td><strong>Syosetu</strong></td>
+                <td><code>syosetu</code></td>
+                <td>2026-12-29</td>
+                <td>Extrai listas paginadas de capítulos, títulos de arco, metadados e prosa limpa de <code>.p-novel__text</code> com suporte a <code>&lt;ruby&gt;</code> (furigana), excluindo prefácio/posfácio e widgets de favoritos.</td>
+              </tr>
+              <tr>
+                <td><strong>WEBTOON</strong></td>
+                <td><code>webtoons</code></td>
+                <td>2026-12-29</td>
+                <td>Extrai listas paginadas de episódios em ordem crescente, metadados da obra e painéis de quadrinhos de <code>#_imageList</code> resolvendo imagens lazy via <code>data-url</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Faloo</strong></td>
+                <td><code>faloo</code></td>
+                <td>2026-12-29</td>
+                <td>Extrai metadados de obras chinesas em GB2312 e tabelas públicas gratuitas (<code>.DivTd3</code>), ignorando tabelas VIP e links de cabeçalho de volume.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -221,24 +239,6 @@
                 <td><code>bookkor</code></td>
                 <td><span class="badge warn">Compatibilidade estrutural</span></td>
                 <td>Extrai metadados JSON-LD/Inertia, listas paginadas em ordem crescente (<code>?order=asc&amp;page=</code>), formatação de diálogos <code>.nv-say</code>, resolução capítulo-para-índice e fallback contra texto-isca anti-scraping; aguardando mais relatos em uso real.</td>
-              </tr>
-              <tr>
-                <td><strong>Syosetu</strong></td>
-                <td><code>syosetu</code></td>
-                <td><span class="badge warn">Compatibilidade estrutural</span></td>
-                <td>Extrai listas paginadas de capítulos, títulos de arco, metadados e prosa limpa de <code>.p-novel__text</code> com suporte a <code>&lt;ruby&gt;</code> (furigana), excluindo prefácio/posfácio e widgets de favoritos.</td>
-              </tr>
-              <tr>
-                <td><strong>WEBTOON</strong></td>
-                <td><code>webtoons</code></td>
-                <td><span class="badge warn">Compatibilidade estrutural</span></td>
-                <td>Extrai listas paginadas de episódios em ordem crescente, metadados da obra e painéis de quadrinhos de <code>#_imageList</code> resolvendo imagens lazy via <code>data-url</code>.</td>
-              </tr>
-              <tr>
-                <td><strong>Faloo</strong></td>
-                <td><code>faloo</code></td>
-                <td><span class="badge warn">Compatibilidade estrutural</span></td>
-                <td>Extrai metadados de obras chinesas em GB2312 e tabelas públicas gratuitas (<code>.DivTd3</code>), ignorando tabelas VIP e links de cabeçalho de volume.</td>
               </tr>
               <tr>
                 <td><strong>AlphaPolis</strong></td>

@@ -186,6 +186,24 @@
                 <td>2026-12-06</td>
                 <td>End-to-end verified on live encyclopedia articles and multi-page subpage book indexes: strips editorial notices, navboxes, and edit links while preserving content images and citations for EPUB 3 pop-up footnotes.</td>
               </tr>
+              <tr>
+                <td><strong>Syosetu</strong></td>
+                <td><code>syosetu</code></td>
+                <td>2026-12-29</td>
+                <td>Extracts paginated chapter lists, arc headings, metadata, and clean <code>.p-novel__text</code> prose with <code>&lt;ruby&gt;</code> furigana support while excluding preface/afterword and bookmark widgets.</td>
+              </tr>
+              <tr>
+                <td><strong>WEBTOON</strong></td>
+                <td><code>webtoons</code></td>
+                <td>2026-12-29</td>
+                <td>Extracts paginated ascending episode lists, series metadata, and <code>#_imageList</code> comic panels using <code>data-url</code> lazy-image resolution.</td>
+              </tr>
+              <tr>
+                <td><strong>Faloo</strong></td>
+                <td><code>faloo</code></td>
+                <td>2026-12-29</td>
+                <td>Extracts GB2312 Chinese series metadata and free public chapter tables (<code>.DivTd3</code>) while skipping VIP tables and volume header links.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -221,24 +239,6 @@
                 <td><code>bookkor</code></td>
                 <td><span class="badge warn">Structural match</span></td>
                 <td>Extracts JSON-LD/Inertia metadata, paginated ascending episode lists (<code>?order=asc&amp;page=</code>), <code>.nv-say</code> dialogue formatting, chapter-to-index resolution, and anti-scraping decoy fallback; awaiting broader live reports.</td>
-              </tr>
-              <tr>
-                <td><strong>Syosetu</strong></td>
-                <td><code>syosetu</code></td>
-                <td><span class="badge warn">Structural match</span></td>
-                <td>Extracts paginated chapter lists, arc headings, metadata, and clean <code>.p-novel__text</code> prose with <code>&lt;ruby&gt;</code> furigana support while excluding preface/afterword and bookmark widgets.</td>
-              </tr>
-              <tr>
-                <td><strong>WEBTOON</strong></td>
-                <td><code>webtoons</code></td>
-                <td><span class="badge warn">Structural match</span></td>
-                <td>Extracts paginated ascending episode lists, series metadata, and <code>#_imageList</code> comic panels using <code>data-url</code> lazy-image resolution.</td>
-              </tr>
-              <tr>
-                <td><strong>Faloo</strong></td>
-                <td><code>faloo</code></td>
-                <td><span class="badge warn">Structural match</span></td>
-                <td>Extracts GB2312 Chinese series metadata and free public chapter tables (<code>.DivTd3</code>) while skipping VIP tables and volume header links.</td>
               </tr>
               <tr>
                 <td><strong>AlphaPolis</strong></td>
