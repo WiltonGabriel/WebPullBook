@@ -4,6 +4,13 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [1.13.0] - 2026-12-29 (Beta)
+
+### New Dedicated Parser Adapters, Universal Extractor Improvements & AI Reliability
+- **Six New Dedicated Parser Adapters (`src/parsers/`, `docs/COMPATIBILITY.md`, `tests/fixtures/`):** Added `syosetu`, `webtoons`, `faloo`, `alphapolis`, `webnovel` (Issue #8), and `wuxiaworld` (Issue #6) adapters with regression fixtures and `website/` compatibility table sync. Free-chapter filtering cleanly skips locked `#i-lock`, rental, and Karma/wait chapters; `wuxiaworld` strips adjacent `Translator:` labels and CJK aliases from author metadata.
+- **Universal Smart Extractor, CJK/Ruby Sanitization & Network Resilience (`src/core/`, `src/parsers/generic-html.js`):** Added fullwidth digit normalization, CJK/kanji volume and chapter ordering, dynamic 0/1-indexed query-param pagination inference, Blogger/accordion list discovery, `<div>` and newline-delimited prose extraction, `<ruby>` preservation (EPUB 3 native, EPUB 2 clean fallback), whole-block `stripPatterns` execution, `detectPuaObfuscation()` font-obfuscation warnings, HTTP 202 AWS WAF challenge detection, and generic offscreen-canvas `blob:` cover capture during rendered/open-tab extraction.
+- **AI Assistant Expansion & Live Gemini Model Filtering Fix (`src/core/ai/`, `src/workspace/assistant/`):** Switched default Gemini model to `gemini-2.5-flash` with automatic fallback on persistent HTTP `503`/`404` and a `Fallback: {model}` UI badge; filtered non-text Gemini models (`omni`, `image`, `lyria`, `nano-banana`, `transcribe`, `antigravity`, `customtools`) in `listAiProviderModels()` and prioritized stable fallback models so **Test Connection** no longer hits free-tier HTTP 429 on video models; raised AI digest cluster cap from `600` to `5000` with `metadataHints`/`paginationHints`; added `stripPatterns` dry-run over-stripping guard (`>45%`); and wired `#smart-last-url` Enter submission with automatic numeric range fallback.
+
 ## [1.12.2] - 2026-12-29 (Beta)
 
 ### Pagination, Cover Resilience, Synopsis Extraction & AI Reliability

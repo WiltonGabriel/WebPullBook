@@ -4,6 +4,13 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [1.13.0] - 2026-12-29 (Beta)
+
+### Novos Parsers Dedicados, Melhorias Universais & Confiabilidade da IA
+- **Seis Novos Adaptadores Dedicados (`src/parsers/`, `docs/COMPATIBILITY.md`, `tests/fixtures/`):** adicionados os parsers `syosetu`, `webtoons`, `faloo`, `alphapolis`, `webnovel` (Issue #8) e `wuxiaworld` (Issue #6) com fixtures de regressão e sincronização das tabelas em `website/`. A filtragem de capítulos gratuitos ignora itens bloqueados (`#i-lock`, rental e Karma/wait); o `wuxiaworld` remove rótulos `Translator:` adjacentes e aliases CJK do autor.
+- **Extrator Inteligente Universal, Sanitização CJK/Ruby & Rede (`src/core/`, `src/parsers/generic-html.js`):** normalização de dígitos fullwidth, ordenação de volumes/capítulos CJK e kanji, paginação dinâmica 0/1-indexed, descoberta em Blogger/acordeões, extração de prosa em `<div>` e por quebra de linha `\n`, preservação de `<ruby>` (nativo no EPUB 3, fallback limpo no EPUB 2), `stripPatterns` em bloco inteiro, alerta `detectPuaObfuscation()` para fontes com ofuscação PUA, detecção de desafio AWS WAF HTTP 202 e captura genérica de capas `blob:` via canvas offscreen em abas renderizadas/abertas.
+- **Expansão da IA & Correção de Filtragem de Modelos Gemini (`src/core/ai/`, `src/workspace/assistant/`):** modelo padrão Gemini alterado para `gemini-2.5-flash` com fallback automático em HTTP `503`/`404` persistente e badge `Fallback: {model}`; filtrados modelos não-textuais (`omni`, `image`, `lyria`, `nano-banana`, `transcribe`, `antigravity`, `customtools`) em `listAiProviderModels()` priorizando modelos estáveis para evitar HTTP 429 em **Testar conexão**; limite do digest ampliado de `600` para `5000` com `metadataHints`/`paginationHints`; guarda contra remoção excessiva (`>45%`) no dry-run de `stripPatterns`; e envio por Enter em `#smart-last-url` com fallback automático de faixa numérica.
+
 ## [1.12.2] - 2026-12-29 (Beta)
 
 ### Paginação, Resiliência de Capa, Sinopse & Confiabilidade da IA
