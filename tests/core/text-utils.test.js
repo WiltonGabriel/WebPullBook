@@ -310,3 +310,38 @@ test('CJK helpers handle fullwidth digits, chapter/URL ordering, volume labels, 
   assert.equal(clean.isObfuscated, false);
   assert.equal(clean.puaCount, 0);
 });
+
+test('cleanChapterDisplayTitle un-glues badge/label spans, deduplicates numbers, and adds URL number when missing', async () => {
+  const { cleanChapterDisplayTitle, normalizeAuthorName } = await import('../../src/core/parser-engine.js');
+  const { extractChaptersWithDeclarativeRule } = await import('../../src/core/parser/declarative-rule.js');
+
+  assert.equal(
+    cleanChapterDisplayTitle('1Chapter 1Villainous Wealth at the Start', 'https://novel.example/chapter-1/'),
+    'Chapter 1 Villainous Wealth at the Start'
+  );
+  assert.equal(
+    cleanChapterDisplayTitle('10 Chapter 10 Wear Your Green Hat Well', 'https://novel.example/chapter-10/'),
+    'Chapter 10 Wear Your Green Hat Well'
+  );
+  assert.equal(
+    cleanChapterDisplayTitle('Villainous Wealth at the Start', 'https://novel.example/chapter-1/'),
+    '1 — Villainous Wealth at the Start'
+  );
+  assert.equal(cleanChapterDisplayTitle('Prologue', 'https://novel.example/chapter-0/'), 'Prologue');
+  assert.equal(
+    cleanChapterDisplayTitle('12 One-sided Slaughter', 'https://novel.example/chapter-12/'),
+    '12 One-sided Slaughter'
+  );
+  assert.equal(normalizeAuthorName('Xerzxesxs View profile →'), 'Xerzxesxs');
+  assert.equal(normalizeAuthorName('Autor Teste Ver perfil »'), 'Autor Teste');
+
+  const doc = new DOMParser().parseFromString(
+    `<html><body><ul><li><a href="/novel/book/chapter-1/"><span>1</span><span>Chapter 1</span><span>Villainous Wealth at the Start</span></a></li><li><a href="/novel/book/chapter-2/"><span>Awakening the Villain System</span></a></li></ul></body></html>`,
+    'text/html'
+  );
+  const res = extractChaptersWithDeclarativeRule(doc, 'https://novel.example/novel/book/', {
+    listSelector: 'ul li a'
+  });
+  assert.equal(res.chapters[0].displayTitle, 'Chapter 1 Villainous Wealth at the Start');
+  assert.equal(res.chapters[1].displayTitle, '2 — Awakening the Villain System');
+});

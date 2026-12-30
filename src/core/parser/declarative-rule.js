@@ -4,6 +4,7 @@
  */
 import { extractCleanHeadingText } from './metadata-extractor.js';
 import {
+  cleanChapterDisplayTitle,
   ensureAscendingChapterOrder,
   extractCleanSynopsis,
   extractVolumeLabel,
@@ -11,6 +12,7 @@ import {
   normalizeUrl,
   resolveSafeHttpUrl
 } from '../text-utils.js';
+import { getSpacedTextContent } from '../smart/url-heuristics.js';
 
 export const NON_CHAPTER_ACTION_PATH_RX =
   /\/(?:pdf|epub|mobi|azw3?|fb2|cbz|cbr|zip|rar|download|downloads|print|print_version|printable_version|comments?|share|bookmark|favorite|report)(?:\/|$)/i;
@@ -145,6 +147,9 @@ export function serializeSurgicalHtmlSnippet(
 
 function cloneWithoutExcluded(el, excludeSelector) {
   const clone = el.cloneNode(true);
+  for (const hidden of clone.querySelectorAll('.sr-only, script, style, svg, noscript')) {
+    hidden.remove();
+  }
   const sel = String(excludeSelector || '').trim();
   if (sel) {
     try {
@@ -170,7 +175,7 @@ export function extractDeclarativeItemTitle(
     try {
       const matched = Array.from(baseNode.querySelectorAll(cleanTitleSel));
       const parts = matched
-        .map((node) => extractCleanHeadingText(cloneWithoutExcluded(node, titleExcludeSelector)))
+        .map((node) => getSpacedTextContent(cloneWithoutExcluded(node, titleExcludeSelector)))
         .filter(Boolean);
       if (parts.length > 0) {
         return normalizeSpaces(parts.join(' '));
@@ -182,7 +187,7 @@ export function extractDeclarativeItemTitle(
 
   const target = anchorEl || containerEl;
   if (target) {
-    const cleaned = extractCleanHeadingText(cloneWithoutExcluded(target, titleExcludeSelector));
+    const cleaned = getSpacedTextContent(cloneWithoutExcluded(target, titleExcludeSelector));
     if (cleaned) return cleaned;
     const attrLabel = normalizeSpaces(target.getAttribute?.('aria-label') || target.getAttribute?.('title') || '');
     if (attrLabel) return attrLabel;
@@ -314,6 +319,9 @@ export function extractChaptersWithDeclarativeRule(doc, targetUrl, rule = {}) {
       const rxFlags = titleStripRx.flags.includes('g') ? titleStripRx.flags : `${titleStripRx.flags}g`;
       const stripped = normalizeSpaces(displayTitle.replace(new RegExp(titleStripRx.source, rxFlags), ''));
       if (stripped) displayTitle = stripped;
+    }
+    if (displayTitle !== norm) {
+      displayTitle = cleanChapterDisplayTitle(displayTitle, norm) || displayTitle;
     }
 
     out.push({

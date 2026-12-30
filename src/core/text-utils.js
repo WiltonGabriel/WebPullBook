@@ -327,6 +327,54 @@ export function extractVolumeNumber(volumeLabel) {
   return m ? parseInt(m[1], 10) : 1;
 }
 
+const CHAPTER_LABEL_WORD_RX =
+  /(?:Chapter|Cap[íi]tulo|Cap\.?|Episode|Epis[óo]dio|Ep\.?|Ch\.?)/i;
+const SPECIAL_TITLE_RX =
+  /^(?:prologue|epilogue|extra|interlude|side\s+story|afterword|preface|pr[óo]logo|ep[íi]logo|interl[úu]dio|posf[áa]cio|pref[áa]cio)\b/i;
+
+/**
+ * Cleans glued badge/label/title tokens in extracted chapter titles (e.g.
+ * "1Chapter 1Villainous Wealth" -> "Chapter 1 — Villainous Wealth") and prepends
+ * the URL chapter number when a title has no number at all (never duplicating).
+ */
+export function cleanChapterDisplayTitle(rawTitle, chapterUrl = '') {
+  let title = normalizeSpaces(rawTitle);
+  if (!title) return '';
+
+  // Un-glue badge number directly before Chapter/Cap label ("1Chapter 1" -> "1 Chapter 1")
+  title = title.replace(new RegExp(`^(\\d+(?:\\.\\d+)?)(${CHAPTER_LABEL_WORD_RX.source})`, 'i'), '$1 $2');
+
+  // Un-glue chapter label number directly before title word ("1 Chapter 1Villainous" -> "1 Chapter 1 Villainous")
+  title = title.replace(
+    new RegExp(`^((?:\\d+(?:\\.\\d+)?\\s+)?${CHAPTER_LABEL_WORD_RX.source}\\s*\\d+(?:\\.\\d+)?)([A-Za-zÀ-ÖØ-öø-ÿ])`, 'i'),
+    '$1 $2'
+  );
+
+  // Deduplicate redundant leading badge number before the same chapter number ("1 Chapter 1 ..." -> "Chapter 1 ...")
+  title = title.replace(
+    new RegExp(`^(\\d+(?:\\.\\d+)?)\\s+(${CHAPTER_LABEL_WORD_RX.source}\\s*\\1\\b)`, 'i'),
+    '$2'
+  );
+
+  // If title has no number at all and isn't a prologue/epilogue/etc., prepend chapter number from URL
+  if (!/\d/.test(title) && !SPECIAL_TITLE_RX.test(title) && chapterUrl) {
+    let urlPath = '';
+    try {
+      urlPath = new URL(chapterUrl).pathname;
+    } catch {
+      urlPath = String(chapterUrl);
+    }
+    const urlNumMatch =
+      urlPath.match(/(?:chapter|capitulo|cap|episode|episodio|ep|ch)[-_]?(\d+(?:\.\d+)?)(?:\/|$|[^a-z0-9])/i) ||
+      null;
+    if (urlNumMatch) {
+      title = `${urlNumMatch[1]} — ${title}`;
+    }
+  }
+
+  return normalizeSpaces(title);
+}
+
 const LATIN_LETTER_RX = /[A-Za-zÀ-ÖØ-öø-ÿ]/;
 const CJK_HANGUL_KANA_RX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
 
@@ -339,8 +387,12 @@ export function normalizeAuthorName(rawAuthor) {
   const input = normalizeSpaces(rawAuthor);
   if (!input) return '';
 
+  // Strip trailing UI link labels glued to author names (e.g. "Author View profile →")
+  let cleaned = input.replace(
+    /\s*(?:view\s+profile|ver\s+perfil|see\s+profile|author\s+profile|follow\s+author|seguir)\s*(?:→|->|»|›)?\s*$/i,
+    ''
+  );
   // Strip parenthetical pure non-Latin alias when preceded by a Latin name
-  let cleaned = input;
   if (LATIN_LETTER_RX.test(cleaned)) {
     cleaned = cleaned.replace(/\s*\([^)]*\)/g, (group) => {
       const inner = group.slice(1, -1).trim();

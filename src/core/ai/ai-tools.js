@@ -23,6 +23,7 @@ import {
 } from '../parser/declarative-rule.js';
 import { buildReadableSelector } from '../parser/selector-utils.js';
 import {
+  cleanChapterDisplayTitle,
   extractVolumeLabel,
   normalizeSpaces,
   normalizeUrl,
@@ -159,7 +160,7 @@ export const CTA_CHAPTER_LABEL_RX =
 
 const FORBIDDEN_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-export function cleanAiChapterLabel(rawLabel, titleStripRx = null) {
+export function cleanAiChapterLabel(rawLabel, titleStripRx = null, chapterUrl = '') {
   let text = normalizeSpaces(String(rawLabel || ''));
   if (!text) return '';
   if (titleStripRx) {
@@ -170,7 +171,7 @@ export function cleanAiChapterLabel(rawLabel, titleStripRx = null) {
   if (trailingDate && text.length > trailingDate[0].length + 1) {
     text = normalizeSpaces(text.slice(0, -trailingDate[0].length));
   }
-  return text;
+  return cleanChapterDisplayTitle(text, chapterUrl);
 }
 
 function buildTemplateChaptersForAi(rule, indexDoc, indexUrl) {
@@ -200,7 +201,7 @@ function buildTemplateChaptersForAi(rule, indexDoc, indexUrl) {
       if (!norm) continue;
       const rawTxt = getSpacedTextContent(a);
       if (!rawTxt || CTA_CHAPTER_LABEL_RX.test(rawTxt)) continue;
-      const cleaned = cleanAiChapterLabel(rawTxt, titleStripRx);
+      const cleaned = cleanAiChapterLabel(rawTxt, titleStripRx, norm);
       if (!cleaned || CTA_CHAPTER_LABEL_RX.test(cleaned)) continue;
       if (!existingByUrl.has(norm)) existingByUrl.set(norm, cleaned);
     }

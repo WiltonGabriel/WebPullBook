@@ -6,6 +6,7 @@ export { DEFAULT_EPUB_CSS, buildEpubStylesheet } from './packaging/epub-css.js';
 export {
   FOLDER_LAYOUT_TEMPLATES,
   buildOutputPath,
+  cleanChapterDisplayTitle,
   detectPuaObfuscation,
   ensureAscendingChapterOrder,
   extractCleanSynopsis,

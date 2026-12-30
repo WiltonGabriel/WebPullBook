@@ -437,7 +437,7 @@ export function validateAiExtractionPlan(
           if (!norm) continue;
           const rawTxt = getSpacedTextContent(a);
           if (!rawTxt || CTA_CHAPTER_LABEL_RX.test(rawTxt)) continue;
-          const cleaned = cleanAiChapterLabel(rawTxt, titleStripRx);
+          const cleaned = cleanAiChapterLabel(rawTxt, titleStripRx, norm);
           if (!cleaned || CTA_CHAPTER_LABEL_RX.test(cleaned)) continue;
           if (!existingByUrl.has(norm)) existingByUrl.set(norm, cleaned);
         }
@@ -538,6 +538,16 @@ export function buildAiOutputAudit(validation, digest) {
     .map((c) => c.displayTitle);
   if (gluedDateHits.length > 0) {
     defects.push(`Dates remain inside chapter titles (${gluedDateHits.join(', ')}). Use titleExcludeSelector or titleStripRegex.`);
+  }
+  const gluedTitleHits = chapters
+    .filter((c) => {
+      const t = String(c?.displayTitle || '');
+      return /\d+(?:Chapter|Cap[íi]tulo)\s*\d+/i.test(t) || /(?:Chapter|Cap[íi]tulo)\s*\d+[A-Za-zÀ-ÖØ-öø-ÿ]/i.test(t);
+    })
+    .slice(0, 3)
+    .map((c) => c.displayTitle);
+  if (gluedTitleHits.length > 0) {
+    defects.push(`Glued or duplicated chapter numbers in titles (${gluedTitleHits.join(', ')}).`);
   }
   const hintTotal = Number(digest?.index?.paginationHints?.totalChapterCountHint || 0);
   if (hintTotal > chapters.length && chapters.length < 2000) {
