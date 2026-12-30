@@ -424,6 +424,69 @@ async function scrollLazyImagesInTab(tabId, signal) {
   }
 }
 
+async function runDeclarativeDomStepsInTab(tabId, rawSteps, signal) {
+  if (!Array.isArray(rawSteps) || rawSteps.length === 0) return;
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  const safeSteps = rawSteps
+    .filter((s) => s && typeof s === 'object' && ['click', 'click_all', 'scroll_bottom', 'wait'].includes(s.action))
+    .slice(0, 12);
+  if (safeSteps.length === 0) return;
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      args: [safeSteps],
+      func: async (steps) => {
+        const delay = (ms) => new Promise((r) => setTimeout(r, Math.max(50, Math.min(4000, Number(ms) || 300))));
+        const matchesText = (el, expected) => {
+          if (!expected) return true;
+          return (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase().includes(expected.toLowerCase());
+        };
+        for (const step of steps) {
+          if (step.action === 'wait') {
+            await delay(step.waitMs || 350);
+          } else if (step.action === 'scroll_bottom') {
+            const times = Math.max(1, Math.min(6, Number(step.repeat) || 3));
+            for (let i = 0; i < times; i++) {
+              window.scrollTo(0, document.body?.scrollHeight || 0);
+              await delay(step.waitMs || 350);
+            }
+          } else if (step.action === 'click' && step.selector) {
+            try {
+              const list = Array.from(document.querySelectorAll(step.selector));
+              const target = list.find((el) => matchesText(el, step.textMatch || ''));
+              if (target && typeof target.click === 'function') {
+                target.click();
+                await delay(step.waitMs || 350);
+              }
+            } catch {
+              // ignore invalid selector
+            }
+          } else if (step.action === 'click_all' && step.selector) {
+            const cap = Math.max(1, Math.min(40, Number(step.maxClicks) || 15));
+            let clicked = 0;
+            try {
+              for (const el of Array.from(document.querySelectorAll(step.selector))) {
+                if (clicked >= cap) break;
+                if (!matchesText(el, step.textMatch || '')) continue;
+                if (typeof el.click === 'function') {
+                  el.click();
+                  clicked++;
+                  await delay(Math.min(step.waitMs || 180, 600));
+                }
+              }
+            } catch {
+              // ignore invalid selector
+            }
+            if (clicked > 0) await delay(step.waitMs || 350);
+          }
+        }
+      }
+    });
+  } catch {
+    // Non-fatal: continue reading whatever DOM is available
+  }
+}
+
 export async function fetchRenderedTabDocument(
   url,
   {
@@ -434,6 +497,7 @@ export async function fetchRenderedTabDocument(
     tabPool = null,
     waitForSelector = '',
     scrollLazyImages = false,
+    domSteps = null,
     onLog = null,
     signal
   } = {}
@@ -536,6 +600,10 @@ export async function fetchRenderedTabDocument(
 
   const extractFromTab = async (targetTabId, previousUrl = '') => {
     await waitForDomStabilityInTab(targetTabId, waitMs, signal, waitForSelector);
+    if (Array.isArray(domSteps) && domSteps.length > 0) {
+      await runDeclarativeDomStepsInTab(targetTabId, domSteps, signal);
+      await waitForDomStabilityInTab(targetTabId, Math.min(waitMs, 1200), signal, waitForSelector);
+    }
     if (scrollLazyImages) {
       await scrollLazyImagesInTab(targetTabId, signal);
     }

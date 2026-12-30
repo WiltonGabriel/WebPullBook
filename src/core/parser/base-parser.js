@@ -4,6 +4,7 @@
 import { HtmlSanitizer, extractHiddenClassesFromStyles, serializeChapterXhtml } from '../sanitizer/sanitizer.js';
 import {
   extractChapterWithDeclarativeRule,
+  extractChaptersFromSameOriginApi,
   extractChaptersWithDeclarativeRule,
   extractMetadataWithDeclarativeRule,
   resolveCustomContentRoot
@@ -45,6 +46,86 @@ function compileStripRegexList(rawPatterns) {
     }
   }
   return compiled;
+}
+
+const SKIP_REPLACE_TAGS = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE']);
+
+/**
+ * Parses newline-separated per-book Find & Replace / Glossary rules.
+ * Supports `Find => Replace` (literal) and `/pattern/flags => Replace` (regex).
+ */
+export function parseTextReplacements(rawText) {
+  const raw = String(rawText || '');
+  if (!raw.trim()) return [];
+  const rules = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const sepIdx = trimmed.indexOf('=>');
+    if (sepIdx <= 0) continue;
+    const findPart = trimmed.slice(0, sepIdx).trim();
+    const replacePart = trimmed.slice(sepIdx + 2).replace(/^ /, '');
+    if (!findPart) continue;
+    const rxMatch = findPart.match(/^\/(.+)\/([gimsuy]*)$/);
+    if (rxMatch) {
+      const safeFlags = rxMatch[2].includes('g') ? rxMatch[2] : `${rxMatch[2]}g`;
+      try {
+        rules.push({ regex: new RegExp(rxMatch[1], safeFlags.replace(/y/g, '')), replace: replacePart });
+      } catch {
+        // Ignore invalid regex rules
+      }
+    } else {
+      rules.push({ literal: findPart, replace: replacePart });
+    }
+  }
+  return rules;
+}
+
+/**
+ * Applies per-book Find & Replace / Glossary rules across sanitized text nodes
+ * without touching `<script>`, `<style>`, `<code>`, or `<pre>` blocks.
+ */
+export function applyCustomTextReplacements(nodes, rawText) {
+  if (!rawText || !Array.isArray(nodes) || nodes.length === 0) return 0;
+  const rules = parseTextReplacements(rawText);
+  if (rules.length === 0) return 0;
+  let replacements = 0;
+
+  const walk = (node) => {
+    if (!node) return;
+    if (node.nodeType === Node.TEXT_NODE) {
+      let txt = node.nodeValue || '';
+      if (!txt) return;
+      let changed = false;
+      for (const r of rules) {
+        if (r.regex) {
+          r.regex.lastIndex = 0;
+          if (r.regex.test(txt)) {
+            r.regex.lastIndex = 0;
+            txt = txt.replace(r.regex, r.replace);
+            changed = true;
+            replacements++;
+          }
+        } else if (txt.includes(r.literal)) {
+          txt = txt.split(r.literal).join(r.replace);
+          changed = true;
+          replacements++;
+        }
+      }
+      if (changed) node.nodeValue = txt;
+      return;
+    }
+    const tag = String(node.tagName || '').toUpperCase();
+    if (SKIP_REPLACE_TAGS.has(tag)) return;
+    if (node.childNodes) {
+      for (const child of Array.from(node.childNodes)) {
+        walk(child);
+      }
+    }
+  };
+
+  for (const n of nodes) walk(n);
+  return replacements;
 }
 
 const BLOCK_STRIP_TAGS = new Set(['p', 'div', 'blockquote', 'li', 'figcaption']);
@@ -224,6 +305,20 @@ export class BaseParser {
   async collectAllChapters(indexDoc, targetUrl, options = {}, signal) {
     let activeListSelector = (options.customListSelector || '').trim();
     const onLog = typeof options.onLog === 'function' ? options.onLog : null;
+
+    if (options.customSameOriginApi) {
+      const apiRes = await extractChaptersFromSameOriginApi(options.customSameOriginApi, targetUrl, { signal });
+      if (apiRes.chapters.length > 0) {
+        onLog?.(
+          `[PARSER] API same-origin retornou ${apiRes.chapters.length} capítulo(s) em ${apiRes.pagesFetched} página(s).`,
+          'debug'
+        );
+        return apiRes.chapters;
+      }
+      if (apiRes.error) {
+        onLog?.(`[PARSER] Aviso API same-origin: ${apiRes.error}`, 'warn');
+      }
+    }
     const allChapters = [];
     const seenUrls = new Set();
     const visitedPages = new Set([normalizeUrl(targetUrl)]);
@@ -302,7 +397,11 @@ export class BaseParser {
 
   async loadSeries(inputUrl, options = {}, signal, preloadedDoc = null) {
     const initialUrl = normalizeUrl(inputUrl);
-    const initialDoc = preloadedDoc || (await fetchDocumentWithOptions(initialUrl, options, signal));
+    const loadFetchOpts =
+      Array.isArray(options.customDomSteps) && options.customDomSteps.length > 0
+        ? { ...options, domSteps: options.customDomSteps }
+        : options;
+    const initialDoc = preloadedDoc || (await fetchDocumentWithOptions(initialUrl, loadFetchOpts, signal));
     let { targetUrl, doc: indexDoc } = await this.resolveIndexDocument(initialUrl, initialDoc, signal, options);
     let usedTabFallback = Boolean(
       options.renderWithTab ||
@@ -597,6 +696,7 @@ export class BaseParser {
     });
     const sanitized = sanitizer.sanitize(extracted.contentRoot, chapter.url);
     applyCustomTextStripPatterns(sanitized.nodes, options.customStripPatterns);
+    applyCustomTextReplacements(sanitized.nodes, options.customTextReplacements);
 
     const sanitizedText = sanitized.nodes.map((n) => n?.textContent || '').join(' ');
     const puaInfo = detectPuaObfuscation(sanitizedText);

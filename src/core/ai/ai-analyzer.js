@@ -20,8 +20,11 @@ import {
 import { getSpacedTextContent } from '../smart/url-heuristics.js';
 import {
   compileOptionalRegex,
+  extractChaptersFromSameOriginApi,
   extractChaptersWithDeclarativeRule,
   extractMetadataWithDeclarativeRule,
+  normalizeDomSteps,
+  normalizeSameOriginApiConfig,
   resolveCustomContentRoot
 } from '../parser/declarative-rule.js';
 import {
@@ -60,7 +63,13 @@ WebPullBook CAN execute ONLY these extraction mechanisms:
 3. "url_template": A URL pattern on the index origin containing "{N}" plus integer "minChapter" and "maxChapter" (2..2000 chapters).
 4. "select_dropdown": A <select> dropdown with <option value="..."> URLs.
 5. "next_crawl": Sequential crawling from "firstChapterUrl" using a CSS selector or standard link for the "Next Chapter" button ("nextSelector").
-Additionally, WebPullBook supports Declarative Rule v2 selectors and regex filters so you can separate dates, badges, and action links from chapter titles/URLs:
+6. "same_origin_api": Declarative same-origin JSON API chapter list ("sameOriginApi": { "endpoint", "itemsPath", "titleField", "urlField", "urlTemplate", "volumeField", "startPage", "maxPages" }) where "{page}" iterates pagination (max 20) and "{field}" interpolates item fields.
+Additionally, WebPullBook supports Declarative Rule v2/v3 fields:
+- "domSteps": optional array (max 12) of static browser tab interactions executed BEFORE reading the index DOM (zero eval):
+  - {"action": "click", "selector": "CSS", "textMatch": "Chapters", "waitMs": 400}
+  - {"action": "click_all", "selector": "CSS", "maxClicks": 15, "waitMs": 200}
+  - {"action": "scroll_bottom", "repeat": 3, "waitMs": 350}
+  - {"action": "wait", "waitMs": 400}
 - "urlIncludeRegex" / "urlExcludeRegex": JS regex strings (without surrounding slashes) filtering extracted chapter URLs (for example urlExcludeRegex: "\\/(?:pdf|epub|comments?)\\/").
 - "titleSelector" / "titleExcludeSelector" / "titleStripRegex": CSS selectors or a JS regex (e.g. "\\d{2}/\\d{2}/\\d{4}$") to keep only the clean chapter title and strip trailing/glued dates or badges.
 - "chapterOrder": "auto" | "asc" | "desc" (default "auto" sorts chapters ascending automatically).
@@ -98,7 +107,7 @@ Before submitting your final rule, you MAY call a read-only local DOM tool by re
     "supported": boolean,
     "needsDedicatedParser": boolean,
     "unsupportedReason": string,
-    "strategy": "css_links" | "nonlink_rows_with_seed" | "url_template" | "select_dropdown" | "next_crawl" | "unsupported",
+    "strategy": "css_links" | "nonlink_rows_with_seed" | "url_template" | "select_dropdown" | "next_crawl" | "same_origin_api" | "unsupported",
     "listSelector": string,
     "urlIncludeRegex": string,
     "urlExcludeRegex": string,
@@ -119,6 +128,8 @@ Before submitting your final rule, you MAY call a read-only local DOM tool by re
     "minChapter": number | null,
     "maxChapter": number | null,
     "requiresTabRender": boolean,
+    "domSteps": array,
+    "sameOriginApi": object | null,
     "explanation": string,
     "issueSummary": string
   }
@@ -137,6 +148,7 @@ function normalizeAiPlan(raw) {
     'url_template',
     'select_dropdown',
     'next_crawl',
+    'same_origin_api',
     'unsupported'
   ]);
   const strategy = validStrategies.has(src.strategy)
@@ -172,6 +184,8 @@ function normalizeAiPlan(raw) {
     minChapter: Number.isFinite(Number(src.minChapter)) ? Math.trunc(Number(src.minChapter)) : null,
     maxChapter: Number.isFinite(Number(src.maxChapter)) ? Math.trunc(Number(src.maxChapter)) : null,
     requiresTabRender: Boolean(src.requiresTabRender),
+    domSteps: normalizeDomSteps(src.domSteps),
+    sameOriginApi: src.sameOriginApi && typeof src.sameOriginApi === 'object' ? normalizeSameOriginApiConfig(src.sameOriginApi) : null,
     explanation: normalizeSpaces(src.explanation || '').slice(0, 400),
     issueSummary: normalizeSpaces(src.issueSummary || '').slice(0, 400)
   };
@@ -554,6 +568,7 @@ export async function analyzePageWithAi({
   userHint = '',
   existingExtraction = null,
   previousPlan = null,
+  chatHistory = [],
   maxSteps = 6,
   timeoutMs,
   onProgress = null,
@@ -578,7 +593,16 @@ export async function analyzePageWithAi({
   );
 
   const maxLoopSteps = Math.max(1, Math.min(8, Number(maxSteps) || 6));
-  const initialParts = ['Analyze this WebPullBook page digest and either call a read-only tool (inspect_html / test_rule) or return the final JSON extraction rule:'];
+  const initialParts = ['Analyze this WebPullBook page digest and either call a read-only tool (inspect_html / inspect_embedded_json / search_links / probe_url / test_rule) or return the final JSON extraction rule:'];
+  if (Array.isArray(chatHistory) && chatHistory.length > 0) {
+    const trimmedHistory = chatHistory
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+      .slice(-8)
+      .map((m) => `${m.role === 'user' ? 'User' : 'AI'}: ${normalizeSpaces(m.content).slice(0, 320)}`);
+    if (trimmedHistory.length > 0) {
+      initialParts.push(`Prior conversation context:\n${trimmedHistory.join('\n')}`);
+    }
+  }
   if (previousPlan && typeof previousPlan === 'object') {
     initialParts.push(`Previous plan to refine:\n${JSON.stringify(previousPlan)}`);
   }
@@ -684,13 +708,32 @@ export async function analyzePageWithAi({
       continue;
     }
 
-    validation = validateAiExtractionPlan(raw, {
-      indexDoc,
-      indexUrl,
-      chapterDoc,
-      chapterUrl,
-      strictNoiseCheck: !retried
-    });
+    if (raw && typeof raw === 'object' && raw.strategy === 'same_origin_api' && raw.sameOriginApi) {
+      const apiRes = await extractChaptersFromSameOriginApi(raw.sameOriginApi, indexUrl, { fetchImpl, signal });
+      validation = validateAiExtractionPlan(
+        { ...raw, sameOriginApi: normalizeSameOriginApiConfig(raw.sameOriginApi, indexUrl) },
+        { indexDoc, indexUrl, chapterDoc, chapterUrl, strictNoiseCheck: !retried }
+      );
+      if (apiRes.error) {
+        validation.errors = [apiRes.error];
+        validation.valid = false;
+      } else if (apiRes.chapters.length >= 2) {
+        validation.chapters = apiRes.chapters;
+        validation.errors = [];
+        validation.valid = true;
+      } else {
+        validation.errors = [`same_origin_api yielded only ${apiRes.chapters.length} chapter(s).`];
+        validation.valid = false;
+      }
+    } else {
+      validation = validateAiExtractionPlan(raw, {
+        indexDoc,
+        indexUrl,
+        chapterDoc,
+        chapterUrl,
+        strictNoiseCheck: !retried
+      });
+    }
 
     if (validation.valid || validation.plan.needsDedicatedParser || step >= maxLoopSteps) {
       if (validation.valid && !validation.plan.needsDedicatedParser && !selfReviewed && step < maxLoopSteps) {

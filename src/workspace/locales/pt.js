@@ -59,6 +59,8 @@ export const PT_MESSAGES = {
   labelGenres: 'Gêneros',
   placeholderGenres: 'Ação, Fantasia...',
   labelSynopsis: 'Sinopse',
+  labelTextReplacements: 'Substituir texto / Glossário (uma regra por linha)',
+  placeholderTextReplacements: 'Ex.: Nome Antigo => Nome Novo\n/TL Note:.*/i =>',
   placeholderSynopsis: 'Sinopse da obra...',
   volumesHeading: 'Volumes',
   volumesDetected: '({count} detectados)',
@@ -334,6 +336,7 @@ export const PT_MESSAGES = {
   msgAntiBotPaused:
     'Verificação humana (anti-bot/Cloudflare) exigida pelo site em {url}. Abra essa página em uma aba normal do navegador, conclua a verificação ("Eu não sou um robô") e clique em Retomar.',
   btnOpenVerifyPage: 'Abrir página para verificar',
+  msgAutoResumedAfterVerify: 'Verificação concluída na aba normal — retomando exportação automaticamente!',
   msgDecoyContentPaused:
     'O servidor retornou texto-isca em {url} (bloqueio silencioso por limite de requisições — pode não haver tela de CAPTCHA). Aguarde alguns minutos, ative o Modo Seguro e confira se o final do capítulo carrega normal antes de clicar em Retomar.',
   btnOpenChapterPage: 'Abrir capítulo',
@@ -950,6 +953,7 @@ export const PT_MESSAGES = {
   btnSaveDomainRuleModal: 'Salvar Regra',
   msgDomainRulesImported: '{count} regra(s) de domínio importada(s).',
   btnSmartAiRefine: 'Refinar com IA',
+  btnClearAiChat: 'Limpar chat',
   aiBadgeStepsUsed: '{count} etapas de verificação',
   aiBadgeFallbackModel: 'Fallback: {model}',
   aiProgressStepAnalyze: 'Etapa {step}/{maxSteps}: analisando estrutura da página...',

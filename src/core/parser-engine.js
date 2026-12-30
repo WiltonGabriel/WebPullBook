@@ -41,13 +41,22 @@ export {
   waitForTabComplete
 } from './network/net-fetcher.js';
 export { AdaptiveRateLimiter } from './network/rate-limiter.js';
-export { BaseParser, applyCustomTextStripPatterns, downloadAndParseChapter } from './parser/base-parser.js';
+export {
+  BaseParser,
+  applyCustomTextReplacements,
+  applyCustomTextStripPatterns,
+  downloadAndParseChapter,
+  parseTextReplacements
+} from './parser/base-parser.js';
 export {
   NON_CHAPTER_ACTION_PATH_RX,
   NON_CHAPTER_FILE_EXT_RX,
+  extractChaptersFromSameOriginApi,
   extractChaptersWithDeclarativeRule,
   extractMetadataWithDeclarativeRule,
   isSecondaryActionUrl,
+  normalizeDomSteps,
+  normalizeSameOriginApiConfig,
   resolveCustomContentRoot,
   serializeSurgicalHtmlSnippet
 } from './parser/declarative-rule.js';

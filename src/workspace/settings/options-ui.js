@@ -403,6 +403,7 @@ export function syncMetadataToUi() {
   $('meta-cover-url').value = m.coverUrl || '';
   $('meta-genres').value = (m.genres || []).join(', ');
   $('meta-synopsis').value = m.synopsis || '';
+  if ($('meta-replacements')) $('meta-replacements').value = m.textReplacements || '';
   $('parser-badge').textContent = t('parserBadge', { name: state.activeParser?.name || 'Universal Smart Extractor' });
   $('series-status-pill').textContent =
     m.status || (state.chapters.length ? t('statusCapsCount', { count: state.chapters.length }) : t('statusWaitingUrl'));
@@ -423,4 +424,5 @@ export function readMetadataFromUi() {
     .map((s) => s.trim())
     .filter(Boolean);
   state.metadata.synopsis = $('meta-synopsis').value.trim();
+  if ($('meta-replacements')) state.metadata.textReplacements = $('meta-replacements').value.trim();
 }

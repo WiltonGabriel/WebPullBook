@@ -482,3 +482,211 @@ export function extractChapterWithDeclarativeRule(doc, chapter, rule = {}) {
   }
   return out;
 }
+
+const VALID_DOM_STEP_ACTIONS = new Set(['click', 'click_all', 'scroll_bottom', 'wait']);
+const FORBIDDEN_API_PATH_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * Sanitizes an array of declarative DOM interaction steps executed inside a browser tab
+ * (zero eval / arbitrary JS — only static action primitives).
+ */
+export function normalizeDomSteps(rawSteps) {
+  if (!Array.isArray(rawSteps)) return [];
+  const out = [];
+  for (const item of rawSteps) {
+    if (!item || typeof item !== 'object') continue;
+    const action = String(item.action || '').trim().toLowerCase();
+    if (!VALID_DOM_STEP_ACTIONS.has(action)) continue;
+    const selector = String(item.selector || '').trim().slice(0, 200);
+    if ((action === 'click' || action === 'click_all') && !selector) continue;
+    const textMatch = String(item.textMatch || '').trim().slice(0, 80);
+    const maxClicksRaw = Number(item.maxClicks);
+    const repeatRaw = Number(item.repeat);
+    const waitMsRaw = Number(item.waitMs);
+    out.push({
+      action,
+      ...(selector ? { selector } : {}),
+      ...(textMatch ? { textMatch } : {}),
+      ...(action === 'click_all'
+        ? { maxClicks: Number.isFinite(maxClicksRaw) ? Math.max(1, Math.min(40, Math.trunc(maxClicksRaw))) : 15 }
+        : {}),
+      ...(action === 'scroll_bottom'
+        ? { repeat: Number.isFinite(repeatRaw) ? Math.max(1, Math.min(6, Math.trunc(repeatRaw))) : 3 }
+        : {}),
+      waitMs: Number.isFinite(waitMsRaw) ? Math.max(50, Math.min(4000, Math.trunc(waitMsRaw))) : 350
+    });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+/**
+ * Validates and normalizes a declarative same-origin JSON API chapter-list config.
+ */
+export function normalizeSameOriginApiConfig(rawCfg, baseUrl = '') {
+  if (!rawCfg || typeof rawCfg !== 'object') return null;
+  const rawEndpoint = String(rawCfg.endpoint || '').trim().slice(0, 400);
+  if (!rawEndpoint) return null;
+  let endpoint = rawEndpoint;
+  if (baseUrl) {
+    const templateProbe = rawEndpoint.replace(/\{page\}/gi, '1');
+    const safeProbe = resolveSafeHttpUrl(templateProbe, baseUrl);
+    if (!safeProbe) return null;
+    try {
+      const baseOrigin = new URL(baseUrl).origin;
+      if (new URL(safeProbe).origin !== baseOrigin) return null;
+      if (!/\{page\}/i.test(rawEndpoint)) endpoint = safeProbe;
+    } catch {
+      return null;
+    }
+  }
+  const itemsPath = String(rawCfg.itemsPath || '').trim().slice(0, 120);
+  const titleField = String(rawCfg.titleField || '').trim().slice(0, 80) || 'title';
+  const urlField = String(rawCfg.urlField || '').trim().slice(0, 80);
+  const urlTemplate = String(rawCfg.urlTemplate || '').trim().slice(0, 300);
+  const volumeField = String(rawCfg.volumeField || '').trim().slice(0, 80);
+  const startPageRaw = Number(rawCfg.startPage);
+  const maxPagesRaw = Number(rawCfg.maxPages);
+  if (!urlField && !urlTemplate) return null;
+  if (itemsPath && itemsPath.split('.').some((s) => FORBIDDEN_API_PATH_KEYS.has(s.trim()))) {
+    return null;
+  }
+  return {
+    endpoint,
+    itemsPath,
+    titleField,
+    urlField,
+    urlTemplate,
+    volumeField,
+    startPage: Number.isFinite(startPageRaw) ? Math.max(0, Math.min(100, Math.trunc(startPageRaw))) : 1,
+    maxPages: Number.isFinite(maxPagesRaw) ? Math.max(1, Math.min(20, Math.trunc(maxPagesRaw))) : 10
+  };
+}
+
+function readSafeDotPath(obj, dotPath) {
+  if (!dotPath) return obj;
+  const segs = String(dotPath)
+    .split('.')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  let cur = obj;
+  for (const seg of segs) {
+    if (FORBIDDEN_API_PATH_KEYS.has(seg)) return undefined;
+    if (cur && typeof cur === 'object' && Object.prototype.hasOwnProperty.call(cur, seg)) {
+      cur = cur[seg];
+    } else {
+      return undefined;
+    }
+  }
+  return cur;
+}
+
+/**
+ * Fetches chapter lists from a declarative same-origin JSON API endpoint (strictly bounded,
+ * same-origin only, zero arbitrary code execution).
+ */
+export async function extractChaptersFromSameOriginApi(
+  rawCfg,
+  indexUrl,
+  { fetchImpl = globalThis.fetch, signal } = {}
+) {
+  const cfg = normalizeSameOriginApiConfig(rawCfg, indexUrl);
+  if (!cfg) {
+    return { chapters: [], pagesFetched: 0, error: 'Invalid or cross-origin sameOriginApi configuration.' };
+  }
+  if (typeof fetchImpl !== 'function') {
+    return { chapters: [], pagesFetched: 0, error: 'fetch API unavailable.' };
+  }
+  let baseOrigin = '';
+  try {
+    baseOrigin = new URL(indexUrl).origin;
+  } catch {
+    return { chapters: [], pagesFetched: 0, error: 'Invalid indexUrl.' };
+  }
+
+  const hasPageToken = /\{page\}/i.test(cfg.endpoint);
+  const pageCap = hasPageToken ? cfg.maxPages : 1;
+  const chapters = [];
+  const seenUrls = new Set();
+  let pagesFetched = 0;
+
+  for (let i = 0; i < pageCap; i++) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const pageNum = cfg.startPage + i;
+    const rawPageUrl = hasPageToken ? cfg.endpoint.replace(/\{page\}/gi, String(pageNum)) : cfg.endpoint;
+    const safePageUrl = resolveSafeHttpUrl(rawPageUrl, indexUrl);
+    if (!safePageUrl) break;
+    try {
+      if (new URL(safePageUrl).origin !== baseOrigin) {
+        return { chapters: [], pagesFetched, error: 'sameOriginApi endpoint must stay on the same origin.' };
+      }
+    } catch {
+      break;
+    }
+
+    let res;
+    try {
+      res = await fetchImpl(safePageUrl, { method: 'GET', credentials: 'include', signal });
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      return { chapters, pagesFetched, error: err?.message || 'API request failed.' };
+    }
+    pagesFetched++;
+    if (!res.ok) {
+      if (i === 0) {
+        return { chapters: [], pagesFetched, error: `sameOriginApi HTTP ${res.status} on ${safePageUrl}` };
+      }
+      break;
+    }
+    let payload;
+    try {
+      payload = await res.json();
+    } catch {
+      return { chapters, pagesFetched, error: `sameOriginApi returned non-JSON on ${safePageUrl}` };
+    }
+    const items = readSafeDotPath(payload, cfg.itemsPath);
+    if (!Array.isArray(items) || items.length === 0) break;
+
+    let added = 0;
+    for (const item of items) {
+      if (!item || typeof item !== 'object') continue;
+      let rawUrl = '';
+      if (cfg.urlTemplate) {
+        rawUrl = cfg.urlTemplate.replace(/\{([a-zA-Z0-9_.]+)\}/g, (_, key) => {
+          const val = readSafeDotPath(item, key);
+          return val !== undefined && val !== null ? String(val) : '';
+        });
+      } else if (cfg.urlField) {
+        const val = readSafeDotPath(item, cfg.urlField);
+        rawUrl = val !== undefined && val !== null ? String(val) : '';
+      }
+      const absUrl = resolveSafeHttpUrl(rawUrl, indexUrl);
+      if (!absUrl) continue;
+      try {
+        if (new URL(absUrl).origin !== baseOrigin) continue;
+      } catch {
+        continue;
+      }
+      const norm = normalizeUrl(absUrl);
+      if (!norm || seenUrls.has(norm)) continue;
+      seenUrls.add(norm);
+      const rawTitle = readSafeDotPath(item, cfg.titleField);
+      const title = normalizeSpaces(rawTitle !== undefined && rawTitle !== null ? String(rawTitle) : '') || norm;
+      const rawVol = cfg.volumeField ? readSafeDotPath(item, cfg.volumeField) : '';
+      const volText = normalizeSpaces(rawVol !== undefined && rawVol !== null ? String(rawVol) : '');
+      chapters.push({
+        url: norm,
+        numText: '',
+        titleText: title,
+        dateText: '',
+        displayTitle: title,
+        volume: extractVolumeLabel(volText, title, norm),
+        included: true
+      });
+      added++;
+    }
+    if (added === 0) break;
+  }
+
+  return { chapters, pagesFetched, error: '' };
+}

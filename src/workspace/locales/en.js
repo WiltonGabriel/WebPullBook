@@ -59,6 +59,8 @@ export const EN_MESSAGES = {
   labelGenres: 'Genres',
   placeholderGenres: 'Action, Fantasy...',
   labelSynopsis: 'Synopsis',
+  labelTextReplacements: 'Find & Replace / Glossary (one rule per line)',
+  placeholderTextReplacements: 'e.g. Old Name => New Name\n/TL Note:.*/i =>',
   placeholderSynopsis: 'Book synopsis...',
   volumesHeading: 'Volumes',
   volumesDetected: '({count} detected)',
@@ -334,6 +336,7 @@ export const EN_MESSAGES = {
   msgAntiBotPaused:
     'Human verification (anti-bot/Cloudflare) requested by site at {url}. Open that page in a normal browser tab, complete the check, and click Resume.',
   btnOpenVerifyPage: 'Open page to verify',
+  msgAutoResumedAfterVerify: 'Verification cleared in normal tab — resuming export automatically!',
   msgDecoyContentPaused:
     'The server returned decoy text at {url} (silent rate/anti-bot throttling — no CAPTCHA prompt may appear). Wait a few minutes, enable Safe Mode, and verify the end of the chapter loads normally before clicking Resume.',
   btnOpenChapterPage: 'Open chapter',
@@ -950,6 +953,7 @@ export const EN_MESSAGES = {
   btnSaveDomainRuleModal: 'Save Rule',
   msgDomainRulesImported: 'Imported {count} domain rule(s).',
   btnSmartAiRefine: 'Refine with AI',
+  btnClearAiChat: 'Clear chat',
   aiBadgeStepsUsed: '{count} verification steps',
   aiBadgeFallbackModel: 'Fallback: {model}',
   aiProgressStepAnalyze: 'Step {step}/{maxSteps}: analyzing page structure...',

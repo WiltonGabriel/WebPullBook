@@ -1077,3 +1077,93 @@ test('inspect_embedded_json, CTA filtering in url_template, titleStripRegex, and
   assert.equal(res.ok, true);
   assert.equal(res.validation.chapters.length, 622);
 });
+
+test('Phase 2: normalizeDomSteps, sameOriginApi (multi-page & safety), text replacements, and chatHistory', async () => {
+  const {
+    applyCustomTextReplacements,
+    extractChaptersFromSameOriginApi,
+    normalizeDomSteps,
+    normalizeSameOriginApiConfig,
+    parseTextReplacements
+  } = await import('../../src/core/parser-engine.js');
+
+  const steps = normalizeDomSteps([
+    { action: 'click', selector: 'button[role="tab"]', textMatch: 'Chapters', waitMs: 500 },
+    { action: 'click_all', selector: '.acc', maxClicks: 999 },
+    { action: 'scroll_bottom', repeat: 99 },
+    { action: 'eval_bad', selector: 'body' }
+  ]);
+  assert.equal(steps.length, 3);
+  assert.equal(steps[1].maxClicks, 40);
+  assert.equal(steps[2].repeat, 6);
+
+  // Reject cross-origin & prototype keys in sameOriginApi
+  assert.equal(
+    normalizeSameOriginApiConfig({ endpoint: 'https://evil.example/api', urlField: 'url' }, 'https://novel.example/book'),
+    null
+  );
+  assert.equal(
+    normalizeSameOriginApiConfig(
+      { endpoint: '/api/chapters', itemsPath: '__proto__.polluted', urlField: 'url' },
+      'https://novel.example/book'
+    ),
+    null
+  );
+
+  const pages = {
+    'https://novel.example/api/chapters?page=1': { items: [{ id: 1, title: 'Ch 1' }, { id: 2, title: 'Ch 2' }] },
+    'https://novel.example/api/chapters?page=2': { items: [{ id: 3, title: 'Ch 3' }] },
+    'https://novel.example/api/chapters?page=3': { items: [] }
+  };
+  const apiRes = await extractChaptersFromSameOriginApi(
+    {
+      endpoint: '/api/chapters?page={page}',
+      itemsPath: 'items',
+      titleField: 'title',
+      urlTemplate: '/book/ch-{id}',
+      startPage: 1,
+      maxPages: 5
+    },
+    'https://novel.example/book',
+    {
+      fetchImpl: async (url) => {
+        const body = pages[String(url)];
+        return body ? jsonResponse(body) : jsonResponse({ items: [] });
+      }
+    }
+  );
+  assert.equal(apiRes.error, '');
+  assert.equal(apiRes.chapters.length, 3);
+  assert.equal(apiRes.chapters[2].url, 'https://novel.example/book/ch-3');
+
+  // Per-book Find & Replace skips <code>/<pre>
+  const doc = parseHtml('<p>OldName met OldName. <code>OldName</code></p><p>TL Note: remove me</p>');
+  const nodes = Array.from(doc.querySelectorAll('p'));
+  assert.equal(parseTextReplacements('OldName => NewName\n/TL Note:.*/i =>').length, 2);
+  applyCustomTextReplacements(nodes, 'OldName => NewName\n/TL Note:.*/i =>');
+  assert.equal(nodes[0].textContent, 'NewName met NewName. OldName');
+  assert.equal(nodes[1].textContent, '');
+
+  // analyzePageWithAi forwards chatHistory context
+  let capturedBody = '';
+  const indexDoc = parseHtml('<html><body><ul class="toc"><li><a href="/ch-1">Ch 1</a></li><li><a href="/ch-2">Ch 2</a></li></ul></body></html>');
+  const aiRes = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc,
+    indexUrl: 'https://novel.example/book',
+    chatHistory: [
+      { role: 'user', content: 'Strip trailing notes' },
+      { role: 'assistant', content: 'Used css_links on .toc a' }
+    ],
+    fetchImpl: async (_url, opts) => {
+      capturedBody = String(opts?.body || '');
+      return jsonResponse({
+        choices: [{ message: { content: JSON.stringify({ supported: true, strategy: 'css_links', listSelector: '.toc a' }) } }]
+      });
+    }
+  });
+  assert.equal(aiRes.ok, true);
+  assert.match(capturedBody, /Prior conversation context/);
+  assert.match(capturedBody, /Strip trailing notes/);
+});

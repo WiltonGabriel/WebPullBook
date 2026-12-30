@@ -351,6 +351,7 @@ export async function handlePackEpub(arg = {}) {
           nextPrevUrls: nextPrevMap.get(ch) || [],
           detectChapterParser: (doc, targetUrl) => parserRegistry.detect(doc, targetUrl, state.options.parserId || 'auto'),
           extractPageMetadata: Boolean(state.metadata.separateBooksMode),
+          customTextReplacements: String(state.metadata?.textReplacements || '').trim(),
           onLog: appendLog
         };
         const parsed = await downloadAndParseChapter(ch, chapterParser, chapterFetchOptions, signal);
@@ -516,11 +517,70 @@ export async function handlePackEpub(arg = {}) {
                   : t('msgRateLimitPaused', { status: res.pauseTrigger.status });
             const pauseBtnLabel =
               res.pauseTrigger.kind === 'decoy' ? t('btnOpenChapterPage') : t('btnOpenVerifyPage');
+            const verifyUrl = res.pauseTrigger.url;
+            const openVerifyAndWatch = () => {
+              if (!verifyUrl || !chrome?.tabs?.create) return;
+              clearSpaDomainCircuit(verifyUrl);
+              Promise.resolve(chrome.tabs.create({ url: verifyUrl, active: true }))
+                .then((openedTab) => {
+                  const watchedTabId = openedTab?.id;
+                  if (typeof watchedTabId !== 'number' || !chrome?.tabs?.onUpdated || !chrome?.scripting?.executeScript) {
+                    return;
+                  }
+                  const cleanup = () => {
+                    chrome.tabs.onUpdated?.removeListener?.(onUpdated);
+                    chrome.tabs.onRemoved?.removeListener?.(onRemoved);
+                  };
+                  const onRemoved = (closedId) => {
+                    if (closedId === watchedTabId) cleanup();
+                  };
+                  const onUpdated = async (updatedId, changeInfo) => {
+                    if (updatedId !== watchedTabId || changeInfo?.status !== 'complete') return;
+                    if (!state.running || !state.paused) {
+                      cleanup();
+                      return;
+                    }
+                    try {
+                      const checkRes = await chrome.scripting.executeScript({
+                        target: { tabId: watchedTabId },
+                        func: () => {
+                          const hasChallenge = Boolean(
+                            document.querySelector(
+                              '#challenge-running, #cf-challenge-running, #challenge-stage, form#challenge-form, iframe[src*="challenges.cloudflare.com"], .g-recaptcha'
+                            )
+                          );
+                          const textLen = (document.body?.innerText || '').trim().length;
+                          return { hasChallenge, textLen };
+                        }
+                      });
+                      const info = checkRes?.[0]?.result;
+                      if (info && !info.hasChallenge && info.textLen > 200 && state.running && state.paused) {
+                        cleanup();
+                        clearSpaDomainCircuit(verifyUrl);
+                        state.pageDomCache.clear();
+                        state.paused = false;
+                        if ($('btn-pause')) $('btn-pause').textContent = t('btnPause');
+                        appendLog(`[SPA] ${t('msgAutoResumedAfterVerify')}`, 'success');
+                        showBanner(t('msgAutoResumedAfterVerify'), 'success');
+                      }
+                    } catch {
+                      // Keep waiting until the user completes verification or closes the tab
+                    }
+                  };
+                  chrome.tabs.onUpdated.addListener(onUpdated);
+                  chrome.tabs.onRemoved?.addListener?.(onRemoved);
+                })
+                .catch(() => {});
+            };
             showBanner(
               pauseMessage,
               'error',
-              res.pauseTrigger.url
-                ? { label: pauseBtnLabel, url: res.pauseTrigger.url }
+              verifyUrl
+                ? {
+                    label: pauseBtnLabel,
+                    url: verifyUrl,
+                    onClick: chrome?.tabs?.create ? openVerifyAndWatch : undefined
+                  }
                 : null
             );
             await state.onCacheChanged?.();

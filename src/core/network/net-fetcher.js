@@ -59,6 +59,7 @@ export async function fetchDocumentWithOptions(url, options = {}, signal) {
       preferOpenTab,
       waitForSelector: options.waitForSelector || '',
       scrollLazyImages: Boolean(options.scrollLazyImages),
+      domSteps: Array.isArray(options.domSteps) ? options.domSteps : null,
       onLog,
       signal
     });

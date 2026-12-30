@@ -244,6 +244,10 @@
                 <label for="meta-synopsis" data-i18n="labelSynopsis">Sinopse</label>
                 <textarea id="meta-synopsis" rows="4" placeholder="Sinopse da obra..." data-i18n-placeholder="placeholderSynopsis"></textarea>
               </div>
+              <div class="field span-2">
+                <label for="meta-replacements" data-i18n="labelTextReplacements">Substituir texto / Glossário (uma regra por linha)</label>
+                <textarea id="meta-replacements" rows="3" placeholder="Ex.: Nome Antigo =&gt; Nome Novo&#10;/TL Note:.*/i =&gt;" data-i18n-placeholder="placeholderTextReplacements"></textarea>
+              </div>
             </div>
           </details>
 
@@ -341,6 +345,7 @@
             <p class="muted sm mt-xs" data-i18n="aiAssistantCardIntro">
               Envia apenas um resumo estrutural da página ao provedor configurado por você e valida os seletores sugeridos localmente.
             </p>
+            <div id="ai-chat-thread" class="ai-chat-thread hidden" aria-live="polite"></div>
             <div id="ai-result-area" class="smart-poll-area hidden"></div>
             <div class="smart-ai-row mt-sm">
               <input id="smart-ai-hint" type="text" class="grow" placeholder="Dica opcional para a IA (ex.: remova notas no final, capítulos começam após o aviso)" data-i18n-placeholder="placeholderSmartAiHint" data-i18n-aria="placeholderSmartAiHint" aria-label="Dica opcional para análise com IA">
@@ -348,6 +353,7 @@
                 <span class="wpb-btn-label" data-i18n="btnSmartAiAnalyze">Analisar com IA</span>
               </button>
               <button type="button" id="btn-smart-ai-refine" class="btn ghost sm hidden" data-i18n="btnSmartAiRefine">Refinar com IA</button>
+              <button type="button" id="btn-smart-ai-clear-chat" class="btn ghost sm hidden" data-i18n="btnClearAiChat">Limpar chat</button>
               <button type="button" id="btn-smart-ai-cancel" class="btn danger sm hidden" data-i18n="btnCancel">Cancelar</button>
             </div>
             <p id="ai-progress-status" class="muted sm mt-xs hidden" role="status" aria-live="polite"></p>

@@ -77,6 +77,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
     state.smartDiagnostics = null;
     state.smartAssistantOpen = false;
     state.aiResult = null;
+    state.aiChatHistory = [];
   } else if (state.autoFilledSelectors && state.autoFilledSelectors.domain !== currentDomain) {
     const prevAuto = state.autoFilledSelectors;
     if ($('opt-list-selector').value === prevAuto.listSelector) $('opt-list-selector').value = '';
@@ -217,6 +218,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
     state.chapters = hydratedChapters;
     state.lastRemovedChaptersSnapshot = null;
     state.aiResult = null;
+    state.aiChatHistory = [];
     state.aiAssistantOpen = false;
     state.smartDiagnostics = series.smartDiagnostics || null;
     if (

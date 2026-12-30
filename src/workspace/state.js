@@ -72,6 +72,9 @@ export const DEFAULT_OPTIONS = {
   customUrlExcludeRegex: '',
   customTitleSelector: '',
   customTitleExcludeSelector: '',
+  customTitleStripRegex: '',
+  customDomSteps: null,
+  customSameOriginApi: null,
   customChapterOrder: 'auto',
   customBookTitleSelector: '',
   customAuthorSelector: '',
@@ -274,6 +277,7 @@ export const state = {
   smartCrawlAbort: null,
   aiAbortController: null,
   aiResult: null,
+  aiChatHistory: [],
   aiRunning: false,
   lastRemovedChaptersSnapshot: null,
   onSmartReloadRequested: null,
@@ -332,8 +336,11 @@ export function getCacheKey(
 ) {
   const effectiveSkipImages = forceIncludeImages ? false : Boolean(state.options.skipImages);
   const stripPatterns = String(state.options.customStripPatterns || '').trim();
+  const replacements = String(state.metadata?.textReplacements || '').trim();
   const baseKey = `${normalizeUrl(chapterUrl)}|${parserId || 'auto'}|${effectiveSkipImages}|${Boolean(state.options.removeNavLinks)}|${state.options.customContentSelector || ''}|${state.options.customExcludeSelector || ''}`;
-  return stripPatterns ? `${baseKey}|${stripPatterns}` : baseKey;
+  let outKey = stripPatterns ? `${baseKey}|${stripPatterns}` : baseKey;
+  if (replacements) outKey = `${outKey}|rep:${replacements}`;
+  return outKey;
 }
 
 export function isChapterCached(ch, parserId = state.activeParser?.id || 'auto') {

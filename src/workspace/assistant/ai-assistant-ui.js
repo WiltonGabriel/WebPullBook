@@ -69,6 +69,9 @@ async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
   state.options.customUrlExcludeRegex = plan.urlExcludeRegex || '';
   state.options.customTitleSelector = plan.titleSelector || '';
   state.options.customTitleExcludeSelector = plan.titleExcludeSelector || '';
+  state.options.customTitleStripRegex = plan.titleStripRegex || '';
+  state.options.customDomSteps = Array.isArray(plan.domSteps) && plan.domSteps.length > 0 ? plan.domSteps : null;
+  state.options.customSameOriginApi = plan.sameOriginApi || null;
   state.options.customChapterOrder = ['auto', 'asc', 'desc'].includes(plan.chapterOrder) ? plan.chapterOrder : 'auto';
   state.options.customBookTitleSelector = plan.bookTitleSelector || '';
   state.options.customAuthorSelector = plan.authorSelector || '';
@@ -141,6 +144,29 @@ export function showSmartAiNotice(msg, { showSettingsBtn = false, isError = fals
   box.classList.toggle('is-error', Boolean(isError));
   if (openBtn) openBtn.classList.toggle('hidden', !showSettingsBtn);
   box.classList.remove('hidden');
+}
+
+function renderAiChatThread() {
+  const threadEl = $('ai-chat-thread');
+  const clearBtn = $('btn-smart-ai-clear-chat');
+  const history = Array.isArray(state.aiChatHistory) ? state.aiChatHistory : [];
+  if (clearBtn) clearBtn.classList.toggle('hidden', history.length === 0);
+  if (!threadEl) return;
+  if (history.length === 0) {
+    threadEl.replaceChildren();
+    threadEl.classList.add('hidden');
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const msg of history.slice(-10)) {
+    const bubble = document.createElement('div');
+    bubble.className = `ai-chat-msg ${msg.role === 'user' ? 'is-user' : 'is-ai'}`;
+    bubble.textContent = msg.content;
+    frag.appendChild(bubble);
+  }
+  threadEl.replaceChildren(frag);
+  threadEl.classList.remove('hidden');
+  threadEl.scrollTop = threadEl.scrollHeight;
 }
 
 function renderAiProgress(info = null) {
@@ -285,6 +311,7 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
       chapterDoc,
       chapterUrl: firstSeed,
       userHint: $('smart-ai-hint')?.value || '',
+      chatHistory: Array.isArray(state.aiChatHistory) ? state.aiChatHistory : [],
       existingExtraction: {
         parserId: state.activeParser?.id || 'generic-html',
         parserName: state.activeParser?.name || 'Universal Smart Extractor',
@@ -298,6 +325,19 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
     });
 
     state.aiResult = res;
+    if (!Array.isArray(state.aiChatHistory)) state.aiChatHistory = [];
+    const hintText = String($('smart-ai-hint')?.value || '').trim();
+    if (hintText) {
+      state.aiChatHistory.push({ role: 'user', content: hintText });
+    }
+    const aiReply = res.ok
+      ? `${res.plan?.strategy || 'css_links'}: ${res.validation?.chapters?.length || 0} cap(s)${res.plan?.explanation ? ` — ${res.plan.explanation}` : ''}`
+      : res.plan?.unsupportedReason || res.validation?.errors?.join('; ') || 'Sem regra viável';
+    state.aiChatHistory.push({ role: 'assistant', content: aiReply });
+    if (state.aiChatHistory.length > 12) {
+      state.aiChatHistory = state.aiChatHistory.slice(-12);
+    }
+    renderAiChatThread();
     if ($('smart-ai-digest-details') && $('smart-ai-digest-preview')) {
       $('smart-ai-digest-details').classList.toggle('hidden', !res?.digest);
       $('smart-ai-digest-preview').textContent = res?.digest ? JSON.stringify(res.digest, null, 2) : '';
@@ -493,6 +533,12 @@ export function wireAiAssistantEvents() {
   $('btn-smart-ai-cancel')?.addEventListener('click', () => {
     state.aiAbortController?.abort();
   });
+  $('btn-smart-ai-clear-chat')?.addEventListener('click', () => {
+    state.aiChatHistory = [];
+    state.aiResult = null;
+    renderAiChatThread();
+    assistantHooks.renderSmartAssistant?.();
+  });
   $('btn-dismiss-smart-ai-notice')?.addEventListener('click', hideSmartAiNotice);
   $('btn-smart-open-ai-settings')?.addEventListener('click', () => {
     hideSmartAiNotice();
@@ -506,7 +552,7 @@ export function wireAiAssistantEvents() {
   $('smart-ai-hint')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      handleSmartAnalyzeWithAi();
+      handleSmartAnalyzeWithAi({ refine: Boolean(state.aiResult) });
     }
   });
   $('btn-confirm-ai-disclaimer')?.addEventListener('click', async () => {

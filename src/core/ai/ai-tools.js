@@ -17,7 +17,10 @@ import {
   isTaxonomyUrl
 } from '../smart/smart-extractor.js';
 import { getSpacedTextContent } from '../smart/url-heuristics.js';
-import { compileOptionalRegex } from '../parser/declarative-rule.js';
+import {
+  compileOptionalRegex,
+  extractChaptersFromSameOriginApi
+} from '../parser/declarative-rule.js';
 import { buildReadableSelector } from '../parser/selector-utils.js';
 import {
   extractVolumeLabel,
@@ -424,7 +427,7 @@ async function handleProbeUrl(args, ctx = {}) {
   }
 }
 
-function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl }) {
+async function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl, fetchImpl }) {
   const rule = args?.rule && typeof args.rule === 'object' ? args.rule : args || {};
   const errors = [];
   if (!indexDoc) {
@@ -437,7 +440,11 @@ function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl }) {
   let reorderedToAscending = false;
   const strategy = String(rule.strategy || '').trim();
 
-  if (strategy === 'url_template' || (String(rule.urlTemplate || '').includes('{N}') && !String(rule.listSelector || '').trim())) {
+  if (strategy === 'same_origin_api' || (rule.sameOriginApi && typeof rule.sameOriginApi === 'object' && !String(rule.listSelector || '').trim())) {
+    const apiRes = await extractChaptersFromSameOriginApi(rule.sameOriginApi, indexUrl, { fetchImpl });
+    if (apiRes.error) errors.push(apiRes.error);
+    chapters = apiRes.chapters;
+  } else if (strategy === 'url_template' || (String(rule.urlTemplate || '').includes('{N}') && !String(rule.listSelector || '').trim())) {
     const tplRes = buildTemplateChaptersForAi(rule, indexDoc, indexUrl);
     if (tplRes.error) errors.push(tplRes.error);
     chapters = tplRes.chapters;

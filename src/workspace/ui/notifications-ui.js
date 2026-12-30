@@ -41,13 +41,17 @@ export function showBanner(msg, type = 'info', action = null) {
     });
   });
   const safeActionUrl = action?.url ? resolveSafeHttpUrl(action.url) : null;
-  if (action?.label && safeActionUrl) {
+  if (action?.label && (typeof action.onClick === 'function' || safeActionUrl)) {
     textSpan.textContent = `${msg} `;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn secondary sm';
     btn.textContent = action.label;
     btn.addEventListener('click', () => {
+      if (typeof action.onClick === 'function') {
+        action.onClick();
+        return;
+      }
       if (chrome?.tabs?.create) {
         Promise.resolve(chrome.tabs.create({ url: safeActionUrl, active: true })).catch(() => {});
       } else {

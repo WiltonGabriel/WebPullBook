@@ -1802,6 +1802,42 @@ dialog::backdrop {
   padding: 0.65rem 0.8rem;
 }
 
+.ai-chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-top: 0.6rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.ai-chat-msg {
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ai-chat-msg.is-user {
+  align-self: flex-end;
+  max-width: 85%;
+  background: var(--accent-soft, rgba(79, 70, 229, 0.14));
+  border: 1px solid var(--accent, #4f46e5);
+}
+
+.ai-chat-msg.is-ai {
+  align-self: flex-start;
+  max-width: 92%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
 .domain-rule-row-head {
   display: flex;
   flex-wrap: wrap;
