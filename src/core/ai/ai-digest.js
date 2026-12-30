@@ -518,3 +518,16 @@ export function buildAiDomDigest({
     userHint: normalizeSpaces(userHint || '').slice(0, 300)
   };
 }
+
+/**
+ * Serializes a privacy-safe AI DOM digest into compact JSON for clipboard copy
+ * (enabling manual workflows with external CLIs or chats without nativeMessaging).
+ */
+export function formatAiDigestForClipboard(digest) {
+  if (!digest || typeof digest !== 'object') return '';
+  try {
+    return JSON.stringify(digest, null, 2);
+  } catch {
+    return '';
+  }
+}

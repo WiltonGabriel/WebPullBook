@@ -83,6 +83,12 @@ export function sanitizeDomainRules(raw) {
       excludeSelector: typeof entry.excludeSelector === 'string' ? entry.excludeSelector.trim() : '',
       nextSelector: typeof entry.nextSelector === 'string' ? entry.nextSelector.trim() : '',
       stripPatterns: typeof entry.stripPatterns === 'string' ? entry.stripPatterns : '',
+      ...(typeof entry.resolvedSummary === 'string' && entry.resolvedSummary.trim()
+        ? { resolvedSummary: entry.resolvedSummary.trim().slice(0, 240) }
+        : {}),
+      ...(typeof entry.unresolvedNotes === 'string' && entry.unresolvedNotes.trim()
+        ? { unresolvedNotes: entry.unresolvedNotes.trim().slice(0, 240) }
+        : {}),
       ...(typeof entry.renderWithTab === 'boolean' ? { renderWithTab: entry.renderWithTab } : {}),
       ...(typeof entry.updatedAt === 'string' ? { updatedAt: entry.updatedAt } : {})
     };
@@ -515,7 +521,13 @@ export function renderDomainRules() {
   uiHooks.onRulesChanged?.();
 }
 
-export async function handleSaveDomainRule({ source = 'manual', skipConflictCheck = false, onSaved = null } = {}) {
+export async function handleSaveDomainRule({
+  source = 'manual',
+  skipConflictCheck = false,
+  resolvedSummary = '',
+  unresolvedNotes = '',
+  onSaved = null
+} = {}) {
   readOptionsFromUi();
   const domain = normalizeRuleDomain($('starting-url')?.value?.trim() || state.metadata.startingUrl);
   const existing = domain && Object.hasOwn(state.domainRules || {}, domain) ? state.domainRules[domain] : null;
@@ -547,6 +559,16 @@ export async function handleSaveDomainRule({ source = 'manual', skipConflictChec
     excludeSelector: state.options.customExcludeSelector,
     nextSelector: state.options.customNextSelector,
     stripPatterns: state.options.customStripPatterns,
+    ...(typeof resolvedSummary === 'string' && resolvedSummary.trim()
+      ? { resolvedSummary: resolvedSummary.trim().slice(0, 240) }
+      : existing?.resolvedSummary
+        ? { resolvedSummary: existing.resolvedSummary }
+        : {}),
+    ...(typeof unresolvedNotes === 'string' && unresolvedNotes.trim()
+      ? { unresolvedNotes: unresolvedNotes.trim().slice(0, 240) }
+      : existing?.unresolvedNotes
+        ? { unresolvedNotes: existing.unresolvedNotes }
+        : {}),
     renderWithTab: Boolean(state.options.renderWithTab || state.seriesRequiresTab),
     updatedAt: new Date().toISOString()
   };

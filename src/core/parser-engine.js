@@ -119,6 +119,7 @@ export {
   assertSafeAiEndpointUrl,
   buildAiDomDigest,
   executeAiToolCall,
+  formatAiDigestForClipboard,
   listAiProviderModels,
   testAiProviderConnection,
   validateAiExtractionPlan

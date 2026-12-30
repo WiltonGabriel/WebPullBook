@@ -78,6 +78,8 @@ function readEditorForm() {
     ...(existing?.sameOriginApi && typeof existing.sameOriginApi === 'object'
       ? { sameOriginApi: existing.sameOriginApi }
       : {}),
+    ...(existing?.resolvedSummary ? { resolvedSummary: existing.resolvedSummary } : {}),
+    ...(existing?.unresolvedNotes ? { unresolvedNotes: existing.unresolvedNotes } : {}),
     nextSelector: ($('rule-edit-next')?.value || '').trim(),
     contentSelector: ($('rule-edit-content')?.value || '').trim(),
     chapterTitleSelector: ($('rule-edit-chapter-title')?.value || '').trim(),

@@ -1518,4 +1518,49 @@ test('Core AI upgrades: search_dom_text, JSON-aware probe_url, eco vs deep Self-
   assert.match(msg429, /HTTP 429/);
   assert.match(msg429, /~60s/);
   assert.doesNotMatch(msg429, /https:\/\/aistudio\.google\.com/);
+
+  // 6. formatAiDigestForClipboard and lastChapterDoc sampling in deep audit
+  const { formatAiDigestForClipboard } = await import('../../src/core/ai/ai-analyzer.js');
+  const digest = buildAiDomDigest({ indexDoc, indexUrl: 'https://novel.example/book/' });
+  const clip = formatAiDigestForClipboard(digest);
+  assert.equal(JSON.parse(clip).index.url, 'https://novel.example/book/');
+  assert.equal(formatAiDigestForClipboard(null), '');
+
+  const firstChDoc = parseHtml('<html><body><article><p>First chapter body prose with enough words to read cleanly.</p></article></body></html>');
+  const lastChDoc = parseHtml('<html><body><article><p>Latest chapter body prose with promo footer.</p><p>Subscribe now!</p></article></body></html>');
+  let sawLastChapter = false;
+  let lastCalls = 0;
+  await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc,
+    indexUrl: 'https://novel.example/book/',
+    chapterDoc: firstChDoc,
+    chapterUrl: 'https://novel.example/ch-1',
+    lastChapterDoc: lastChDoc,
+    lastChapterUrl: 'https://novel.example/ch-2',
+    depthMode: 'deep',
+    alwaysSelfReview: true,
+    fetchImpl: async (_url, init) => {
+      lastCalls++;
+      const body = JSON.parse(init.body);
+      if (lastCalls === 2) {
+        sawLastChapter = JSON.stringify(body.messages).includes('sampleLastChapter');
+      }
+      return jsonResponse({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify(
+                lastCalls === 1
+                  ? { supported: true, strategy: 'css_links', listSelector: '.toc a' }
+                  : { action: 'approve_rule' }
+              )
+            }
+          }
+        ]
+      });
+    }
+  });
+  assert.equal(sawLastChapter, true);
 });

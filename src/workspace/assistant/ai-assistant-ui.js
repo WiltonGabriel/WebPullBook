@@ -129,7 +129,11 @@ async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
     usedStrategy: `ai:${plan.strategy || 'css_links'}`
   };
   if (saveRule) {
-    await handleSaveDomainRule({ source: 'ai' });
+    await handleSaveDomainRule({
+      source: 'ai',
+      resolvedSummary: plan.resolvedSummary || '',
+      unresolvedNotes: plan.unresolvedNotes || ''
+    });
   }
   if (plan.strategy === 'next_crawl' && chapters.length <= 1 && assistantHooks.handleSmartStartNextCrawl) {
     await assistantHooks.handleSmartStartNextCrawl(plan.firstChapterUrl || '');
@@ -331,10 +335,28 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
       }
     }
 
+    const isDeepMode = state.options.aiDepthMode === 'deep';
+    let lastChapterDoc = null;
+    const lastSeed =
+      isDeepMode && state.chapters?.length > 1
+        ? String(state.chapters[state.chapters.length - 1]?.url || '').trim()
+        : '';
+    if (lastSeed && lastSeed !== firstSeed && /^https?:\/\//i.test(lastSeed)) {
+      try {
+        lastChapterDoc =
+          state.pageDomCache.get(lastSeed) ||
+          (await fetchDocumentWithOptions(lastSeed, { renderWithTab: useTab, onLog: appendLog }, signal));
+        if (lastChapterDoc) state.pageDomCache.set(lastSeed, lastChapterDoc);
+      } catch (lastErr) {
+        if (lastErr?.name === 'AbortError') throw lastErr;
+        lastChapterDoc = null;
+      }
+    }
+
     const res = await analyzePageWithAi({
       provider: providerId,
       apiKey: state.options.aiApiKey,
-      depthMode: state.options.aiDepthMode === 'deep' ? 'deep' : 'eco',
+      depthMode: isDeepMode ? 'deep' : 'eco',
       alwaysSelfReview: true,
       probeUrlImpl: async (probeUrl) => {
         try {
@@ -420,6 +442,8 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
       indexUrl: startingUrl,
       chapterDoc,
       chapterUrl: firstSeed,
+      lastChapterDoc,
+      lastChapterUrl: lastSeed,
       userHint: $('smart-ai-hint')?.value || '',
       chatHistory: Array.isArray(state.aiChatHistory) ? state.aiChatHistory : [],
       existingExtraction: {

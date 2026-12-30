@@ -586,4 +586,15 @@ test('readOptionsFromUi and domain rule helpers preserve titleStripRegex, domSte
   assert.equal(mapped.customTitleStripRegex, '\\s*Read\\s+\\d+w\\s+ago$');
   assert.equal(mapped.customDomSteps?.length, 1);
   assert.equal(mapped.customSameOriginApi?.endpoint, '/api/list?page={page}');
+
+  const withSummaries = sanitizeDomainRules({
+    'sum.example': {
+      domain: 'sum.example',
+      listSelector: '.toc a',
+      resolvedSummary: 'Extracted 50 clean chapters.',
+      unresolvedNotes: 'Author missing on index.'
+    }
+  });
+  assert.equal(withSummaries['sum.example'].resolvedSummary, 'Extracted 50 clean chapters.');
+  assert.equal(withSummaries['sum.example'].unresolvedNotes, 'Author missing on index.');
 });

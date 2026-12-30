@@ -48,7 +48,7 @@ import {
   resolveSafeHttpUrl
 } from '../text-utils.js';
 
-export { buildAiDomDigest } from './ai-digest.js';
+export { buildAiDomDigest, formatAiDigestForClipboard } from './ai-digest.js';
 export { detectSuspiciousChapterTitles, executeAiToolCall } from './ai-tools.js';
 export {
   AI_PROVIDERS,
@@ -553,7 +553,7 @@ export function validateAiExtractionPlan(
 export function buildAiOutputAudit(
   validation,
   digest,
-  { indexDoc = null, indexUrl = '', chapterDoc = null, chapterUrl = '' } = {}
+  { indexDoc = null, indexUrl = '', chapterDoc = null, chapterUrl = '', lastChapterDoc = null, lastChapterUrl = '' } = {}
 ) {
   const chapters = validation?.chapters || [];
   const plan = validation?.plan || {};
@@ -629,6 +629,35 @@ export function buildAiOutputAudit(
     }
   }
 
+  let sampleLastChapter = null;
+  if (lastChapterDoc && lastChapterDoc !== chapterDoc) {
+    const normLastUrl = lastChapterUrl ? normalizeUrl(lastChapterUrl) : '';
+    const lastEntry =
+      (normLastUrl && chapters.find((c) => c?.url && normalizeUrl(c.url) === normLastUrl)) ||
+      chapters[chapters.length - 1] ||
+      { url: lastChapterUrl };
+    const lastChRes = extractChapterWithDeclarativeRule(lastChapterDoc, lastEntry, plan);
+    const lastRoot =
+      lastChRes.contentRoot || (!String(plan.contentSelector || '').trim() ? findSmartContentRoot(lastChapterDoc) : null);
+    if (lastRoot) {
+      const lastBaseline = computeBaselineChapterCoverage(lastChapterDoc, lastChapterUrl || indexUrl);
+      const lastCov = measureContentRootCoverage(lastRoot, {
+        chapterUrl: lastChapterUrl || indexUrl,
+        excludeSelector: plan.excludeSelector,
+        chapterTitle: lastChRes.chapterTitle || '',
+        stripPatterns: plan.stripPatterns || ''
+      });
+      sampleLastChapter = {
+        chapterTitle: lastChRes.chapterTitle || '',
+        chars: lastCov.chars,
+        baselineChars: lastBaseline.chars,
+        images: lastCov.images,
+        firstBlocks: lastCov.firstBlocks,
+        lastBlocks: lastCov.lastBlocks
+      };
+    }
+  }
+
   const midIdx = chapters.length > 6 ? Math.floor(chapters.length / 2) : -1;
   return {
     chapterCount: chapters.length,
@@ -637,7 +666,8 @@ export function buildAiOutputAudit(
     sampleFirst: chapters.slice(0, 5).map((c) => c.displayTitle),
     sampleMid: midIdx >= 0 ? chapters.slice(midIdx - 1, midIdx + 2).map((c) => c.displayTitle) : [],
     sampleLast: chapters.length > 5 ? chapters.slice(-5).map((c) => c.displayTitle) : [],
-    sampleChapter
+    sampleChapter,
+    ...(sampleLastChapter ? { sampleLastChapter } : {})
   };
 }
 
@@ -654,6 +684,8 @@ export async function analyzePageWithAi({
   indexUrl,
   chapterDoc = null,
   chapterUrl = '',
+  lastChapterDoc = null,
+  lastChapterUrl = '',
   userHint = '',
   existingExtraction = null,
   previousPlan = null,
@@ -922,7 +954,9 @@ export async function analyzePageWithAi({
           indexDoc,
           indexUrl,
           chapterDoc,
-          chapterUrl
+          chapterUrl,
+          lastChapterDoc,
+          lastChapterUrl
         });
         const alreadyTestedSameRule =
           effectiveDepth !== 'deep' &&
@@ -946,6 +980,7 @@ export async function analyzePageWithAi({
             ...(audit.sampleMid.length > 0 ? { sampleMid: audit.sampleMid } : {}),
             ...(audit.sampleLast.length > 0 ? { sampleLast: audit.sampleLast } : {}),
             ...(audit.sampleChapter ? { sampleChapter: audit.sampleChapter } : {}),
+            ...(audit.sampleLastChapter ? { sampleLastChapter: audit.sampleLastChapter } : {}),
             ...(audit.defects.length > 0 ? { detectedHints: audit.defects } : {})
           };
           messages.push({
