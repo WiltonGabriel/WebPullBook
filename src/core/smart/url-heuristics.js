@@ -377,9 +377,14 @@ export function extractLinkTextAndDate(a) {
   } else {
     text = getSpacedTextContent(a);
   }
-  const dateText = timeEl
+  let dateText = timeEl
     ? (timeEl.getAttribute('datetime') || '').slice(0, 10) || normalizeSpaces(timeEl.textContent)
     : '';
+  const trailingDateMatch = text.match(/\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2})$/);
+  if (trailingDateMatch && text.length > trailingDateMatch[0].length + 1) {
+    if (!dateText) dateText = trailingDateMatch[1];
+    text = normalizeSpaces(text.slice(0, -trailingDateMatch[0].length));
+  }
   return { text, dateText };
 }
 

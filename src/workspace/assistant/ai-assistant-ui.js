@@ -155,10 +155,14 @@ function renderAiProgress(info = null) {
   let text = t('aiProgressStepAnalyze', { step, maxSteps });
   if (action === 'inspect_html') {
     text = t('aiProgressStepInspect', { step, maxSteps, detail });
+  } else if (action === 'inspect_embedded_json') {
+    text = t('aiProgressStepEmbeddedJson', { step, maxSteps, detail });
   } else if (action === 'search_links') {
     text = t('aiProgressStepSearch', { step, maxSteps, detail });
   } else if (action === 'probe_url') {
     text = t('aiProgressStepProbe', { step, maxSteps, detail });
+  } else if (action === 'self_review') {
+    text = t('aiProgressStepSelfReview', { step, maxSteps, detail });
   } else if (action === 'test_rule') {
     text = t('aiProgressStepTest', { step, maxSteps, detail });
   } else if (action === 'iterate') {
@@ -247,6 +251,33 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
       provider: providerId,
       apiKey: state.options.aiApiKey,
       maxSteps: 6,
+      probeUrlImpl: async (probeUrl) => {
+        try {
+          const probeDoc = await fetchDocumentWithOptions(probeUrl, {
+            renderWithTab: Boolean(state.options.renderWithTab || state.seriesRequiresTab),
+            onLog: appendLog
+          });
+          const links = Array.from(probeDoc.querySelectorAll('a[href]'))
+            .slice(0, 6)
+            .map((a) => ({
+              text: (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+              href: (a.getAttribute('href') || '').slice(0, 140)
+            }));
+          return {
+            ok: true,
+            action: 'probe_url',
+            status: 200,
+            url: probeUrl,
+            title: (probeDoc.title || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+            h1: (probeDoc.querySelector('h1')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+            contentChars: (probeDoc.body?.textContent || '').replace(/\s+/g, ' ').trim().length,
+            linkCount: probeDoc.querySelectorAll('a[href]').length,
+            sampleLinks: links
+          };
+        } catch (err) {
+          return { ok: false, action: 'probe_url', url: probeUrl, error: err?.message || 'Probe failed' };
+        }
+      },
       baseUrl: state.options.aiBaseUrl,
       model: state.options.aiModel,
       indexDoc,

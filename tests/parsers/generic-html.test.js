@@ -453,3 +453,20 @@ test('GenericHtmlParser expands client-side button-paginated chapter list using 
   assert.equal(chapters[11].displayTitle, '12 Real Title 12');
   assert.equal(chapters[621].url, 'https://novel.example/my-novel-chapter-622');
 });
+
+test('GenericHtmlParser strips glued trailing dates and preserves spaces between span children', () => {
+  const doc = new DOMParser().parseFromString(
+    `<!doctype html><html><body><main>
+      <div class="list">
+        <a href="/book/ch-1"><span>1</span><span>God-tier Talent</span><span>31/01/2026</span></a>
+        <a href="/book/ch-2"><span>2</span><span>One-sided Slaughter</span>31/01/2026</a>
+      </div>
+    </main></body></html>`,
+    'text/html'
+  );
+  const chapters = genericHtmlParser.collectChapterNodes(doc, 'https://novel.example/book/');
+  assert.equal(chapters.length, 2);
+  assert.equal(chapters[0].displayTitle, '1 God-tier Talent');
+  assert.equal(chapters[0].dateText, '31/01/2026');
+  assert.equal(chapters[1].displayTitle, '2 One-sided Slaughter');
+});

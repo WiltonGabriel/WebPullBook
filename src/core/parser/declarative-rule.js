@@ -255,6 +255,7 @@ export function extractChaptersWithDeclarativeRule(doc, targetUrl, rule = {}) {
   const normTarget = normalizeUrl(targetUrl);
   const urlIncludeRx = compileOptionalRegex(rule.urlIncludeRegex);
   const urlExcludeRx = compileOptionalRegex(rule.urlExcludeRegex);
+  const titleStripRx = compileOptionalRegex(rule.titleStripRegex);
   const explicitActionSelector = NON_CHAPTER_ACTION_PATH_RX.test(selector) || /\.pdf\b/i.test(selector);
   const filterActionNoise = rule.filterActionNoise !== false && !urlIncludeRx && !explicitActionSelector;
   const sameOriginOnly = Boolean(rule.sameOriginOnly);
@@ -304,11 +305,16 @@ export function extractChaptersWithDeclarativeRule(doc, targetUrl, rule = {}) {
       continue;
     }
 
-    const displayTitle =
+    let displayTitle =
       extractDeclarativeItemTitle(el, anchor, {
         titleSelector: rule.titleSelector,
         titleExcludeSelector: rule.titleExcludeSelector
       }) || norm;
+    if (titleStripRx && displayTitle !== norm) {
+      const rxFlags = titleStripRx.flags.includes('g') ? titleStripRx.flags : `${titleStripRx.flags}g`;
+      const stripped = normalizeSpaces(displayTitle.replace(new RegExp(titleStripRx.source, rxFlags), ''));
+      if (stripped) displayTitle = stripped;
+    }
 
     out.push({
       url: norm,

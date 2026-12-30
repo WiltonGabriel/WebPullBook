@@ -16,6 +16,8 @@ import {
   inferChaptersFromNonLinkRowsAndSeed,
   isTaxonomyUrl
 } from '../smart/smart-extractor.js';
+import { getSpacedTextContent } from '../smart/url-heuristics.js';
+import { compileOptionalRegex } from '../parser/declarative-rule.js';
 import { buildReadableSelector } from '../parser/selector-utils.js';
 import {
   extractVolumeLabel,
@@ -149,6 +151,25 @@ export function checkContentCoverageError({ selector = '', chars = 0, images = 0
   return `contentSelector "${cleanSel}" captured only ${chars} chars (~${pct}% of the ${baselineChars}-char baseline chapter body). Target the container wrapping the ENTIRE chapter body or leave contentSelector empty.`;
 }
 
+export const CTA_CHAPTER_LABEL_RX =
+  /^(?:start\s+reading|read\s+now|read\s+first|latest\s+chapter|last\s+chapter|continue\s+reading|come[çc]ar\s+a\s+ler|ler\s+agora|[úu]ltimo\s+cap[íi]tulo|primeiro\s+cap[íi]tulo)$/i;
+
+const FORBIDDEN_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export function cleanAiChapterLabel(rawLabel, titleStripRx = null) {
+  let text = normalizeSpaces(String(rawLabel || ''));
+  if (!text) return '';
+  if (titleStripRx) {
+    const rxFlags = titleStripRx.flags.includes('g') ? titleStripRx.flags : `${titleStripRx.flags}g`;
+    text = normalizeSpaces(text.replace(new RegExp(titleStripRx.source, rxFlags), ''));
+  }
+  const trailingDate = text.match(/\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2})$/);
+  if (trailingDate && text.length > trailingDate[0].length + 1) {
+    text = normalizeSpaces(text.slice(0, -trailingDate[0].length));
+  }
+  return text;
+}
+
 function buildTemplateChaptersForAi(rule, indexDoc, indexUrl) {
   const tpl = String(rule?.urlTemplate || '').trim();
   const minN = Math.trunc(Number(rule?.minChapter));
@@ -166,15 +187,19 @@ function buildTemplateChaptersForAi(rule, indexDoc, indexUrl) {
   } catch {
     return { error: 'Invalid indexUrl for url_template.', chapters: [] };
   }
+  const titleStripRx = compileOptionalRegex(rule?.titleStripRegex);
   const existingByUrl = new Map();
   if (indexDoc?.querySelectorAll) {
     for (const a of indexDoc.querySelectorAll('a[href]')) {
       const abs = resolveSafeHttpUrl(a.getAttribute('href'), indexUrl);
       if (!abs) continue;
       const norm = normalizeUrl(abs);
-      if (!norm || existingByUrl.has(norm)) continue;
-      const txt = normalizeSpaces(a.textContent || '');
-      if (txt) existingByUrl.set(norm, txt);
+      if (!norm) continue;
+      const rawTxt = getSpacedTextContent(a);
+      if (!rawTxt || CTA_CHAPTER_LABEL_RX.test(rawTxt)) continue;
+      const cleaned = cleanAiChapterLabel(rawTxt, titleStripRx);
+      if (!cleaned || CTA_CHAPTER_LABEL_RX.test(cleaned)) continue;
+      if (!existingByUrl.has(norm)) existingByUrl.set(norm, cleaned);
     }
   }
   const built = [];
@@ -203,6 +228,94 @@ function buildTemplateChaptersForAi(rule, indexDoc, indexUrl) {
     return { error: 'url_template produced fewer than 2 safe same-origin URLs.', chapters: [] };
   }
   return { error: '', chapters: built };
+}
+
+function handleInspectEmbeddedJson(args, { indexDoc, chapterDoc }) {
+  const target = args?.target === 'chapter' ? 'chapter' : 'index';
+  const targetDoc = target === 'chapter' ? chapterDoc : indexDoc;
+  if (!targetDoc?.querySelectorAll) {
+    return { ok: false, action: 'inspect_embedded_json', error: `No ${target} DOM is available.` };
+  }
+  const sources = [];
+  const pushJson = (sourceName, rawText) => {
+    const trimmed = String(rawText || '').trim();
+    if (!trimmed) return;
+    try {
+      sources.push({ source: sourceName, data: JSON.parse(trimmed) });
+    } catch {
+      // Ignore malformed JSON script tags
+    }
+  };
+  const nextEl = targetDoc.querySelector('script#__NEXT_DATA__');
+  if (nextEl) pushJson('__NEXT_DATA__', nextEl.textContent);
+  let ldIdx = 0;
+  for (const el of targetDoc.querySelectorAll('script[type="application/ld+json"]')) {
+    pushJson(`ld+json[${ldIdx++}]`, el.textContent);
+    if (ldIdx >= 4) break;
+  }
+  let appIdx = 0;
+  for (const el of targetDoc.querySelectorAll('script[type="application/json"]:not(#__NEXT_DATA__)')) {
+    pushJson(`json[${appIdx++}]`, el.textContent);
+    if (appIdx >= 4) break;
+  }
+  const dataPageEl = targetDoc.querySelector('[data-page]');
+  if (dataPageEl) pushJson('data-page', dataPageEl.getAttribute('data-page'));
+
+  if (sources.length === 0) {
+    return { ok: true, action: 'inspect_embedded_json', target, sourceCount: 0, sources: [] };
+  }
+
+  const rawPath = String(args?.path || '').trim();
+  const maxCharsRaw = Number(args?.maxChars);
+  const maxChars = Number.isFinite(maxCharsRaw) ? Math.max(300, Math.min(2400, Math.trunc(maxCharsRaw))) : 1800;
+
+  if (!rawPath) {
+    const inventory = sources.map(({ source, data }) => {
+      if (Array.isArray(data)) {
+        return { source, type: 'array', length: data.length, sampleKeys: data[0] && typeof data[0] === 'object' ? Object.keys(data[0]).slice(0, 12) : [] };
+      }
+      if (data && typeof data === 'object') {
+        const keys = Object.keys(data).slice(0, 16);
+        return { source, type: 'object', keys };
+      }
+      return { source, type: typeof data };
+    });
+    return { ok: true, action: 'inspect_embedded_json', target, sourceCount: sources.length, sources: inventory };
+  }
+
+  const segs = rawPath.split('.').map((s) => s.trim()).filter(Boolean);
+  if (segs.some((s) => FORBIDDEN_JSON_KEYS.has(s))) {
+    return { ok: false, action: 'inspect_embedded_json', error: 'Unsafe JSON path segment.' };
+  }
+
+  const sourceHint = String(args?.source || '').trim();
+  const candidateSources = sourceHint ? sources.filter((s) => s.source === sourceHint) : sources;
+  for (const { source, data } of candidateSources) {
+    let cur = data;
+    let okPath = true;
+    for (const seg of segs) {
+      if (cur && typeof cur === 'object' && Object.prototype.hasOwnProperty.call(cur, seg)) {
+        cur = cur[seg];
+      } else {
+        okPath = false;
+        break;
+      }
+    }
+    if (okPath) {
+      const serialized = JSON.stringify(cur);
+      return {
+        ok: true,
+        action: 'inspect_embedded_json',
+        target,
+        source,
+        path: rawPath,
+        isArray: Array.isArray(cur),
+        length: Array.isArray(cur) ? cur.length : undefined,
+        preview: serialized.length > maxChars ? `${serialized.slice(0, maxChars - 3)}...` : serialized
+      };
+    }
+  }
+  return { ok: false, action: 'inspect_embedded_json', error: `Path "${rawPath}" not found in embedded JSON sources.` };
 }
 
 function handleSearchLinks(args, { indexDoc, chapterDoc, indexUrl }) {
@@ -440,6 +553,9 @@ export async function executeAiToolCall(call, ctx = {}) {
   if (action === 'inspect_html') {
     return handleInspectHtml(args, ctx);
   }
+  if (action === 'inspect_embedded_json') {
+    return handleInspectEmbeddedJson(args, ctx);
+  }
   if (action === 'search_links') {
     return handleSearchLinks(args, ctx);
   }
@@ -452,6 +568,6 @@ export async function executeAiToolCall(call, ctx = {}) {
   return {
     ok: false,
     action,
-    error: `Unknown tool action "${action}". Allowed tools: inspect_html, search_links, probe_url, test_rule, submit_rule.`
+    error: `Unknown tool action "${action}". Allowed tools: inspect_html, inspect_embedded_json, search_links, probe_url, test_rule, submit_rule.`
   };
 }

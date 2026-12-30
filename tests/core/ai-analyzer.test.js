@@ -1001,3 +1001,79 @@ test('AI digest surfaces client-side pagination hints; test_rule supports url_te
   assert.equal(sameOrigin.status, 200);
   assert.equal(sameOrigin.title, 'Ch 622');
 });
+
+test('inspect_embedded_json, CTA filtering in url_template, titleStripRegex, and Self-Review audit loop', async () => {
+  const chLinks = Array.from(
+    { length: 12 },
+    (_, i) => `<a href="/book-ch-${i + 1}"><span>${i + 1}</span><span>Real Title ${i + 1}</span><span>31/01/2026</span></a>`
+  ).join('');
+  const nextData = JSON.stringify({
+    props: { pageProps: { total: 622, chapters: [{ num: 1, title: 'Ch 1' }] } }
+  });
+  const indexDoc = parseHtml(`<!doctype html><html><head>
+    <script id="__NEXT_DATA__" type="application/json">${nextData}</script>
+  </head><body><main>
+    <div>1–12 of 622 chapters</div>
+    <a href="/book-ch-1">Start reading</a>
+    <a href="/book-ch-622">Latest chapter</a>
+    <div class="list">${chLinks}</div>
+    <div class="pagination"><button>1</button><button>Next</button></div>
+  </main></body></html>`);
+  const indexUrl = 'https://novel.example/book/';
+
+  const inv = await executeAiToolCall({ action: 'inspect_embedded_json', target: 'index' }, { indexDoc, indexUrl });
+  assert.equal(inv.ok, true);
+  assert.equal(inv.sources[0].source, '__NEXT_DATA__');
+
+  const pathRes = await executeAiToolCall(
+    { action: 'inspect_embedded_json', target: 'index', path: 'props.pageProps.total' },
+    { indexDoc, indexUrl }
+  );
+  assert.equal(pathRes.ok, true);
+  assert.equal(pathRes.preview, '622');
+
+  const tplOut = await executeAiToolCall(
+    {
+      action: 'test_rule',
+      rule: {
+        strategy: 'url_template',
+        urlTemplate: 'https://novel.example/book-ch-{N}',
+        minChapter: 1,
+        maxChapter: 622
+      }
+    },
+    { indexDoc, indexUrl }
+  );
+  assert.equal(tplOut.ok, true);
+  assert.equal(tplOut.first3[0].title, '1 Real Title 1');
+  assert.equal(tplOut.last3[2].title, 'Capítulo 622');
+
+  // Self-Review audit catches partial list (12 vs 622) and requests 1 refinement turn
+  let callNum = 0;
+  const res = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc,
+    indexUrl,
+    maxSteps: 4,
+    fetchImpl: async () => {
+      callNum++;
+      const partial = {
+        supported: true,
+        strategy: 'css_links',
+        listSelector: '.list a'
+      };
+      const fixed = {
+        supported: true,
+        strategy: 'url_template',
+        urlTemplate: 'https://novel.example/book-ch-{N}',
+        minChapter: 1,
+        maxChapter: 622
+      };
+      return jsonResponse({ choices: [{ message: { content: JSON.stringify(callNum === 1 ? partial : fixed) } }] });
+    }
+  });
+  assert.equal(callNum, 2);
+  assert.equal(res.ok, true);
+  assert.equal(res.validation.chapters.length, 622);
+});

@@ -9,11 +9,15 @@ import {
   buildAiDomDigest
 } from './ai-digest.js';
 import {
+  CTA_CHAPTER_LABEL_RX,
+  DATE_IN_TITLE_RX,
   checkContentCoverageError,
+  cleanAiChapterLabel,
   computeBaselineChapterCoverage,
   executeAiToolCall,
   measureContentRootCoverage
 } from './ai-tools.js';
+import { getSpacedTextContent } from '../smart/url-heuristics.js';
 import {
   compileOptionalRegex,
   extractChaptersWithDeclarativeRule,
@@ -58,7 +62,7 @@ WebPullBook CAN execute ONLY these extraction mechanisms:
 5. "next_crawl": Sequential crawling from "firstChapterUrl" using a CSS selector or standard link for the "Next Chapter" button ("nextSelector").
 Additionally, WebPullBook supports Declarative Rule v2 selectors and regex filters so you can separate dates, badges, and action links from chapter titles/URLs:
 - "urlIncludeRegex" / "urlExcludeRegex": JS regex strings (without surrounding slashes) filtering extracted chapter URLs (for example urlExcludeRegex: "\\/(?:pdf|epub|comments?)\\/").
-- "titleSelector" / "titleExcludeSelector": CSS selectors inside each list item to keep only the chapter title or strip trailing dates/badges (for example titleExcludeSelector: ".epl-date, time, .new-badge").
+- "titleSelector" / "titleExcludeSelector" / "titleStripRegex": CSS selectors or a JS regex (e.g. "\\d{2}/\\d{2}/\\d{4}$") to keep only the clean chapter title and strip trailing/glued dates or badges.
 - "chapterOrder": "auto" | "asc" | "desc" (default "auto" sorts chapters ascending automatically).
 - Optional metadata & reading overrides: "bookTitleSelector", "authorSelector", "synopsisSelector", "chapterTitleSelector", "contentSelector", "excludeSelector", "stripPatterns", plus "requiresTabRender": true when JavaScript must render the page in a tab first. Do NOT extract or override book cover images — WebPullBook handles covers natively via the parser and Cover Editor.
 - "stripPatterns" format: newline-separated entries where plain text matches literally and regexes MUST be wrapped in /pattern/flags delimiters (e.g. "/^[-–—\\s]*TL Notes?[-–—\\s]*$/i"). Match complete boilerplate lines or complete parenthetical notes (e.g. "/\\((?:TL|Translator)\\s+Notes?:[^)]*\\)/gi"). NEVER emit unanchored ".*" regexes that truncate story sentences or leave partial fragments.
@@ -81,6 +85,8 @@ Read-only DOM tools (OPTIONAL — max 6 steps total):
 Before submitting your final rule, you MAY call a read-only local DOM tool by returning ONE JSON object:
 - Inspect real HTML of matching nodes:
   {"action": "inspect_html", "target": "index" | "chapter", "selector": "CSS selector", "limit": 2}
+- Inspect embedded JSON (__NEXT_DATA__, JSON-LD, application/json, Inertia data-page):
+  {"action": "inspect_embedded_json", "target": "index" | "chapter", "path": "optional.dot.path", "maxChars": 1800}
 - Search links and buttons by text or URL substring:
   {"action": "search_links", "target": "index" | "chapter", "query": "latest", "limit": 15}
 - Probe a same-origin URL (max 3 probes, returns HTTP status, title, h1, contentChars, sampleLinks):
@@ -98,6 +104,7 @@ Before submitting your final rule, you MAY call a read-only local DOM tool by re
     "urlExcludeRegex": string,
     "titleSelector": string,
     "titleExcludeSelector": string,
+    "titleStripRegex": string,
     "chapterOrder": "auto" | "asc" | "desc",
     "bookTitleSelector": string,
     "authorSelector": string,
@@ -149,6 +156,7 @@ function normalizeAiPlan(raw) {
     urlExcludeRegex: String(src.urlExcludeRegex || '').trim().slice(0, 240),
     titleSelector: String(src.titleSelector || '').trim().slice(0, 240),
     titleExcludeSelector: String(src.titleExcludeSelector || '').trim().slice(0, 240),
+    titleStripRegex: String(src.titleStripRegex || '').trim().slice(0, 240),
     chapterOrder: order,
     bookTitleSelector: String(src.bookTitleSelector || '').trim().slice(0, 240),
     authorSelector: String(src.authorSelector || '').trim().slice(0, 240),
@@ -405,15 +413,19 @@ export function validateAiExtractionPlan(
     if (tokenCount !== 1 || !Number.isInteger(minN) || !Number.isInteger(maxN) || maxN <= minN || maxN - minN + 1 > 2000) {
       errors.push('url_template requires a single {N} token and valid integer bounds (2..2000 chapters).');
     } else {
+      const titleStripRx = compileOptionalRegex(plan.titleStripRegex);
       const existingByUrl = new Map();
       if (indexDoc?.querySelectorAll) {
         for (const a of indexDoc.querySelectorAll('a[href]')) {
           const abs = resolveSafeHttpUrl(a.getAttribute('href'), indexUrl);
           if (!abs) continue;
           const norm = normalizeUrl(abs);
-          if (!norm || existingByUrl.has(norm)) continue;
-          const txt = normalizeSpaces(a.textContent || '');
-          if (txt) existingByUrl.set(norm, txt);
+          if (!norm) continue;
+          const rawTxt = getSpacedTextContent(a);
+          if (!rawTxt || CTA_CHAPTER_LABEL_RX.test(rawTxt)) continue;
+          const cleaned = cleanAiChapterLabel(rawTxt, titleStripRx);
+          if (!cleaned || CTA_CHAPTER_LABEL_RX.test(cleaned)) continue;
+          if (!existingByUrl.has(norm)) existingByUrl.set(norm, cleaned);
         }
       }
       const built = [];
@@ -496,9 +508,39 @@ export function validateAiExtractionPlan(
   };
 }
 
+export function buildAiOutputAudit(validation, digest) {
+  const chapters = validation?.chapters || [];
+  const defects = [];
+  const ctaHits = chapters
+    .filter((c) => CTA_CHAPTER_LABEL_RX.test(normalizeSpaces(c?.displayTitle || '')))
+    .slice(0, 3)
+    .map((c) => c.displayTitle);
+  if (ctaHits.length > 0) {
+    defects.push(`CTA labels used as chapter titles (${ctaHits.join(', ')}).`);
+  }
+  const gluedDateHits = chapters
+    .filter((c) => DATE_IN_TITLE_RX.test(String(c?.displayTitle || '')))
+    .slice(0, 3)
+    .map((c) => c.displayTitle);
+  if (gluedDateHits.length > 0) {
+    defects.push(`Dates remain inside chapter titles (${gluedDateHits.join(', ')}). Use titleExcludeSelector or titleStripRegex.`);
+  }
+  const hintTotal = Number(digest?.index?.paginationHints?.totalChapterCountHint || 0);
+  if (hintTotal > chapters.length && chapters.length < 2000) {
+    defects.push(`Partial chapter list: extracted ${chapters.length} chapters, but page indicates ${hintTotal} total. Consider url_template or embedded JSON.`);
+  }
+  const midIdx = chapters.length > 6 ? Math.floor(chapters.length / 2) : -1;
+  return {
+    defects,
+    sampleFirst: chapters.slice(0, 5).map((c) => c.displayTitle),
+    sampleMid: midIdx >= 0 ? chapters.slice(midIdx - 1, midIdx + 2).map((c) => c.displayTitle) : [],
+    sampleLast: chapters.length > 5 ? chapters.slice(-5).map((c) => c.displayTitle) : []
+  };
+}
+
 /**
- * Runs an optional agentic DOM-inspection + local rule-testing loop (max 4 steps)
- * before validating the submitted Declarative Rule v2 against live DOM nodes.
+ * Runs an optional agentic DOM-inspection + local rule-testing loop (max 6 steps)
+ * with 1 automatic Self-Review audit turn when quality defects are detected.
  */
 export async function analyzePageWithAi({
   provider = 'gemini',
@@ -547,6 +589,7 @@ export async function analyzePageWithAi({
   const toolTrace = [];
   let validation = null;
   let retried = false;
+  let selfReviewed = false;
   let stepsUsed = 0;
   let fallbackModelUsed = '';
 
@@ -582,7 +625,13 @@ export async function analyzePageWithAi({
       `[AI] Etapa ${step}/${maxLoopSteps}: resposta em ${Date.now() - stepStart}ms (${action || raw?.strategy || 'plan'})`,
       'debug'
     );
-    if (action === 'inspect_html' || action === 'search_links' || action === 'probe_url' || action === 'test_rule') {
+    if (
+      action === 'inspect_html' ||
+      action === 'inspect_embedded_json' ||
+      action === 'search_links' ||
+      action === 'probe_url' ||
+      action === 'test_rule'
+    ) {
       const toolOut = await executeAiToolCall(raw, {
         indexDoc,
         indexUrl,
@@ -597,6 +646,9 @@ export async function analyzePageWithAi({
       if (action === 'inspect_html') {
         detail = raw?.selector || raw?.args?.selector || '';
         onLog?.(`[AI] Tool inspect_html("${detail}") -> ${toolOut.matchCount || 0} nó(s)`, 'debug');
+      } else if (action === 'inspect_embedded_json') {
+        detail = raw?.path || raw?.args?.path || 'inventory';
+        onLog?.(`[AI] Tool inspect_embedded_json("${detail}") -> ok=${Boolean(toolOut.ok)}`, 'debug');
       } else if (action === 'search_links') {
         detail = raw?.query || raw?.args?.query || '';
         onLog?.(`[AI] Tool search_links("${detail}") -> ${toolOut.matchCount || 0} link(s)`, 'debug');
@@ -641,6 +693,26 @@ export async function analyzePageWithAi({
     });
 
     if (validation.valid || validation.plan.needsDedicatedParser || step >= maxLoopSteps) {
+      if (validation.valid && !validation.plan.needsDedicatedParser && !selfReviewed && step < maxLoopSteps) {
+        const audit = buildAiOutputAudit(validation, digest);
+        if (audit.defects.length > 0) {
+          selfReviewed = true;
+          onLog?.(`[AI] Self-Review detectou ${audit.defects.length} problema(s) na saída final; refinando...`, 'debug');
+          onProgress?.({ step, maxSteps: maxLoopSteps, action: 'self_review', detail: `${audit.defects.length}` });
+          messages.push({ role: 'assistant', content: JSON.stringify(raw) });
+          messages.push({
+            role: 'user',
+            content: [
+              'Self-Review of your final extracted output found quality defects:',
+              ...audit.defects.map((d) => `- ${d}`),
+              `Sample first titles: ${JSON.stringify(audit.sampleFirst)}`,
+              `Sample last titles: ${JSON.stringify(audit.sampleLast)}`,
+              'Return a refined final JSON rule fixing these defects (e.g. titleExcludeSelector, titleStripRegex, or url_template).'
+            ].join('\n')
+          });
+          continue;
+        }
+      }
       break;
     }
 

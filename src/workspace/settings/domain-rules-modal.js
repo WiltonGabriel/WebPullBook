@@ -187,6 +187,19 @@ export function renderDomainRulesModal() {
       renderDomainRulesModal();
     });
 
+    const btnCopyJson = document.createElement('button');
+    btnCopyJson.type = 'button';
+    btnCopyJson.className = 'btn ghost sm';
+    btnCopyJson.textContent = t('btnRuleCopyJson');
+    btnCopyJson.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(rule, null, 2));
+        showBanner(t('msgRuleCopiedJson', { domain: rule.domain }), 'success');
+      } catch (err) {
+        showBanner(err?.message || 'Clipboard unavailable', 'error');
+      }
+    });
+
     const btnExportOne = document.createElement('button');
     btnExportOne.type = 'button';
     btnExportOne.className = 'btn ghost sm';
@@ -204,7 +217,7 @@ export function renderDomainRulesModal() {
       deleteDomainRule(rule.domain, { withConfirm: true });
     });
 
-    actions.append(btnEdit, btnApply, btnToggle, btnExportOne, btnDel);
+    actions.append(btnEdit, btnApply, btnToggle, btnCopyJson, btnExportOne, btnDel);
     head.append(titleWrap, actions);
 
     const pills = document.createElement('div');

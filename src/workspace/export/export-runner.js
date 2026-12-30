@@ -363,6 +363,18 @@ export async function handlePackEpub(arg = {}) {
             imageFallbacks[img.originalUrl] = img.fallbackUrl;
           }
         }
+        const rawParsedTitle = String(parsed.chapterTitle || '').trim();
+        const currentTitle = String(ch.displayTitle || '').trim();
+        if (
+          /^(?:Cap[íi]tulo|Chapter)\s+\d+$/i.test(currentTitle) &&
+          rawParsedTitle &&
+          rawParsedTitle !== ch.url &&
+          rawParsedTitle !== state.metadata.title &&
+          !/^(?:Cap[íi]tulo|Chapter)\s+\d+$/i.test(rawParsedTitle)
+        ) {
+          ch.displayTitle = rawParsedTitle;
+          ch.titleText = rawParsedTitle;
+        }
         const cacheRec = {
           chapterTitle: parsed.chapterTitle,
           subtitle: parsed.subtitle,
