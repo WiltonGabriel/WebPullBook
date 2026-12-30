@@ -952,6 +952,8 @@ export const EN_MESSAGES = {
   aiBadgeFallbackModel: 'Fallback: {model}',
   aiProgressStepAnalyze: 'Step {step}/{maxSteps}: analyzing page structure...',
   aiProgressStepInspect: 'Step {step}/{maxSteps}: inspecting HTML ({detail})...',
+  aiProgressStepSearch: 'Step {step}/{maxSteps}: searching links/buttons ({detail})...',
+  aiProgressStepProbe: 'Step {step}/{maxSteps}: probing same-origin URL...',
   aiProgressStepTest: 'Step {step}/{maxSteps}: dry-running rule ({detail} ch)...',
   aiProgressStepIterate: 'Step {step}/{maxSteps}: refining selectors and filters...',
   aiCancelledMsg: 'AI analysis cancelled.',

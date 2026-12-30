@@ -10,6 +10,7 @@ import {
   fetchDocumentWithOptions,
   findNextChapterCandidate,
   findSmartContentRoot,
+  generateNumericUrlRange,
   inferChaptersFromNonLinkRowsAndSeed,
   inferChaptersFromSeed,
   normalizeSpaces,
@@ -199,25 +200,104 @@ export class GenericHtmlParser extends BaseParser {
 
   collectChapterNodes(doc, targetUrl, options = {}, context = {}) {
     const selected = this._selectListCandidate(doc, targetUrl, context, options);
-    if (selected.chapters?.length > 0) {
-      return context?.pageIndex !== undefined
+    const chapters =
+      selected.chapters?.length > 0
         ? selected.chapters
-        : ensureAscendingChapterOrder(selected.chapters, false);
-    }
-
-    const chapters = selected.links.map((l) => ({
-      url: l.url,
-      numText: '',
-      titleText: l.text,
-      dateText: l.dateText || '',
-      displayTitle: l.text,
-      volume: l.volume || extractVolumeLabel('', l.text, l.url),
-      included: true
-    }));
+        : selected.links.map((l) => ({
+            url: l.url,
+            numText: '',
+            titleText: l.text,
+            dateText: l.dateText || '',
+            displayTitle: l.text,
+            volume: l.volume || extractVolumeLabel('', l.text, l.url),
+            included: true
+          }));
     if (context?.pageIndex !== undefined) {
       return chapters;
     }
-    return ensureAscendingChapterOrder(chapters, false);
+    const ordered = ensureAscendingChapterOrder(chapters, false);
+    const expanded = this._expandClientSidePaginatedRange(doc, targetUrl, ordered);
+    if (expanded) {
+      this._lastExpandedPagination = { from: ordered.length, to: expanded.length };
+      return expanded;
+    }
+    return ordered;
+  }
+
+  _expandClientSidePaginatedRange(doc, targetUrl, chapters) {
+    if (!doc?.querySelectorAll || !targetUrl || !Array.isArray(chapters) || chapters.length < 2) return null;
+    if (this.findNextPageUrl(doc, targetUrl)) return null;
+
+    let hasClientPag = false;
+    for (const box of doc.querySelectorAll(
+      '.pagination, .pager, [class*="pagination" i], [class*="pager" i], nav[aria-label*="pag" i]'
+    )) {
+      if (box.querySelector('button')) {
+        hasClientPag = true;
+        break;
+      }
+    }
+    if (!hasClientPag) {
+      const bodyText = normalizeSpaces(doc.body?.textContent || '').slice(0, 6000);
+      if (/\b\d{1,3}\s*[–—-]\s*\d{1,4}\s+(?:of|de)\s+\d{2,5}\b/i.test(bodyText)) {
+        hasClientPag = true;
+      }
+    }
+    if (!hasClientPag) return null;
+
+    let baseOrigin = '';
+    try {
+      baseOrigin = new URL(targetUrl).origin;
+    } catch {
+      return null;
+    }
+
+    const firstUrl = chapters[0]?.url;
+    if (!firstUrl) return null;
+
+    const latestCandidates = [];
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const abs = resolveSafeHttpUrl(a.getAttribute('href'), targetUrl);
+      if (!abs) continue;
+      let u;
+      try {
+        u = new URL(abs);
+      } catch {
+        continue;
+      }
+      if (u.origin !== baseOrigin) continue;
+      const norm = normalizeUrl(abs);
+      if (!norm || norm === firstUrl) continue;
+      const label = normalizeSpaces(a.textContent || '');
+      const isLatestHint = /(?:latest|last|newest|final|[úu]ltim[ao]|最新)/i.test(label);
+      latestCandidates.push({ url: norm, isLatestHint });
+    }
+
+    latestCandidates.sort((a, b) => Number(b.isLatestHint) - Number(a.isLatestHint));
+
+    let bestRange = null;
+    for (const cand of latestCandidates) {
+      const ranged = generateNumericUrlRange(firstUrl, cand.url, 2000);
+      if (!ranged.valid || ranged.chapters.length <= chapters.length) continue;
+      if (!bestRange || ranged.chapters.length > bestRange.chapters.length) {
+        bestRange = ranged;
+      }
+    }
+    if (!bestRange) return null;
+
+    // Verify at least 2 existing chapter URLs align with the generated range so we never expand unrelated links
+    const existingByUrl = new Map(chapters.map((c) => [normalizeUrl(c.url), c]));
+    const rangeUrls = new Set(bestRange.chapters.map((c) => normalizeUrl(c.url)));
+    let overlapCount = 0;
+    for (const u of existingByUrl.keys()) {
+      if (rangeUrls.has(u)) overlapCount++;
+    }
+    if (overlapCount < Math.min(2, chapters.length)) return null;
+
+    return bestRange.chapters.map((gen) => {
+      const existing = existingByUrl.get(normalizeUrl(gen.url));
+      return existing ? { ...existing } : gen;
+    });
   }
 
   _findNextChapterUrl(doc, currentUrl, baseOrigin, customNextSelector = '') {

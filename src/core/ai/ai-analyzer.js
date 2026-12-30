@@ -74,13 +74,18 @@ Selector precision rules (CRITICAL):
 - If "existingExtraction.isDedicatedParser" is true in the digest, a native adapter is already active; do not propose a noisier or broader selector than what already works.
 - For "contentSelector", pick the wrapper covering the ENTIRE chapter prose/images (NEVER a single intro paragraph, summary box, or header cell). Always inspect "chapterPreview.chars" vs "chapterPreview.baselineChars" and "chapterPreview.stripPreview" via "test_rule", and leave "contentSelector" empty ("") if default extraction already captures the full chapter.
 - Use "index.metadataHints" ("authorCandidates", "synopsisCandidates") to fill "authorSelector" / "synopsisSelector" when default metadata is missing or noisy.
-- Check "index.paginationHints": static pagination ("nextPageUrl") and collapsed volume accordions ("volumeAccordionCount") are followed automatically by WebPullBook; when "hasLoadMoreButton" is true on a site with sequential numeric chapter URLs, you may return "url_template" with "{N}", "minChapter", and "maxChapter".
+- Check "index.paginationHints": static pagination ("nextPageUrl") and collapsed volume accordions ("volumeAccordionCount") are followed automatically by WebPullBook; when "hasClientSidePagination" is true, "latestChapterUrl" is present, or "totalChapterCountHint" exceeds the visible chapter list (for example 12 of 622), use "strategy": "url_template" with "{N}", "minChapter", and "maxChapter" instead of settling for a partial page.
+- USER HINT PRIORITY (CRITICAL): ALWAYS obey explicit instructions in "userHint" (such as a last-chapter URL, first-chapter URL, total chapter count, or pagination note). When "userHint" gives a last-chapter URL or total chapter count on a sequential numeric URL scheme, construct and verify "strategy": "url_template" via "test_rule" (and optionally "probe_url"). Never ignore "userHint" or return only the visible partial page.
 
-Read-only DOM tools (OPTIONAL — max 4 steps total):
+Read-only DOM tools (OPTIONAL — max 6 steps total):
 Before submitting your final rule, you MAY call a read-only local DOM tool by returning ONE JSON object:
 - Inspect real HTML of matching nodes:
   {"action": "inspect_html", "target": "index" | "chapter", "selector": "CSS selector", "limit": 2}
-- Dry-run your rule v2 on the live index & chapter DOM (returns chapterCount, first3, last3, suspiciousTitles, metadata, chapterPreview):
+- Search links and buttons by text or URL substring:
+  {"action": "search_links", "target": "index" | "chapter", "query": "latest", "limit": 15}
+- Probe a same-origin URL (max 3 probes, returns HTTP status, title, h1, contentChars, sampleLinks):
+  {"action": "probe_url", "url": "https://same-origin.example/chapter-622"}
+- Dry-run your rule v2 on the live index & chapter DOM (supports css_links, url_template, nonlink_rows_with_seed, select_dropdown):
   {"action": "test_rule", "rule": { ...v2 rule fields... }}
 - Submit your final plan (either wrapped as {"action": "submit_rule", "plan": { ... }} OR directly as the flat JSON plan object):
   {
@@ -400,6 +405,17 @@ export function validateAiExtractionPlan(
     if (tokenCount !== 1 || !Number.isInteger(minN) || !Number.isInteger(maxN) || maxN <= minN || maxN - minN + 1 > 2000) {
       errors.push('url_template requires a single {N} token and valid integer bounds (2..2000 chapters).');
     } else {
+      const existingByUrl = new Map();
+      if (indexDoc?.querySelectorAll) {
+        for (const a of indexDoc.querySelectorAll('a[href]')) {
+          const abs = resolveSafeHttpUrl(a.getAttribute('href'), indexUrl);
+          if (!abs) continue;
+          const norm = normalizeUrl(abs);
+          if (!norm || existingByUrl.has(norm)) continue;
+          const txt = normalizeSpaces(a.textContent || '');
+          if (txt) existingByUrl.set(norm, txt);
+        }
+      }
       const built = [];
       for (let n = minN; n <= maxN; n++) {
         const candidate = resolveSafeHttpUrl(tpl.replace('{N}', String(n)), indexUrl);
@@ -409,14 +425,15 @@ export function validateAiExtractionPlan(
         } catch {
           continue;
         }
-        const title = `Capítulo ${n}`;
+        const norm = normalizeUrl(candidate);
+        const title = existingByUrl.get(norm) || `Capítulo ${n}`;
         built.push({
-          url: normalizeUrl(candidate),
+          url: norm,
           numText: String(n),
           titleText: title,
           dateText: '',
           displayTitle: title,
-          volume: extractVolumeLabel('', title, candidate),
+          volume: extractVolumeLabel('', title, norm),
           included: true
         });
       }
@@ -495,13 +512,15 @@ export async function analyzePageWithAi({
   userHint = '',
   existingExtraction = null,
   previousPlan = null,
-  maxSteps = 4,
+  maxSteps = 6,
   timeoutMs,
   onProgress = null,
   onLog = null,
+  probeUrlImpl = null,
   signal,
   fetchImpl = globalThis.fetch
 }) {
+  const probeBudget = { used: 0, max: 3 };
   const digest = buildAiDomDigest({
     indexDoc,
     indexUrl,
@@ -516,7 +535,7 @@ export async function analyzePageWithAi({
     'debug'
   );
 
-  const maxLoopSteps = Math.max(1, Math.min(6, Number(maxSteps) || 4));
+  const maxLoopSteps = Math.max(1, Math.min(8, Number(maxSteps) || 6));
   const initialParts = ['Analyze this WebPullBook page digest and either call a read-only tool (inspect_html / test_rule) or return the final JSON extraction rule:'];
   if (previousPlan && typeof previousPlan === 'object') {
     initialParts.push(`Previous plan to refine:\n${JSON.stringify(previousPlan)}`);
@@ -563,13 +582,29 @@ export async function analyzePageWithAi({
       `[AI] Etapa ${step}/${maxLoopSteps}: resposta em ${Date.now() - stepStart}ms (${action || raw?.strategy || 'plan'})`,
       'debug'
     );
-    if (action === 'inspect_html' || action === 'test_rule') {
-      const toolOut = executeAiToolCall(raw, { indexDoc, indexUrl, chapterDoc, chapterUrl });
+    if (action === 'inspect_html' || action === 'search_links' || action === 'probe_url' || action === 'test_rule') {
+      const toolOut = await executeAiToolCall(raw, {
+        indexDoc,
+        indexUrl,
+        chapterDoc,
+        chapterUrl,
+        probeUrlImpl,
+        probeBudget,
+        fetchImpl
+      });
       toolTrace.push({ step, action, ok: Boolean(toolOut.ok) });
+      let detail = '';
       if (action === 'inspect_html') {
-        const sel = raw?.selector || raw?.args?.selector || '';
-        onLog?.(`[AI] Tool inspect_html("${sel}") -> ${toolOut.matchCount || 0} nó(s)`, 'debug');
+        detail = raw?.selector || raw?.args?.selector || '';
+        onLog?.(`[AI] Tool inspect_html("${detail}") -> ${toolOut.matchCount || 0} nó(s)`, 'debug');
+      } else if (action === 'search_links') {
+        detail = raw?.query || raw?.args?.query || '';
+        onLog?.(`[AI] Tool search_links("${detail}") -> ${toolOut.matchCount || 0} link(s)`, 'debug');
+      } else if (action === 'probe_url') {
+        detail = raw?.url || raw?.args?.url || '';
+        onLog?.(`[AI] Tool probe_url("${detail}") -> HTTP ${toolOut.status || 'err'}`, 'debug');
       } else {
+        detail = `${toolOut.chapterCount || 0}`;
         const suspCount = toolOut.suspiciousTitles?.count || 0;
         onLog?.(
           `[AI] Tool test_rule -> ${toolOut.chapterCount || 0} cap(s), ${toolOut.filteredNoiseCount || 0} ruído, ${suspCount} data(s) no título`,
@@ -580,7 +615,7 @@ export async function analyzePageWithAi({
         step,
         maxSteps: maxLoopSteps,
         action,
-        detail: action === 'inspect_html' ? raw?.selector || raw?.args?.selector || '' : `${toolOut.chapterCount || 0}`
+        detail
       });
 
       messages.push({ role: 'assistant', content: JSON.stringify(raw) });

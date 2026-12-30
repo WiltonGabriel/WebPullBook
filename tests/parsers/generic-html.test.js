@@ -431,3 +431,25 @@ test('GenericHtmlParser handles CJK/extended pagination, volume accordions, head
     globalThis.fetch = origFetchFn;
   }
 });
+
+test('GenericHtmlParser expands client-side button-paginated chapter list using Latest chapter link', () => {
+  const chLinks = Array.from(
+    { length: 12 },
+    (_, i) => `<a href="/my-novel-chapter-${i + 1}">${i + 1} Real Title ${i + 1}</a>`
+  ).join('');
+  const doc = new DOMParser().parseFromString(
+    `<!doctype html><html><body><main>
+      <div>1–12 of 622 chapters</div>
+      <a href="/my-novel-chapter-1">Start reading</a>
+      <a href="/my-novel-chapter-622">Latest chapter</a>
+      <div class="chapter-grid">${chLinks}</div>
+      <div class="novel-pagination"><button>1</button><button>2</button><button>52</button><button>Next</button></div>
+    </main></body></html>`,
+    'text/html'
+  );
+  const chapters = genericHtmlParser.collectChapterNodes(doc, 'https://novel.example/novel/my-novel/?chapterSort=oldest');
+  assert.equal(chapters.length, 622);
+  assert.equal(chapters[0].displayTitle, '1 Real Title 1');
+  assert.equal(chapters[11].displayTitle, '12 Real Title 12');
+  assert.equal(chapters[621].url, 'https://novel.example/my-novel-chapter-622');
+});

@@ -151,10 +151,14 @@ function renderAiProgress(info = null) {
     el.classList.add('hidden');
     return;
   }
-  const { step = 1, maxSteps = 4, action = 'analyze', detail = '' } = info;
+  const { step = 1, maxSteps = 6, action = 'analyze', detail = '' } = info;
   let text = t('aiProgressStepAnalyze', { step, maxSteps });
   if (action === 'inspect_html') {
     text = t('aiProgressStepInspect', { step, maxSteps, detail });
+  } else if (action === 'search_links') {
+    text = t('aiProgressStepSearch', { step, maxSteps, detail });
+  } else if (action === 'probe_url') {
+    text = t('aiProgressStepProbe', { step, maxSteps, detail });
   } else if (action === 'test_rule') {
     text = t('aiProgressStepTest', { step, maxSteps, detail });
   } else if (action === 'iterate') {
@@ -242,6 +246,7 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
     const res = await analyzePageWithAi({
       provider: providerId,
       apiKey: state.options.aiApiKey,
+      maxSteps: 6,
       baseUrl: state.options.aiBaseUrl,
       model: state.options.aiModel,
       indexDoc,

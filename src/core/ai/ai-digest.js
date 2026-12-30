@@ -252,13 +252,17 @@ export function buildAiDomDigest({
   if (indexDoc?.querySelectorAll) {
     for (const a of indexDoc.querySelectorAll('a[href]')) {
       const t = normalizeSpaces(a.textContent || '');
-      if (t && /(?:ler|read|start|come[çc]ar|cap[íi]tulo\s*1|chapter\s*1)/i.test(t) && t.length <= 80) {
+      if (
+        t &&
+        /(?:ler|read|start|come[çc]ar|cap[íi]tulo\s*1|chapter\s*1|latest|last\s+chapter|[úu]ltim[ao]\s+cap|newest|最新)/i.test(t) &&
+        t.length <= 80
+      ) {
         ctaLinks.push({
           text: t,
           href: (a.getAttribute('href') || '').slice(0, 120),
           selector: buildReadableSelector(a, indexDoc)
         });
-        if (ctaLinks.length >= 4) break;
+        if (ctaLinks.length >= 6) break;
       }
     }
 
@@ -326,9 +330,36 @@ export function buildAiDomDigest({
   const nextPagEl = indexDoc?.querySelector?.(
     'a[rel="next"], .pagination a.next, .nav-links a.next, [class*="pager" i] a[class*="next" i], [class*="paginate" i] a[class*="next" i]'
   );
+  let hasClientSidePagination = false;
+  let latestChapterUrl = '';
+  let totalChapterCountHint = 0;
+  if (indexDoc?.querySelectorAll) {
+    for (const box of indexDoc.querySelectorAll(
+      '.pagination, .pager, [class*="pagination" i], [class*="pager" i], nav[aria-label*="pag" i]'
+    )) {
+      if (box.querySelector('button')) {
+        hasClientSidePagination = true;
+        break;
+      }
+    }
+    for (const cta of ctaLinks) {
+      if (/(?:latest|last\s+chapter|[úu]ltim[ao]\s+cap|newest|最新)/i.test(cta.text) && cta.href) {
+        latestChapterUrl = resolveSafeHttpUrl(cta.href, safeIndexUrl) || '';
+        if (latestChapterUrl) break;
+      }
+    }
+    const bodyText = normalizeSpaces(indexDoc.body?.textContent || '').slice(0, 6000);
+    const ofMatch = bodyText.match(/\d{1,3}\s*[–—-]\s*\d{1,4}\s+(?:of|de)\s+(\d{2,5})\b/i);
+    if (ofMatch) {
+      totalChapterCountHint = parseInt(ofMatch[1], 10) || 0;
+    }
+  }
   const paginationHints = {
     nextPageUrl: nextPagEl?.getAttribute?.('href') ? resolveSafeHttpUrl(nextPagEl.getAttribute('href'), safeIndexUrl) || '' : '',
     hasLoadMoreButton: paginationButtons.some((b) => /(?:load|more|carregar|mostrar)/i.test(b.text)),
+    hasClientSidePagination,
+    latestChapterUrl,
+    totalChapterCountHint,
     volumeAccordionCount: indexDoc
       ? Array.from(indexDoc.querySelectorAll('a[href*="?"]')).filter((a) => {
           const t = normalizeSpaces(a.textContent || '');

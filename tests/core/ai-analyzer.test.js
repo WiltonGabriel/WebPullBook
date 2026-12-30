@@ -708,7 +708,7 @@ test('AI validation and test_rule reject truncated contentSelector and trigger s
     <article class="chapter-body">${fullBody}</article>
   </body></html>`);
 
-  const toolOut = executeAiToolCall(
+  const toolOut = await executeAiToolCall(
     {
       action: 'test_rule',
       rule: { listSelector: '.toc a', contentSelector: '.chapter-summary' }
@@ -781,7 +781,7 @@ test('callAiProvider retries transient HTTP 503 and succeeds on recovery', async
   assert.deepEqual(parsed, { ok: true });
 });
 
-test('AI digest handles >600 links and div prose; test_rule dry-runs stripPatterns and guards over-stripping', () => {
+test('AI digest handles >600 links and div prose; test_rule dry-runs stripPatterns and guards over-stripping', async () => {
   const manyLinks = Array.from({ length: 700 }, (_, i) => `<a href="/reader/${i + 1}">Chapter ${i + 1}</a>`).join('');
   const indexDoc = new DOMParser().parseFromString(`<html><body><main><div class="chapter">${manyLinks}</div></main></body></html>`, 'text/html');
   const chBody = Array.from(
@@ -802,7 +802,7 @@ test('AI digest handles >600 links and div prose; test_rule dry-runs stripPatter
   assert.ok(digest.index.linkClusters.some((c) => c.count === 700), 'Digest must keep clusters up to 5000 links');
   assert.ok(digest.chapter.proseCandidates.length >= 1, 'Digest must surface div-paragraph prose candidates');
 
-  const safeStrip = executeAiToolCall(
+  const safeStrip = await executeAiToolCall(
     {
       action: 'test_rule',
       rule: {
@@ -817,7 +817,7 @@ test('AI digest handles >600 links and div prose; test_rule dry-runs stripPatter
   assert.ok(safeStrip.chapterPreview.stripPreview.removedBlocks >= 1);
   assert.ok(safeStrip.chapterPreview.stripPreview.afterChars < safeStrip.chapterPreview.stripPreview.beforeChars);
 
-  const destructiveStrip = executeAiToolCall(
+  const destructiveStrip = await executeAiToolCall(
     {
       action: 'test_rule',
       rule: {
@@ -937,4 +937,67 @@ test('listAiProviderModels filters non-text Gemini models and prefers stable fal
   });
   assert.equal(listed.recommendedModel, 'gemini-2.5-flash');
   assert.deepEqual(listed.models, ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash']);
+});
+
+test('AI digest surfaces client-side pagination hints; test_rule supports url_template; search_links and probe_url work safely', async () => {
+  const chLinks = Array.from({ length: 12 }, (_, i) => `<a href="/my-book-chapter-${i + 1}">Chapter ${i + 1}: Title ${i + 1}</a>`).join('');
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <main>
+      <div>1–12 of 622 chapters</div>
+      <a href="/my-book-chapter-1">Start reading</a>
+      <a href="/my-book-chapter-622">Latest chapter</a>
+      <div class="chapters">${chLinks}</div>
+      <div class="novel-pagination"><button>1</button><button>2</button><button>Next</button></div>
+    </main>
+  </body></html>`);
+  const indexUrl = 'https://novel.example/novel/my-book/?chapterSort=oldest';
+
+  const digest = buildAiDomDigest({ indexDoc, indexUrl });
+  assert.equal(digest.index.paginationHints.hasClientSidePagination, true);
+  assert.equal(digest.index.paginationHints.latestChapterUrl, 'https://novel.example/my-book-chapter-622');
+  assert.equal(digest.index.paginationHints.totalChapterCountHint, 622);
+
+  const tplOut = await executeAiToolCall(
+    {
+      action: 'test_rule',
+      rule: {
+        strategy: 'url_template',
+        urlTemplate: 'https://novel.example/my-book-chapter-{N}',
+        minChapter: 1,
+        maxChapter: 622
+      }
+    },
+    { indexDoc, indexUrl }
+  );
+  assert.equal(tplOut.ok, true);
+  assert.equal(tplOut.chapterCount, 622);
+  assert.equal(tplOut.last3[2].url, 'https://novel.example/my-book-chapter-622');
+
+  const searchOut = await executeAiToolCall(
+    { action: 'search_links', target: 'index', query: 'latest' },
+    { indexDoc, indexUrl }
+  );
+  assert.equal(searchOut.ok, true);
+  assert.equal(searchOut.matchCount, 1);
+  assert.equal(searchOut.items[0].href, 'https://novel.example/my-book-chapter-622');
+
+  const crossOrigin = await executeAiToolCall(
+    { action: 'probe_url', url: 'https://evil.example/chapter-1' },
+    { indexDoc, indexUrl, probeBudget: { used: 0, max: 3 } }
+  );
+  assert.equal(crossOrigin.ok, false);
+  assert.match(crossOrigin.error, /same-origin/i);
+
+  const sameOrigin = await executeAiToolCall(
+    { action: 'probe_url', url: 'https://novel.example/my-book-chapter-622' },
+    {
+      indexDoc,
+      indexUrl,
+      probeBudget: { used: 0, max: 3 },
+      fetchImpl: async () => new Response('<html><head><title>Ch 622</title></head><body><article><p>Final battle prose that is long enough to measure.</p></article></body></html>', { status: 200 })
+    }
+  );
+  assert.equal(sameOrigin.ok, true);
+  assert.equal(sameOrigin.status, 200);
+  assert.equal(sameOrigin.title, 'Ch 622');
 });

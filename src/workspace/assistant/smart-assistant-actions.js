@@ -164,8 +164,18 @@ export function handleSmartStopNextCrawl() {
 
 export async function handleSmartInferFromSeed() {
   const indexUrl = ($('starting-url')?.value || state.metadata.startingUrl || '').trim();
-  const firstUrl = ($('smart-first-url')?.value || $('opt-first-chapter-url')?.value || '').trim();
+  let firstUrl = ($('smart-first-url')?.value || $('opt-first-chapter-url')?.value || '').trim();
   const secondUrl = ($('smart-second-url')?.value || $('opt-second-chapter-url')?.value || '').trim();
+  const lastUrlInput = ($('smart-last-url')?.value || '').trim();
+  if (
+    (!firstUrl || !/^https?:\/\//i.test(firstUrl)) &&
+    lastUrlInput &&
+    /^https?:\/\//i.test(lastUrlInput) &&
+    state.chapters?.[0]?.url
+  ) {
+    firstUrl = state.chapters[0].url;
+    if ($('smart-first-url')) $('smart-first-url').value = firstUrl;
+  }
 
   if (!firstUrl || !/^https?:\/\//i.test(firstUrl)) {
     showBanner(t('smartNeedFirstUrlMsg'), 'error');
