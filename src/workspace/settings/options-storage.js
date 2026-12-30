@@ -159,6 +159,7 @@ export function sanitizeImportedOptions(raw) {
     bookStartPage: new Set(['chapter', 'cover', 'info', 'toc']),
     extractionMode: new Set(['auto', 'assisted', 'manual', 'custom']),
     aiProvider: new Set(['gemini', 'openai', 'ollama', 'local-openai']),
+    aiDepthMode: new Set(['eco', 'deep']),
     customChapterOrder: new Set(['auto', 'asc', 'desc'])
   };
 

@@ -104,12 +104,14 @@ Before submitting your final rule, you MAY call a read-only local DOM tool by re
   {"action": "inspect_embedded_json", "target": "index" | "chapter", "path": "optional.dot.path", "maxChars": 1800}
 - Search links and buttons by text or URL substring:
   {"action": "search_links", "target": "index" | "chapter", "query": "latest", "limit": 15}
-- Probe a same-origin URL (max 3 probes, returns HTTP status, title, h1, contentChars, sampleLinks):
+- Search ANY visible DOM text (non-link metadata labels like "Author", "Written by", "Status"):
+  {"action": "search_dom_text", "target": "index" | "chapter", "query": "Author", "limit": 8}
+- Probe a same-origin URL (HTML or JSON API endpoint):
   {"action": "probe_url", "url": "https://same-origin.example/chapter-622"}
 - Dry-run your rule v2 on the live index & chapter DOM (supports css_links, url_template, nonlink_rows_with_seed, select_dropdown):
   {"action": "test_rule", "rule": { ...v2 rule fields... }}
 - Approve a verified extraction during the Self-Review audit turn ONLY when the real sampled titles, metadata, and chapter opening/closing blocks are genuinely clean:
-  {"action": "approve_rule"}
+  {"action": "approve_rule", "resolvedSummary": "1 concise sentence of what worked/was fixed", "unresolvedNotes": "1 concise honest sentence of anything that could not be fixed, or empty string"}
 - Self-Review quality standard (CRITICAL): When given a Self-Review snapshot of the REAL extracted output, inspect it like a human reader opening the finished EPUB. Look for ANY anomaly yourself:
   - Dirty UI noise, badges, view counts, or relative timestamps inside chapter titles (e.g. "Read 3w ago", "Leia 5 meses atrás", "3w ago", glued dates, CTA labels).
   - Missing or placeholder metadata (e.g. effectiveMetadata.author === "<unknown>" when the page header shows an author name, or missing synopsis).
@@ -144,7 +146,9 @@ Before submitting your final rule, you MAY call a read-only local DOM tool by re
     "domSteps": array,
     "sameOriginApi": object | null,
     "explanation": string,
-    "issueSummary": string
+    "issueSummary": string,
+    "resolvedSummary": string,
+    "unresolvedNotes": string
   }
 - Respond ONLY with a single JSON object (no prose outside JSON).
 - If the site requires tools WebPullBook does not have, DO NOT invent broken selectors. Set "supported": false, "needsDedicatedParser": true, "strategy": "unsupported", explain why in "unsupportedReason" and "explanation", and write a concise technical "issueSummary" recommending the user report the site via GitHub Issues.`;
@@ -200,7 +204,9 @@ function normalizeAiPlan(raw) {
     domSteps: normalizeDomSteps(src.domSteps),
     sameOriginApi: src.sameOriginApi && typeof src.sameOriginApi === 'object' ? normalizeSameOriginApiConfig(src.sameOriginApi) : null,
     explanation: normalizeSpaces(src.explanation || '').slice(0, 400),
-    issueSummary: normalizeSpaces(src.issueSummary || '').slice(0, 400)
+    issueSummary: normalizeSpaces(src.issueSummary || '').slice(0, 400),
+    resolvedSummary: normalizeSpaces(src.resolvedSummary || '').slice(0, 240),
+    unresolvedNotes: normalizeSpaces(src.unresolvedNotes || '').slice(0, 240)
   };
 }
 
@@ -652,7 +658,8 @@ export async function analyzePageWithAi({
   existingExtraction = null,
   previousPlan = null,
   chatHistory = [],
-  maxSteps = 6,
+  depthMode = 'eco',
+  maxSteps,
   alwaysSelfReview = false,
   timeoutMs,
   onProgress = null,
@@ -661,23 +668,26 @@ export async function analyzePageWithAi({
   signal,
   fetchImpl = globalThis.fetch
 }) {
-  const probeBudget = { used: 0, max: 3 };
+  const effectiveDepth = depthMode === 'deep' ? 'deep' : 'eco';
+  const probeBudget = { used: 0, max: effectiveDepth === 'deep' ? 5 : 3 };
   const digest = buildAiDomDigest({
     indexDoc,
     indexUrl,
     chapterDoc,
     chapterUrl,
     userHint,
-    existingExtraction
+    existingExtraction,
+    depthMode: effectiveDepth
   });
   const digestBytes = JSON.stringify(digest).length;
   onLog?.(
-    `[AI] Digest: ~${(digestBytes / 1024).toFixed(1)} KB (${digest.index.linkClusters.length} cluster(s), cap. amostra: ${chapterDoc ? 'sim' : 'não'}) | provedor=${provider} | modelo=${model || 'default'}`,
+    `[AI] Digest: ~${(digestBytes / 1024).toFixed(1)} KB (${digest.index.linkClusters.length} cluster(s), cap. amostra: ${chapterDoc ? 'sim' : 'não'}) | modo=${effectiveDepth} | provedor=${provider} | modelo=${model || 'default'}`,
     'debug'
   );
 
-  const maxLoopSteps = Math.max(1, Math.min(8, Number(maxSteps) || 6));
-  const initialParts = ['Analyze this WebPullBook page digest and either call a read-only tool (inspect_html / inspect_embedded_json / search_links / probe_url / test_rule) or return the final JSON extraction rule:'];
+  const defaultMaxSteps = effectiveDepth === 'deep' ? 9 : 6;
+  const maxLoopSteps = Math.max(1, Math.min(10, Number(maxSteps) || defaultMaxSteps));
+  const initialParts = ['Analyze this WebPullBook page digest and either call a read-only tool (inspect_html / inspect_embedded_json / search_links / search_dom_text / probe_url / test_rule) or return the final JSON extraction rule:'];
   if (Array.isArray(chatHistory) && chatHistory.length > 0) {
     const trimmedHistory = chatHistory
       .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
@@ -698,10 +708,29 @@ export async function analyzePageWithAi({
   let validation = null;
   let lastValidValidation = null;
   let lastTestedValidValidation = null;
+  let lastTestedRuleKey = '';
   let retried = false;
   let selfReviewed = false;
   let stepsUsed = 0;
   let fallbackModelUsed = '';
+
+  const buildRuleKey = (p) =>
+    JSON.stringify({
+      strategy: p?.strategy || '',
+      listSelector: p?.listSelector || '',
+      urlIncludeRegex: p?.urlIncludeRegex || '',
+      urlExcludeRegex: p?.urlExcludeRegex || '',
+      titleSelector: p?.titleSelector || '',
+      titleExcludeSelector: p?.titleExcludeSelector || '',
+      titleStripRegex: p?.titleStripRegex || '',
+      authorSelector: p?.authorSelector || '',
+      contentSelector: p?.contentSelector || '',
+      excludeSelector: p?.excludeSelector || '',
+      stripPatterns: p?.stripPatterns || '',
+      urlTemplate: p?.urlTemplate || '',
+      minChapter: p?.minChapter ?? null,
+      maxChapter: p?.maxChapter ?? null
+    });
 
   for (let step = 1; step <= maxLoopSteps; step++) {
     stepsUsed = step;
@@ -739,6 +768,12 @@ export async function analyzePageWithAi({
       const approved = lastValidValidation || lastTestedValidValidation;
       if (approved) {
         validation = approved;
+        if (raw?.resolvedSummary) {
+          validation.plan.resolvedSummary = normalizeSpaces(raw.resolvedSummary).slice(0, 240);
+        }
+        if (raw?.unresolvedNotes) {
+          validation.plan.unresolvedNotes = normalizeSpaces(raw.unresolvedNotes).slice(0, 240);
+        }
         onLog?.('[AI] Self-Review aprovou a regra validada sem alterações adicionais.', 'debug');
         break;
       }
@@ -756,6 +791,7 @@ export async function analyzePageWithAi({
       action === 'inspect_html' ||
       action === 'inspect_embedded_json' ||
       action === 'search_links' ||
+      action === 'search_dom_text' ||
       action === 'probe_url' ||
       action === 'test_rule'
     ) {
@@ -790,6 +826,7 @@ export async function analyzePageWithAi({
           });
           if (testedVal.valid && !testedVal.plan.needsDedicatedParser) {
             lastTestedValidValidation = testedVal;
+            lastTestedRuleKey = buildRuleKey(testedVal.plan);
           }
         }
       }
@@ -803,6 +840,9 @@ export async function analyzePageWithAi({
       } else if (action === 'search_links') {
         detail = raw?.query || raw?.args?.query || '';
         onLog?.(`[AI] Tool search_links("${detail}") -> ${toolOut.matchCount || 0} link(s)`, 'debug');
+      } else if (action === 'search_dom_text') {
+        detail = raw?.query || raw?.args?.query || '';
+        onLog?.(`[AI] Tool search_dom_text("${detail}") -> ${toolOut.matchCount || 0} nó(s)`, 'debug');
       } else if (action === 'probe_url') {
         detail = raw?.url || raw?.args?.url || '';
         onLog?.(`[AI] Tool probe_url("${detail}") -> HTTP ${toolOut.status || 'err'}`, 'debug');
@@ -884,7 +924,12 @@ export async function analyzePageWithAi({
           chapterDoc,
           chapterUrl
         });
-        if (audit.defects.length > 0 || alwaysSelfReview) {
+        const alreadyTestedSameRule =
+          effectiveDepth !== 'deep' &&
+          audit.defects.length === 0 &&
+          lastTestedRuleKey &&
+          buildRuleKey(validation.plan) === lastTestedRuleKey;
+        if ((audit.defects.length > 0 || alwaysSelfReview) && !alreadyTestedSameRule) {
           selfReviewed = true;
           onLog?.(
             audit.defects.length > 0

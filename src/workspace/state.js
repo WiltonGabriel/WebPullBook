@@ -64,6 +64,7 @@ export const DEFAULT_OPTIONS = {
   aiApiKey: '',
   aiBaseUrl: '',
   aiModel: 'gemini-2.5-flash',
+  aiDepthMode: 'eco',
   customListSelector: '',
   customContentSelector: '',
   customExcludeSelector: '',

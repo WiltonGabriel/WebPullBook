@@ -242,7 +242,8 @@ export function buildAiDomDigest({
   chapterDoc = null,
   chapterUrl = '',
   userHint = '',
-  existingExtraction = null
+  existingExtraction = null,
+  depthMode = 'eco'
 }) {
   const safeIndexUrl = resolveSafeHttpUrl(indexUrl) || '';
   const nonLink = indexDoc ? detectNonLinkChapterRows(indexDoc) : { found: false };
@@ -381,13 +382,21 @@ export function buildAiDomDigest({
     h1El &&
     (currentMetadata.author === '<unknown>' || currentMetadata.synopsisChars < 40)
   ) {
-    const headerContainer = h1El.parentElement || h1El.closest?.('header, section, article, main, div');
+    let headerContainer = h1El.parentElement || h1El.closest?.('header, section, article, main, div');
+    if (
+      headerContainer &&
+      normalizeSpaces(headerContainer.textContent || '').length < 200 &&
+      headerContainer.parentElement &&
+      !/^(?:BODY|HTML)$/i.test(headerContainer.parentElement.tagName || '')
+    ) {
+      headerContainer = headerContainer.parentElement;
+    }
     if (headerContainer) {
       headerHtml = serializeSurgicalHtmlSnippet(headerContainer, {
-        maxDepth: 3,
-        maxChildren: 10,
+        maxDepth: depthMode === 'deep' ? 4 : 3,
+        maxChildren: depthMode === 'deep' ? 12 : 10,
         maxTextLen: 80,
-        maxChars: 750
+        maxChars: depthMode === 'deep' ? 1400 : 1000
       });
     }
   }

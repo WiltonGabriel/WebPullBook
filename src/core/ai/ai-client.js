@@ -120,6 +120,11 @@ export function formatAiHttpError(cfg, status, statusText, rawBody) {
     const errObj = parsed?.error && typeof parsed.error === 'object' ? parsed.error : parsed;
     const msg = normalizeSpaces(errObj?.message || '');
     const statusLabel = normalizeSpaces(errObj?.status || '');
+    if (status === 429) {
+      const retryMatch = msg.match(/retry in\s+(\d+(?:\.\d+)?)\s*s/i);
+      const retryNote = retryMatch ? ` (retry in ~${Math.ceil(Number(retryMatch[1]))}s)` : '';
+      return `${prefix}: Rate limit reached${retryNote}. Please wait briefly and try again.`;
+    }
     if (msg) {
       const codeSuffix = statusLabel && !String(statusLabel).includes(String(status)) ? ` (${statusLabel})` : '';
       return `${prefix}${codeSuffix}: ${msg}`;

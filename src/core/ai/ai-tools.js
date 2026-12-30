@@ -378,6 +378,51 @@ function handleSearchLinks(args, { indexDoc, chapterDoc, indexUrl }) {
   };
 }
 
+function handleSearchDomText(args, { indexDoc, chapterDoc }) {
+  const target = args?.target === 'chapter' ? 'chapter' : 'index';
+  const targetDoc = target === 'chapter' ? chapterDoc : indexDoc;
+  if (!targetDoc?.querySelectorAll) {
+    return { ok: false, action: 'search_dom_text', error: `No ${target} DOM is available to search.` };
+  }
+  const query = String(args?.query || '').trim();
+  if (!query) {
+    return { ok: false, action: 'search_dom_text', error: 'search_dom_text requires a non-empty query.' };
+  }
+  const limitRaw = Number(args?.limit);
+  const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(10, Math.trunc(limitRaw))) : 8;
+  const queryLower = query.toLowerCase();
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'TEMPLATE']);
+  const matches = [];
+  for (const el of targetDoc.querySelectorAll('body *')) {
+    if (SKIP_TAGS.has(String(el.tagName || '').toUpperCase())) continue;
+    const ownText = Array.from(el.childNodes || [])
+      .filter((n) => n.nodeType === 3)
+      .map((n) => n.nodeValue || '')
+      .join(' ');
+    if (!ownText.toLowerCase().includes(queryLower)) continue;
+    const text = normalizeSpaces(el.textContent || '');
+    if (!text) continue;
+    const parent = el.parentElement;
+    matches.push({
+      tag: String(el.tagName || '').toLowerCase(),
+      text: text.slice(0, 120),
+      selector: buildReadableSelector(el, targetDoc),
+      parentHtml: parent
+        ? serializeSurgicalHtmlSnippet(parent, { maxDepth: 2, maxChildren: 6, maxTextLen: 60, maxChars: 260 })
+        : ''
+    });
+    if (matches.length >= limit) break;
+  }
+  return {
+    ok: true,
+    action: 'search_dom_text',
+    target,
+    query,
+    matchCount: matches.length,
+    items: matches
+  };
+}
+
 async function handleProbeUrl(args, ctx = {}) {
   const rawUrl = String(args?.url || '').trim();
   const indexUrl = ctx.indexUrl || '';
@@ -422,8 +467,29 @@ async function handleProbeUrl(args, ctx = {}) {
   }
   try {
     const res = await fetchFn(safeUrl, { method: 'GET', credentials: 'include' });
-    const html = await res.text();
-    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
+    const bodyText = await res.text();
+    const trimmedBody = bodyText.trim();
+    if (contentType.includes('json') || trimmedBody.startsWith('{') || trimmedBody.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmedBody);
+        const serialized = JSON.stringify(parsed);
+        return {
+          ok: res.ok,
+          action: 'probe_url',
+          status: res.status,
+          url: safeUrl,
+          contentType: 'json',
+          isArray: Array.isArray(parsed),
+          length: Array.isArray(parsed) ? parsed.length : undefined,
+          keys: parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? Object.keys(parsed).slice(0, 16) : undefined,
+          preview: serialized.length > 1400 ? `${serialized.slice(0, 1397)}...` : serialized
+        };
+      } catch {
+        // Fall through to HTML parsing when body is not valid JSON
+      }
+    }
+    const doc = new DOMParser().parseFromString(bodyText, 'text/html');
     const links = Array.from(doc.querySelectorAll('a[href]')).slice(0, 6).map((a) => ({
       text: normalizeSpaces(a.textContent || '').slice(0, 60),
       href: (a.getAttribute('href') || '').slice(0, 140)
@@ -619,6 +685,9 @@ export async function executeAiToolCall(call, ctx = {}) {
   if (action === 'search_links') {
     return handleSearchLinks(args, ctx);
   }
+  if (action === 'search_dom_text') {
+    return handleSearchDomText(args, ctx);
+  }
   if (action === 'probe_url') {
     return handleProbeUrl(args, ctx);
   }
@@ -628,6 +697,6 @@ export async function executeAiToolCall(call, ctx = {}) {
   return {
     ok: false,
     action,
-    error: `Unknown tool action "${action}". Allowed tools: inspect_html, inspect_embedded_json, search_links, probe_url, test_rule, submit_rule.`
+    error: `Unknown tool action "${action}". Allowed tools: inspect_html, inspect_embedded_json, search_links, search_dom_text, probe_url, test_rule, submit_rule.`
   };
 }

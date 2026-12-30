@@ -334,10 +334,32 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
     const res = await analyzePageWithAi({
       provider: providerId,
       apiKey: state.options.aiApiKey,
-      maxSteps: 7,
+      depthMode: state.options.aiDepthMode === 'deep' ? 'deep' : 'eco',
       alwaysSelfReview: true,
       probeUrlImpl: async (probeUrl) => {
         try {
+          if (/(?:\/api\/|\.json(?:$|\?))/i.test(probeUrl)) {
+            const jsonRes = await fetch(probeUrl, { method: 'GET', credentials: 'include', signal });
+            const ctype = String(jsonRes.headers?.get?.('content-type') || '').toLowerCase();
+            if (jsonRes.ok && ctype.includes('json')) {
+              const parsed = await jsonRes.json();
+              const serialized = JSON.stringify(parsed);
+              return {
+                ok: true,
+                action: 'probe_url',
+                status: jsonRes.status,
+                url: probeUrl,
+                contentType: 'json',
+                isArray: Array.isArray(parsed),
+                length: Array.isArray(parsed) ? parsed.length : undefined,
+                keys:
+                  parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+                    ? Object.keys(parsed).slice(0, 16)
+                    : undefined,
+                preview: serialized.length > 1400 ? `${serialized.slice(0, 1397)}...` : serialized
+              };
+            }
+          }
           let probeDoc = await fetchDocumentWithOptions(
             probeUrl,
             {
@@ -418,10 +440,26 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
     if (hintText) {
       state.aiChatHistory.push({ role: 'user', content: hintText });
     }
+    const aiSummaryParts = [
+      res.plan?.resolvedSummary,
+      res.plan?.unresolvedNotes ? `Pendente: ${res.plan.unresolvedNotes}` : ''
+    ].filter(Boolean);
     const aiReply = res.ok
-      ? `${res.plan?.strategy || 'css_links'}: ${res.validation?.chapters?.length || 0} cap(s)${res.plan?.explanation ? ` — ${res.plan.explanation}` : ''}`
+      ? `${res.plan?.strategy || 'css_links'}: ${res.validation?.chapters?.length || 0} cap(s)${
+          aiSummaryParts.length > 0
+            ? ` — ${aiSummaryParts.join(' | ')}`
+            : res.plan?.explanation
+              ? ` — ${res.plan.explanation}`
+              : ''
+        }`
       : res.plan?.unsupportedReason || res.validation?.errors?.join('; ') || 'Sem regra viável';
     state.aiChatHistory.push({ role: 'assistant', content: aiReply });
+    if (res.plan?.resolvedSummary) {
+      appendLog(`[AI] Resumo: ${res.plan.resolvedSummary}`, 'info');
+    }
+    if (res.plan?.unresolvedNotes) {
+      appendLog(`[AI] Observação: ${res.plan.unresolvedNotes}`, 'warn');
+    }
     if (state.aiChatHistory.length > 12) {
       state.aiChatHistory = state.aiChatHistory.slice(-12);
     }

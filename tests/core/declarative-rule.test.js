@@ -269,4 +269,18 @@ test('extractCommonMetadata finds authors on React/Tailwind layouts without auth
     authorSelector: '.meta-by'
   });
   assert.equal(ruleMeta.author, 'Jane Doe');
+
+  // Next.js App Router RSC payload author extraction (and ignoring UUIDs/URLs)
+  const rscDoc = parseHtml(`<!doctype html><html><body>
+    <script>self.__next_f.push([1,"{\\"id\\":\\"66641e14-1a75-45fc-965b-e8e9b0b7173a\\",\\"author\\":\\"有人來了快跑\\"}"])</script>
+    <main><h1>Demonic Beings</h1></main>
+  </body></html>`);
+  assert.equal(extractCommonMetadata(rscDoc, 'https://novel.example/series/x').author, '有人來了快跑');
+
+  const rscBadDoc = parseHtml(`<!doctype html><html><body>
+    <script>self.__next_f.push([1,"{\\"author\\":\\"https://evil.example/a\\"}"])</script>
+    <script>self.__next_f.push([1,"{\\"author\\":\\"66641e14-1a75-45fc-965b-e8e9b0b7173a\\"}"])</script>
+    <main><h1>No Valid Author</h1></main>
+  </body></html>`);
+  assert.equal(extractCommonMetadata(rscBadDoc, 'https://novel.example/series/y').author, '<unknown>');
 });

@@ -148,6 +148,37 @@ export function extractDlMetadata(doc) {
   return out;
 }
 
+function extractNextRscAuthor(doc, invalidAuthorRx) {
+  if (!doc?.querySelectorAll) return '';
+  const scripts = doc.querySelectorAll('script');
+  const limit = Math.min(scripts.length, 30);
+  const RX_ESCAPED = /\\"author\\"\s*:\s*\\"([^"\\]{2,60})\\"/g;
+  const RX_PLAIN = /"author"\s*:\s*"([^"\\]{2,60})"/g;
+  const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  for (let i = 0; i < limit; i++) {
+    const raw = scripts[i].textContent || '';
+    if (!raw.includes('__next_f.push') || !raw.includes('author')) continue;
+    for (const rx of [RX_ESCAPED, RX_PLAIN]) {
+      rx.lastIndex = 0;
+      let match;
+      while ((match = rx.exec(raw)) !== null) {
+        let candidate = match[1].trim();
+        try {
+          candidate = JSON.parse(`"${candidate}"`);
+        } catch {
+          // keep raw trimmed value
+        }
+        candidate = normalizeSpaces(candidate);
+        if (!candidate || candidate.length < 2 || candidate.length > 60) continue;
+        if (invalidAuthorRx.test(candidate)) continue;
+        if (/^https?:\/\//i.test(candidate) || UUID_RX.test(candidate) || /^\d+$/.test(candidate)) continue;
+        return candidate;
+      }
+    }
+  }
+  return '';
+}
+
 function extractAuthorCandidate(doc) {
   const INVALID_AUTHOR_RX = /^(?:authors?|autores?|all\s+authors?|ongoing|completed?|hiatus|dropped|unknown|n\/?a|none|tba|-+)$/i;
   const pickClean = (el) => {
@@ -210,7 +241,7 @@ function extractAuthorCandidate(doc) {
       }
     }
   }
-  return '';
+  return extractNextRscAuthor(doc, INVALID_AUTHOR_RX);
 }
 
 export function extractCommonMetadata(doc, targetUrl, overrides = {}) {

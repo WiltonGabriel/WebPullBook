@@ -1407,3 +1407,115 @@ test('Fase 0/1/2 regressions: embeddedJsonSources, approve_rule after test_rule,
   assert.equal(wrappedApi.validation.firstChapterTitle, 'Ch 1: Dawn');
   assert.equal(wrappedApi.validation.lastChapterTitle, 'Ch 4: Morning');
 });
+
+test('Core AI upgrades: search_dom_text, JSON-aware probe_url, eco vs deep Self-Review, resolvedSummary/unresolvedNotes, and friendly 429', async () => {
+  const { AI_PROVIDERS, formatAiHttpError } = await import('../../src/core/ai/ai-client.js');
+
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <main>
+      <div class="hero">
+        <h1>Skyward</h1>
+        <div class="meta-pair"><span>Author</span><span class="person">Aria Lin</span></div>
+      </div>
+      <ul class="toc">
+        <li><a href="/ch-1">Chapter 1</a></li>
+        <li><a href="/ch-2">Chapter 2</a></li>
+      </ul>
+    </main>
+  </body></html>`);
+
+  // 1. search_dom_text finds non-link metadata labels
+  const foundText = await executeAiToolCall(
+    { action: 'search_dom_text', target: 'index', query: 'Author' },
+    { indexDoc, indexUrl: 'https://novel.example/book/' }
+  );
+  assert.equal(foundText.ok, true);
+  assert.equal(foundText.matchCount, 1);
+  assert.equal(foundText.items[0].tag, 'span');
+  assert.match(foundText.items[0].parentHtml, /Aria Lin/);
+
+  // 2. JSON-aware probe_url parses same-origin JSON API endpoints
+  const jsonProbe = await executeAiToolCall(
+    { action: 'probe_url', url: 'https://novel.example/api/chapters' },
+    {
+      indexDoc,
+      indexUrl: 'https://novel.example/book/',
+      probeBudget: { used: 0, max: 3 },
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ items: [{ id: 1 }, { id: 2 }] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json; charset=utf-8' }
+        })
+    }
+  );
+  assert.equal(jsonProbe.ok, true);
+  assert.equal(jsonProbe.contentType, 'json');
+  assert.deepEqual(jsonProbe.keys, ['items']);
+
+  // 3. eco mode skips redundant Self-Review when submitted rule matches last successful test_rule
+  let ecoCalls = 0;
+  const ecoRes = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc,
+    indexUrl: 'https://novel.example/book/',
+    depthMode: 'eco',
+    alwaysSelfReview: true,
+    fetchImpl: async () => {
+      ecoCalls++;
+      const payload =
+        ecoCalls === 1
+          ? { action: 'test_rule', rule: { strategy: 'css_links', listSelector: '.toc a' } }
+          : { supported: true, strategy: 'css_links', listSelector: '.toc a', resolvedSummary: 'Extracted 2 clean chapters.' };
+      return jsonResponse({ choices: [{ message: { content: JSON.stringify(payload) } }] });
+    }
+  });
+  assert.equal(ecoCalls, 2);
+  assert.equal(ecoRes.ok, true);
+  assert.equal(ecoRes.plan.resolvedSummary, 'Extracted 2 clean chapters.');
+
+  // 4. deep mode still runs Self-Review and preserves resolvedSummary/unresolvedNotes from approve_rule
+  let deepCalls = 0;
+  const deepRes = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc,
+    indexUrl: 'https://novel.example/book/',
+    depthMode: 'deep',
+    alwaysSelfReview: true,
+    fetchImpl: async () => {
+      deepCalls++;
+      const payload =
+        deepCalls === 1
+          ? { action: 'test_rule', rule: { strategy: 'css_links', listSelector: '.toc a' } }
+          : deepCalls === 2
+            ? { supported: true, strategy: 'css_links', listSelector: '.toc a' }
+            : {
+                action: 'approve_rule',
+                resolvedSummary: 'Extracted 2 chapters cleanly.',
+                unresolvedNotes: 'No synopsis found on index page.'
+              };
+      return jsonResponse({ choices: [{ message: { content: JSON.stringify(payload) } }] });
+    }
+  });
+  assert.equal(deepCalls, 3);
+  assert.equal(deepRes.ok, true);
+  assert.equal(deepRes.plan.resolvedSummary, 'Extracted 2 chapters cleanly.');
+  assert.equal(deepRes.plan.unresolvedNotes, 'No synopsis found on index page.');
+
+  // 5. friendly HTTP 429 error formatting
+  const msg429 = formatAiHttpError(
+    AI_PROVIDERS.gemini,
+    429,
+    'Too Many Requests',
+    JSON.stringify({
+      error: {
+        status: 'RESOURCE_EXHAUSTED',
+        message: 'Quota exceeded. Please retry in 59.2s. https://aistudio.google.com/docs/rate-limits'
+      }
+    })
+  );
+  assert.match(msg429, /HTTP 429/);
+  assert.match(msg429, /~60s/);
+  assert.doesNotMatch(msg429, /https:\/\/aistudio\.google\.com/);
+});

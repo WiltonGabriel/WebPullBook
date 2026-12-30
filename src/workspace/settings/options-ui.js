@@ -304,6 +304,7 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
     aiApiKey: String(state.options.aiApiKey || '').trim(),
     aiBaseUrl: ($('opt-ai-base-url')?.value ?? state.options.aiBaseUrl ?? '').trim(),
     aiModel: ($('opt-ai-model')?.value ?? state.options.aiModel ?? '').trim(),
+    aiDepthMode: state.options.aiDepthMode === 'deep' ? 'deep' : 'eco',
     customListSelector: $('opt-list-selector').value.trim(),
     customContentSelector: $('opt-content-selector').value.trim(),
     customExcludeSelector: $('opt-exclude-selector').value.trim(),
