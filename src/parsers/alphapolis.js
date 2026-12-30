@@ -26,7 +26,7 @@ export class AlphaPolisParser extends BaseParser {
   }
 
   getChapterWaitSelector() {
-    return '#novelBody';
+    return '#novelBody p, #novelBody br';
   }
 
   requiresTabForChapters() {
@@ -103,9 +103,7 @@ export class AlphaPolisParser extends BaseParser {
           if (volRaw) currentVol = extractVolumeLabel(volRaw, '', '');
           continue;
         }
-        const link = child.matches?.('a.p-table-of-contents__episode-link[href]')
-          ? child
-          : child.querySelector?.(':scope > a.p-table-of-contents__episode-link[href]');
+        const link = child.matches?.('a.p-table-of-contents__episode-link[href]') ? child : null;
         if (link) {
           if (link.closest('.p-table-of-contents__rental')) continue;
           const abs = resolveSafeHttpUrl(link.getAttribute('href'), targetUrl);
@@ -129,7 +127,7 @@ export class AlphaPolisParser extends BaseParser {
             volume: currentVol,
             included: true
           });
-        } else if (child.querySelector?.('a.p-table-of-contents__episode-link')) {
+        } else if (child.querySelector?.('a.p-table-of-contents__episode-link[href]')) {
           visit(child);
         }
       }
@@ -147,7 +145,15 @@ export class AlphaPolisParser extends BaseParser {
   }
 
   findChapterContentRoot(doc) {
-    return doc.querySelector('#novelBody');
+    const body = doc.querySelector('#novelBody');
+    if (!body) return null;
+    if (body.querySelector('.g-recaptcha')) return null;
+    const clone = body.cloneNode(true);
+    for (const bad of clone.querySelectorAll('script, style, noscript')) {
+      bad.remove();
+    }
+    if (normalizeSpaces(clone.textContent || '').length < 40) return null;
+    return body;
   }
 }
 
