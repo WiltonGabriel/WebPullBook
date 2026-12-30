@@ -2,6 +2,7 @@
  * Ranked chapter-list candidate discovery across explicit containers, DOM link clusters,
  * CTA auto-seeding, structured sources (<select>/JSON-LD), and documentation sidebars.
  */
+import { isSecondaryActionUrl } from '../parser/declarative-rule.js';
 import { isDescendantOf } from '../parser/parser-helpers.js';
 import { buildReadableSelector } from '../parser/selector-utils.js';
 import {
@@ -60,6 +61,7 @@ function extractSameOriginLinksFrom(container, targetUrl, baseOrigin, { ignoreNa
     }
     const normAbs = normalizeUrl(absUrl);
     if (!normAbs || normAbs === normalizeUrl(targetUrl) || seen.has(normAbs)) continue;
+    if (isSecondaryActionUrl(normAbs)) continue;
 
     const { text, dateText } = extractLinkTextAndDate(a);
     const spacedText = getSpacedTextContent(a);

@@ -60,13 +60,25 @@ export function openAiDisclaimerModal(onAccepted = null) {
 
 async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
   const plan = result?.plan || {};
-  if ($('opt-list-selector') && plan.listSelector) $('opt-list-selector').value = plan.listSelector;
+  const nonSelectorListStrategies = new Set([
+    'url_template',
+    'same_origin_api',
+    'nonlink_rows_with_seed',
+    'select_dropdown',
+    'next_crawl'
+  ]);
+  if ($('opt-list-selector')) {
+    if (plan.listSelector) {
+      $('opt-list-selector').value = plan.listSelector;
+    } else if (nonSelectorListStrategies.has(plan.strategy)) {
+      $('opt-list-selector').value = '';
+    }
+  }
   if ($('opt-content-selector') && plan.contentSelector) $('opt-content-selector').value = plan.contentSelector;
   if ($('opt-exclude-selector') && plan.excludeSelector) $('opt-exclude-selector').value = plan.excludeSelector;
   if ($('opt-next-selector') && plan.nextSelector) $('opt-next-selector').value = plan.nextSelector;
   if ($('opt-strip-regex') && plan.stripPatterns) $('opt-strip-regex').value = plan.stripPatterns;
   if (plan.requiresTabRender) {
-    if ($('opt-render-with-tab')) $('opt-render-with-tab').checked = true;
     state.seriesRequiresTab = true;
   }
   if (plan.firstChapterUrl) {
@@ -93,7 +105,7 @@ async function applyAiPlanToWorkspace(result, { saveRule = false } = {}) {
   if (metaOverride.title && (!state.metadata.title || state.metadata.title === 'WebPullBook')) {
     safeMetaPatch.title = metaOverride.title;
   }
-  if (metaOverride.author && (!state.metadata.author || state.metadata.author === '<unknown>')) {
+  if (metaOverride.author && (!state.metadata.author || /^<?unknown>?$/i.test(state.metadata.author.trim()))) {
     safeMetaPatch.author = metaOverride.author;
   }
   if (metaOverride.synopsis && !state.metadata.synopsis) {
@@ -363,14 +375,16 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
               text: (a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
               href: (a.getAttribute('href') || '').slice(0, 140)
             }));
+          const probeRoot = findSmartContentRoot(probeDoc);
           return {
             ok: true,
             action: 'probe_url',
             status: 200,
             url: probeUrl,
+            renderedByTab: Boolean(probeDoc._wpbRenderedByTab),
             title: (probeDoc.title || '').replace(/\s+/g, ' ').trim().slice(0, 120),
             h1: (probeDoc.querySelector('h1')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120),
-            contentChars: (probeDoc.body?.textContent || '').replace(/\s+/g, ' ').trim().length,
+            contentChars: probeRoot ? normalizeSpaces(probeRoot.textContent || '').length : 0,
             linkCount: probeDoc.querySelectorAll('a[href]').length,
             sampleLinks: links
           };

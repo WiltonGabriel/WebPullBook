@@ -1298,3 +1298,112 @@ test('autonomous AI Self-Review sends real sampled output, supports approve_rule
   assert.equal(resC.ok, true);
   assert.equal(resC.validation.chapters.length, 2);
 });
+
+test('Fase 0/1/2 regressions: embeddedJsonSources, approve_rule after test_rule, wrapped same_origin_api, empty contentSelector preview, invalid regex errors', async () => {
+  const indexDoc = parseHtml(`<!doctype html><html><head>
+    <script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { total: 4 } } })}</script>
+  </head><body><main>
+    <ul class="toc">
+      <li><a href="/ch-1">Chapter 1</a></li>
+      <li><a href="/ch-2">Chapter 2</a></li>
+    </ul>
+  </main></body></html>`);
+  const chapterDoc = parseHtml(`<!doctype html><html><body>
+    <article><p>${'Readable chapter prose paragraph with clear pacing and vivid imagery. '.repeat(14)}</p></article>
+  </body></html>`);
+
+  // 1. embeddedJsonSources inventory
+  const digest = buildAiDomDigest({ indexDoc, indexUrl: 'https://novel.example/book/' });
+  assert.ok(Array.isArray(digest.index.embeddedJsonSources));
+  assert.equal(digest.index.embeddedJsonSources[0].source, '__NEXT_DATA__');
+  assert.deepEqual(digest.index.embeddedJsonSources[0].keys, ['props']);
+
+  // 2. invalid regex syntax rejected explicitly
+  const badRx = await executeAiToolCall(
+    { action: 'test_rule', rule: { strategy: 'css_links', listSelector: '.toc a', titleStripRegex: '[unclosed' } },
+    { indexDoc, indexUrl: 'https://novel.example/book/' }
+  );
+  assert.equal(badRx.ok, false);
+  assert.ok(badRx.errors.some((e) => /Invalid regex syntax in titleStripRegex/i.test(e)));
+
+  // 3. empty contentSelector still populates chapterPreview via smart content root fallback
+  const emptyContentPreview = await executeAiToolCall(
+    { action: 'test_rule', rule: { strategy: 'css_links', listSelector: '.toc a', contentSelector: '' } },
+    { indexDoc, indexUrl: 'https://novel.example/book/', chapterDoc, chapterUrl: 'https://novel.example/ch-1' }
+  );
+  assert.equal(emptyContentPreview.ok, true);
+  assert.ok(emptyContentPreview.chapterPreview?.firstBlocks?.length >= 1);
+
+  // 4. approve_rule directly after successful test_rule returns the tested rule (not unsupported!)
+  let callNum = 0;
+  const approvedFromTest = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc,
+    indexUrl: 'https://novel.example/book/',
+    chapterDoc,
+    chapterUrl: 'https://novel.example/ch-1',
+    alwaysSelfReview: true,
+    maxSteps: 4,
+    fetchImpl: async () => {
+      callNum++;
+      const payload =
+        callNum === 1
+          ? { action: 'test_rule', rule: { strategy: 'css_links', listSelector: '.toc a' } }
+          : { action: 'approve_rule' };
+      return jsonResponse({ choices: [{ message: { content: JSON.stringify(payload) } }] });
+    }
+  });
+  assert.equal(callNum, 2);
+  assert.equal(approvedFromTest.ok, true);
+  assert.equal(approvedFromTest.validation.chapters.length, 2);
+
+  // 5. wrapped submit_rule with same_origin_api populates sampleTitles/sampleFirst/sampleLast
+  const wrappedApi = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc,
+    indexUrl: 'https://novel.example/book/',
+    maxSteps: 2,
+    fetchImpl: async (url) => {
+      if (String(url).includes('/api/list')) {
+        return jsonResponse({
+          items: [
+            { id: 1, title: 'Ch 1: Dawn' },
+            { id: 2, title: 'Ch 2: Dusk' },
+            { id: 3, title: 'Ch 3: Night' },
+            { id: 4, title: 'Ch 4: Morning' }
+          ]
+        });
+      }
+      return jsonResponse({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                action: 'submit_rule',
+                plan: {
+                  supported: true,
+                  strategy: 'same_origin_api',
+                  sameOriginApi: {
+                    endpoint: '/api/list?page={page}',
+                    itemsPath: 'items',
+                    titleField: 'title',
+                    urlTemplate: '/ch-{id}',
+                    startPage: 1,
+                    maxPages: 1
+                  }
+                }
+              })
+            }
+          }
+        ]
+      });
+    }
+  });
+  assert.equal(wrappedApi.ok, true);
+  assert.equal(wrappedApi.validation.chapters.length, 4);
+  assert.deepEqual(wrappedApi.validation.sampleTitles, ['Ch 1: Dawn', 'Ch 2: Dusk', 'Ch 3: Night']);
+  assert.equal(wrappedApi.validation.firstChapterTitle, 'Ch 1: Dawn');
+  assert.equal(wrappedApi.validation.lastChapterTitle, 'Ch 4: Morning');
+});

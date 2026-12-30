@@ -15,7 +15,8 @@ import {
   cleanAiChapterLabel,
   computeBaselineChapterCoverage,
   executeAiToolCall,
-  measureContentRootCoverage
+  measureContentRootCoverage,
+  validateOptionalRegexSyntax
 } from './ai-tools.js';
 import { getSpacedTextContent } from '../smart/url-heuristics.js';
 import {
@@ -32,6 +33,7 @@ import { extractCommonMetadata } from '../parser/metadata-extractor.js';
 import {
   extractSelectChapters,
   findNextChapterCandidate,
+  findSmartContentRoot,
   inferChaptersFromNonLinkRowsAndSeed,
   isGenreOrTagCluster,
   isMenuLikeLinkCluster,
@@ -91,6 +93,7 @@ Selector precision rules (CRITICAL):
 - If "chapter.renderedByTab" is true in the digest, chapter pages require JavaScript rendering — set "requiresTabRender": true in your plan.
 - Use "index.metadataHints" ("authorCandidates", "synopsisCandidates") to fill "authorSelector" / "synopsisSelector" when default metadata is missing or noisy.
 - Check "index.paginationHints": static pagination ("nextPageUrl") and collapsed volume accordions ("volumeAccordionCount") are followed automatically by WebPullBook; when "hasClientSidePagination" is true, "latestChapterUrl" is present, or "totalChapterCountHint" exceeds the visible chapter list (for example 12 of 622), use "strategy": "url_template" with "{N}", "minChapter", and "maxChapter" instead of settling for a partial page.
+- When "index.embeddedJsonSources" is non-empty and "linkClusters" are empty or partial, ALWAYS call "inspect_embedded_json" to explore it (looking for chapter lists or API endpoints for "same_origin_api") before concluding a site is unsupported.
 - USER HINT PRIORITY (CRITICAL): ALWAYS obey explicit instructions in "userHint" (such as a last-chapter URL, first-chapter URL, total chapter count, or pagination note). When "userHint" gives a last-chapter URL or total chapter count on a sequential numeric URL scheme, construct and verify "strategy": "url_template" via "test_rule" (and optionally "probe_url"). Never ignore "userHint" or return only the visible partial page.
 
 Read-only DOM tools (OPTIONAL — max 6 steps total):
@@ -279,6 +282,15 @@ export function validateAiExtractionPlan(
     } catch {
       errors.push(`Invalid CSS syntax in excludeSelector: "${plan.excludeSelector}"`);
     }
+  }
+
+  for (const [fieldName, rawPattern] of [
+    ['urlIncludeRegex', plan.urlIncludeRegex],
+    ['urlExcludeRegex', plan.urlExcludeRegex],
+    ['titleStripRegex', plan.titleStripRegex]
+  ]) {
+    const rxErr = validateOptionalRegexSyntax(fieldName, rawPattern);
+    if (rxErr) errors.push(rxErr);
   }
 
   for (const [fieldName, sel] of [
@@ -584,10 +596,17 @@ export function buildAiOutputAudit(
 
   let sampleChapter = null;
   if (chapterDoc) {
-    const chRes = extractChapterWithDeclarativeRule(chapterDoc, chapters[0] || { url: chapterUrl }, plan);
-    if (chRes.contentRoot) {
+    const normSampleUrl = chapterUrl ? normalizeUrl(chapterUrl) : '';
+    const sampleChapterEntry =
+      (normSampleUrl && chapters.find((c) => c?.url && normalizeUrl(c.url) === normSampleUrl)) ||
+      chapters[0] ||
+      { url: chapterUrl };
+    const chRes = extractChapterWithDeclarativeRule(chapterDoc, sampleChapterEntry, plan);
+    const previewRoot =
+      chRes.contentRoot || (!String(plan.contentSelector || '').trim() ? findSmartContentRoot(chapterDoc) : null);
+    if (previewRoot) {
       const baseline = computeBaselineChapterCoverage(chapterDoc, chapterUrl || indexUrl);
-      const cov = measureContentRootCoverage(chRes.contentRoot, {
+      const cov = measureContentRootCoverage(previewRoot, {
         chapterUrl: chapterUrl || indexUrl,
         excludeSelector: plan.excludeSelector,
         chapterTitle: chRes.chapterTitle || '',
@@ -678,6 +697,7 @@ export async function analyzePageWithAi({
   const toolTrace = [];
   let validation = null;
   let lastValidValidation = null;
+  let lastTestedValidValidation = null;
   let retried = false;
   let selfReviewed = false;
   let stepsUsed = 0;
@@ -715,10 +735,22 @@ export async function analyzePageWithAi({
       `[AI] Etapa ${step}/${maxLoopSteps}: resposta em ${Date.now() - stepStart}ms (${action || raw?.strategy || 'plan'})`,
       'debug'
     );
-    if ((action === 'approve_rule' || action === 'approve') && lastValidValidation) {
-      validation = lastValidValidation;
-      onLog?.('[AI] Self-Review aprovou a regra validada sem alterações adicionais.', 'debug');
-      break;
+    if (action === 'approve_rule' || action === 'approve') {
+      const approved = lastValidValidation || lastTestedValidValidation;
+      if (approved) {
+        validation = approved;
+        onLog?.('[AI] Self-Review aprovou a regra validada sem alterações adicionais.', 'debug');
+        break;
+      }
+      if (step < maxLoopSteps) {
+        messages.push({ role: 'assistant', content: JSON.stringify(raw) });
+        messages.push({
+          role: 'user',
+          content:
+            'No validated rule exists yet to approve. Call test_rule or return your final JSON extraction rule ({"action":"submit_rule","plan":{...}}).'
+        });
+        continue;
+      }
     }
     if (
       action === 'inspect_html' ||
@@ -737,6 +769,30 @@ export async function analyzePageWithAi({
         fetchImpl
       });
       toolTrace.push({ step, action, ok: Boolean(toolOut.ok) });
+      if (action === 'test_rule' && toolOut.ok) {
+        const testedRule = raw?.rule && typeof raw.rule === 'object' ? raw.rule : raw;
+        const candidatePlan =
+          testedRule && typeof testedRule === 'object'
+            ? {
+                supported: true,
+                needsDedicatedParser: false,
+                strategy: testedRule.strategy || (testedRule.listSelector ? 'css_links' : 'unsupported'),
+                ...testedRule
+              }
+            : null;
+        if (candidatePlan) {
+          const testedVal = validateAiExtractionPlan(candidatePlan, {
+            indexDoc,
+            indexUrl,
+            chapterDoc,
+            chapterUrl,
+            strictNoiseCheck: false
+          });
+          if (testedVal.valid && !testedVal.plan.needsDedicatedParser) {
+            lastTestedValidValidation = testedVal;
+          }
+        }
+      }
       let detail = '';
       if (action === 'inspect_html') {
         detail = raw?.selector || raw?.args?.selector || '';
@@ -779,10 +835,15 @@ export async function analyzePageWithAi({
       continue;
     }
 
-    if (raw && typeof raw === 'object' && raw.strategy === 'same_origin_api' && raw.sameOriginApi) {
-      const apiRes = await extractChaptersFromSameOriginApi(raw.sameOriginApi, indexUrl, { fetchImpl, signal });
+    const effectiveRaw =
+      raw && typeof raw === 'object' && (raw.action === 'submit_rule' || raw.action === 'final')
+        ? raw.plan || raw.rule || raw
+        : raw;
+
+    if (effectiveRaw && typeof effectiveRaw === 'object' && effectiveRaw.strategy === 'same_origin_api' && effectiveRaw.sameOriginApi) {
+      const apiRes = await extractChaptersFromSameOriginApi(effectiveRaw.sameOriginApi, indexUrl, { fetchImpl, signal });
       validation = validateAiExtractionPlan(
-        { ...raw, sameOriginApi: normalizeSameOriginApiConfig(raw.sameOriginApi, indexUrl) },
+        { ...effectiveRaw, sameOriginApi: normalizeSameOriginApiConfig(effectiveRaw.sameOriginApi, indexUrl) },
         { indexDoc, indexUrl, chapterDoc, chapterUrl, strictNoiseCheck: !retried }
       );
       if (apiRes.error) {
@@ -790,6 +851,11 @@ export async function analyzePageWithAi({
         validation.valid = false;
       } else if (apiRes.chapters.length >= 2) {
         validation.chapters = apiRes.chapters;
+        validation.sampleTitles = apiRes.chapters.slice(0, 3).map((c) => c.displayTitle);
+        validation.sampleFirst = apiRes.chapters.slice(0, 2).map((c) => c.displayTitle);
+        validation.sampleLast = apiRes.chapters.length > 3 ? apiRes.chapters.slice(-2).map((c) => c.displayTitle) : [];
+        validation.firstChapterTitle = apiRes.chapters[0]?.displayTitle || '';
+        validation.lastChapterTitle = apiRes.chapters[apiRes.chapters.length - 1]?.displayTitle || '';
         validation.errors = [];
         validation.valid = true;
       } else {

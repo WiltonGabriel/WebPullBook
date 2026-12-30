@@ -263,4 +263,10 @@ test('extractCommonMetadata finds authors on React/Tailwind layouts without auth
     chapters.map((c) => c.displayTitle),
     ['Chapter 1: Awakening', 'Chapter 2: Departure']
   );
+
+  const metaDoc = parseHtml('<html><body><div class="meta-by">Author: Jane Doe View profile →</div></body></html>');
+  const ruleMeta = extractMetadataWithDeclarativeRule(metaDoc, 'https://novel.example/book/', {
+    authorSelector: '.meta-by'
+  });
+  assert.equal(ruleMeta.author, 'Jane Doe');
 });

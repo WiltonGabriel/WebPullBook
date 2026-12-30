@@ -802,4 +802,16 @@ test('extractLinkTextAndDate strips trailing relative timestamps without touchin
   const r4 = extractLinkTextAndDate(makeLink('Chapter 1: Read the Signs'));
   assert.equal(r4.text, 'Chapter 1: Read the Signs');
   assert.equal(r4.dateText, '');
+
+  // Secondary /pdf/ action links inside chapter rows must be ignored by Smart Extractor
+  const mixedListDoc = parseHtml(`<!doctype html><html><body><main>
+    <ul class="chapters">
+      <li><a href="/ch-1">Chapter 1: One</a> <a href="/pdf/ch-1">PDF</a></li>
+      <li><a href="/ch-2">Chapter 2: Two</a> <a href="/pdf/ch-2">PDF</a></li>
+      <li><a href="/ch-3">Chapter 3: Three</a> <a href="/pdf/ch-3">PDF</a></li>
+    </ul>
+  </main></body></html>`);
+  const disc = discoverListCandidates(mixedListDoc, 'https://novel.example/book/');
+  assert.equal(disc.bestCandidate?.chapters.length, 3);
+  assert.ok(disc.bestCandidate.chapters.every((c) => !c.url.includes('/pdf/')));
 });

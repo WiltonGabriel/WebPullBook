@@ -8,6 +8,7 @@ import {
   ensureAscendingChapterOrder,
   extractCleanSynopsis,
   extractVolumeLabel,
+  normalizeAuthorName,
   normalizeSpaces,
   normalizeUrl,
   resolveSafeHttpUrl
@@ -373,7 +374,12 @@ export function extractMetadataWithDeclarativeRule(doc, targetUrl, rule = {}) {
   if (title) meta.title = title;
 
   const authorEl = querySafeSingle(doc, rule.authorSelector);
-  const author = authorEl ? normalizeSpaces(authorEl.textContent || authorEl.getAttribute?.('content') || '') : '';
+  const rawAuthor = authorEl ? normalizeSpaces(authorEl.textContent || authorEl.getAttribute?.('content') || '') : '';
+  const cleanedAuthor = rawAuthor.replace(
+    /^(?:author|autor|writer|escritor|written\s+by|authored\s+by|by|作者)(?:\s*[:：]\s*|\s+)/i,
+    ''
+  );
+  const author = normalizeAuthorName(cleanedAuthor);
   if (author) meta.author = author;
 
   const coverEl = querySafeSingle(doc, rule.coverSelector);

@@ -298,6 +298,47 @@ export function buildAiDomDigest({
   }
 
   const h1El = indexDoc?.querySelector?.('h1') || null;
+  const embeddedJsonSources = [];
+  if (indexDoc?.querySelectorAll) {
+    const pushJsonInventory = (sourceName, rawText) => {
+      if (embeddedJsonSources.length >= 6) return;
+      const trimmed = String(rawText || '').trim();
+      if (!trimmed) return;
+      try {
+        const data = JSON.parse(trimmed);
+        if (Array.isArray(data)) {
+          embeddedJsonSources.push({
+            source: sourceName,
+            type: 'array',
+            length: data.length,
+            sampleKeys: data[0] && typeof data[0] === 'object' ? Object.keys(data[0]).slice(0, 12) : []
+          });
+        } else if (data && typeof data === 'object') {
+          embeddedJsonSources.push({
+            source: sourceName,
+            type: 'object',
+            keys: Object.keys(data).slice(0, 12)
+          });
+        }
+      } catch {
+        // Ignore malformed embedded JSON blocks
+      }
+    };
+    const nextEl = indexDoc.querySelector('script#__NEXT_DATA__');
+    if (nextEl) pushJsonInventory('__NEXT_DATA__', nextEl.textContent);
+    let ldIdx = 0;
+    for (const el of indexDoc.querySelectorAll('script[type="application/ld+json"]')) {
+      pushJsonInventory(`ld+json[${ldIdx++}]`, el.textContent);
+      if (ldIdx >= 2 || embeddedJsonSources.length >= 6) break;
+    }
+    let appIdx = 0;
+    for (const el of indexDoc.querySelectorAll('script[type="application/json"]:not(#__NEXT_DATA__)')) {
+      pushJsonInventory(`json[${appIdx++}]`, el.textContent);
+      if (appIdx >= 3 || embeddedJsonSources.length >= 6) break;
+    }
+    const dataPageEl = indexDoc.querySelector('[data-page]');
+    if (dataPageEl) pushJsonInventory('data-page', dataPageEl.getAttribute('data-page'));
+  }
   const defaultMeta = indexDoc && safeIndexUrl ? extractCommonMetadata(indexDoc, safeIndexUrl) : {};
   const currentMetadata = {
     title: defaultMeta.title || '',
@@ -426,7 +467,8 @@ export function buildAiDomDigest({
         : null,
       ctaLinks,
       selectMenus,
-      paginationButtons
+      paginationButtons,
+      ...(embeddedJsonSources.length > 0 ? { embeddedJsonSources } : {})
     },
     chapter: chapterDoc
       ? {

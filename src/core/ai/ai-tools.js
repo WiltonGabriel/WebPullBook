@@ -445,11 +445,28 @@ async function handleProbeUrl(args, ctx = {}) {
   }
 }
 
+export function validateOptionalRegexSyntax(fieldName, rawPattern) {
+  const trimmed = String(rawPattern || '').trim();
+  if (!trimmed) return '';
+  if (!compileOptionalRegex(trimmed)) {
+    return `Invalid regex syntax in ${fieldName}: "${trimmed}"`;
+  }
+  return '';
+}
+
 async function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl, fetchImpl }) {
   const rule = args?.rule && typeof args.rule === 'object' ? args.rule : args || {};
   const errors = [];
   if (!indexDoc) {
     return { ok: false, action: 'test_rule', errors: ['No index DOM available.'] };
+  }
+  for (const [fieldName, rawPattern] of [
+    ['urlIncludeRegex', rule.urlIncludeRegex],
+    ['urlExcludeRegex', rule.urlExcludeRegex],
+    ['titleStripRegex', rule.titleStripRegex]
+  ]) {
+    const rxErr = validateOptionalRegexSyntax(fieldName, rawPattern);
+    if (rxErr) errors.push(rxErr);
   }
 
   let chapters = [];
@@ -521,12 +538,19 @@ async function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl
 
   let chapterPreview = null;
   if (chapterDoc) {
-    const chRes = extractChapterWithDeclarativeRule(chapterDoc, chapters[0] || { url: chapterUrl }, rule);
+    const normSampleUrl = chapterUrl ? normalizeUrl(chapterUrl) : '';
+    const sampleChapterEntry =
+      (normSampleUrl && chapters.find((c) => c?.url && normalizeUrl(c.url) === normSampleUrl)) ||
+      chapters[0] ||
+      { url: chapterUrl };
+    const chRes = extractChapterWithDeclarativeRule(chapterDoc, sampleChapterEntry, rule);
+    const hasExplicitContentSel = Boolean(String(rule.contentSelector || '').trim());
+    const previewRoot = chRes.contentRoot || (!hasExplicitContentSel ? findSmartContentRoot(chapterDoc) : null);
     const baseline = computeBaselineChapterCoverage(chapterDoc, chapterUrl || indexUrl);
-    if (String(rule.contentSelector || '').trim() && !chRes.contentRoot) {
+    if (hasExplicitContentSel && !chRes.contentRoot) {
       errors.push(`contentSelector "${rule.contentSelector}" matched 0 elements on sample chapter.`);
-    } else if (chRes.contentRoot) {
-      const cov = measureContentRootCoverage(chRes.contentRoot, {
+    } else if (previewRoot) {
+      const cov = measureContentRootCoverage(previewRoot, {
         chapterUrl: chapterUrl || indexUrl,
         excludeSelector: rule.excludeSelector,
         chapterTitle: chRes.chapterTitle || '',
