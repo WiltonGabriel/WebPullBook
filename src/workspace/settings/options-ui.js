@@ -312,6 +312,15 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
     customUrlExcludeRegex: String(state.options.customUrlExcludeRegex || '').trim(),
     customTitleSelector: String(state.options.customTitleSelector || '').trim(),
     customTitleExcludeSelector: String(state.options.customTitleExcludeSelector || '').trim(),
+    customTitleStripRegex: String(state.options.customTitleStripRegex || '').trim(),
+    customDomSteps:
+      Array.isArray(state.options.customDomSteps) && state.options.customDomSteps.length > 0
+        ? state.options.customDomSteps
+        : null,
+    customSameOriginApi:
+      state.options.customSameOriginApi && typeof state.options.customSameOriginApi === 'object'
+        ? state.options.customSameOriginApi
+        : null,
     customChapterOrder: ['auto', 'asc', 'desc'].includes(state.options.customChapterOrder)
       ? state.options.customChapterOrder
       : 'auto',

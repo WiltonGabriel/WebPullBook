@@ -1,6 +1,7 @@
 /**
  * Privacy-safe DOM structural digest generation for optional AI page analysis.
  */
+import { extractCommonMetadata } from '../parser/metadata-extractor.js';
 import {
   NON_CHAPTER_ACTION_PATH_RX,
   NON_CHAPTER_FILE_EXT_RX,
@@ -297,19 +298,27 @@ export function buildAiDomDigest({
   }
 
   const h1El = indexDoc?.querySelector?.('h1') || null;
+  const defaultMeta = indexDoc && safeIndexUrl ? extractCommonMetadata(indexDoc, safeIndexUrl) : {};
+  const currentMetadata = {
+    title: defaultMeta.title || '',
+    author: defaultMeta.author || '<unknown>',
+    synopsisChars: (defaultMeta.synopsis || '').length
+  };
   const authorCandidates = [];
   const synopsisCandidates = [];
   if (indexDoc?.querySelectorAll) {
     const seenAuthorSel = new Set();
-    for (const el of indexDoc.querySelectorAll('[rel="author"], [class*="author" i], [itemprop="author"]')) {
-      if (el.closest('header, footer, nav, aside, #comments, .comments')) continue;
+    for (const el of indexDoc.querySelectorAll(
+      '[rel="author"], [class*="author" i], [itemprop="author"], [data-testid*="author" i], a[href*="/author/"], a[href*="/authors/"], a[href*="/autor/"], a[href*="/writer/"]'
+    )) {
+      if (el.closest('header, footer, nav, aside, #comments, .comments, [class*="related" i]')) continue;
       const text = normalizeSpaces(el.textContent || '');
       if (!text || text.length > 80) continue;
       const selector = buildReadableSelector(el, indexDoc);
       if (!selector || seenAuthorSel.has(selector)) continue;
       seenAuthorSel.add(selector);
       authorCandidates.push({ selector, text });
-      if (authorCandidates.length >= 3) break;
+      if (authorCandidates.length >= 4) break;
     }
 
     const seenSynSel = new Set();
@@ -324,6 +333,21 @@ export function buildAiDomDigest({
       seenSynSel.add(selector);
       synopsisCandidates.push({ selector, excerpt: text.slice(0, 100) });
       if (synopsisCandidates.length >= 2) break;
+    }
+  }
+  let headerHtml = '';
+  if (
+    h1El &&
+    (currentMetadata.author === '<unknown>' || currentMetadata.synopsisChars < 40)
+  ) {
+    const headerContainer = h1El.parentElement || h1El.closest?.('header, section, article, main, div');
+    if (headerContainer) {
+      headerHtml = serializeSurgicalHtmlSnippet(headerContainer, {
+        maxDepth: 3,
+        maxChildren: 10,
+        maxTextLen: 80,
+        maxChars: 750
+      });
     }
   }
 
@@ -382,8 +406,10 @@ export function buildAiDomDigest({
       h1: normalizeSpaces(h1El?.textContent || '').slice(0, 120),
       metadataHints: {
         h1Selector: h1El ? buildReadableSelector(h1El, indexDoc) : '',
+        currentMetadata,
         ...(authorCandidates.length > 0 ? { authorCandidates } : {}),
-        ...(synopsisCandidates.length > 0 ? { synopsisCandidates } : {})
+        ...(synopsisCandidates.length > 0 ? { synopsisCandidates } : {}),
+        ...(headerHtml ? { headerHtml } : {})
       },
       paginationHints,
       hasMain: Boolean(indexDoc?.querySelector?.('main')),

@@ -73,6 +73,11 @@ function readEditorForm() {
     urlExcludeRegex: ($('rule-edit-url-exclude')?.value || '').trim(),
     titleSelector: ($('rule-edit-title-sel')?.value || '').trim(),
     titleExcludeSelector: ($('rule-edit-title-exclude')?.value || '').trim(),
+    ...(existing?.titleStripRegex ? { titleStripRegex: existing.titleStripRegex } : {}),
+    ...(Array.isArray(existing?.domSteps) && existing.domSteps.length > 0 ? { domSteps: existing.domSteps } : {}),
+    ...(existing?.sameOriginApi && typeof existing.sameOriginApi === 'object'
+      ? { sameOriginApi: existing.sameOriginApi }
+      : {}),
     nextSelector: ($('rule-edit-next')?.value || '').trim(),
     contentSelector: ($('rule-edit-content')?.value || '').trim(),
     chapterTitleSelector: ($('rule-edit-chapter-title')?.value || '').trim(),
@@ -228,6 +233,9 @@ export function renderDomainRulesModal() {
       ['urlIncl', rule.urlIncludeRegex],
       ['title', rule.titleSelector],
       ['titleExcl', rule.titleExcludeSelector],
+      ['titleStrip', rule.titleStripRegex],
+      ['domSteps', Array.isArray(rule.domSteps) && rule.domSteps.length > 0 ? String(rule.domSteps.length) : ''],
+      ['api', rule.sameOriginApi?.endpoint || ''],
       ['order', rule.chapterOrder && rule.chapterOrder !== 'auto' ? rule.chapterOrder : ''],
       ['content', rule.contentSelector],
       ['exclude', rule.excludeSelector],

@@ -1,3 +1,4 @@
+import { normalizeDomSteps, normalizeSameOriginApiConfig } from '../../core/parser-engine.js';
 import { $, normalizeRuleDomain, state, t } from '../state.js';
 import { appendLog, openConfirmModal, showBanner } from '../ui/logger.js';
 import { readOptionsFromUi } from './options-storage.js';
@@ -28,6 +29,9 @@ export function hasAnyRuleField(rule) {
       rule.urlExcludeRegex ||
       rule.titleSelector ||
       rule.titleExcludeSelector ||
+      rule.titleStripRegex ||
+      (Array.isArray(rule.domSteps) && rule.domSteps.length > 0) ||
+      Boolean(rule.sameOriginApi && typeof rule.sameOriginApi === 'object') ||
       rule.bookTitleSelector ||
       rule.authorSelector ||
       rule.coverSelector ||
@@ -57,6 +61,18 @@ export function sanitizeDomainRules(raw) {
       urlExcludeRegex: typeof entry.urlExcludeRegex === 'string' ? entry.urlExcludeRegex.trim() : '',
       titleSelector: typeof entry.titleSelector === 'string' ? entry.titleSelector.trim() : '',
       titleExcludeSelector: typeof entry.titleExcludeSelector === 'string' ? entry.titleExcludeSelector.trim() : '',
+      titleStripRegex: typeof entry.titleStripRegex === 'string' ? entry.titleStripRegex.trim() : '',
+      ...(() => {
+        const steps = normalizeDomSteps(entry.domSteps);
+        return steps.length > 0 ? { domSteps: steps } : {};
+      })(),
+      ...(() => {
+        const apiCfg =
+          entry.sameOriginApi && typeof entry.sameOriginApi === 'object'
+            ? normalizeSameOriginApiConfig(entry.sameOriginApi)
+            : null;
+        return apiCfg ? { sameOriginApi: apiCfg } : {};
+      })(),
       chapterOrder: ALLOWED_ORDERS.has(entry.chapterOrder) ? entry.chapterOrder : 'auto',
       bookTitleSelector: typeof entry.bookTitleSelector === 'string' ? entry.bookTitleSelector.trim() : '',
       authorSelector: typeof entry.authorSelector === 'string' ? entry.authorSelector.trim() : '',
@@ -123,6 +139,7 @@ export function clearDomainRuleInputs(rule = null) {
     ['customUrlExcludeRegex', 'urlExcludeRegex', ''],
     ['customTitleSelector', 'titleSelector', ''],
     ['customTitleExcludeSelector', 'titleExcludeSelector', ''],
+    ['customTitleStripRegex', 'titleStripRegex', ''],
     ['customChapterOrder', 'chapterOrder', 'auto'],
     ['customBookTitleSelector', 'bookTitleSelector', ''],
     ['customAuthorSelector', 'authorSelector', ''],
@@ -134,6 +151,12 @@ export function clearDomainRuleInputs(rule = null) {
     if (!rule || state.options[optKey] === (rule[ruleKey] || emptyVal)) {
       state.options[optKey] = emptyVal;
     }
+  }
+  if (!rule || (Array.isArray(rule.domSteps) && rule.domSteps.length > 0)) {
+    state.options.customDomSteps = null;
+  }
+  if (!rule || rule.sameOriginApi) {
+    state.options.customSameOriginApi = null;
   }
   if (!rule || rule.renderWithTab) {
     state.seriesRequiresTab = false;
@@ -150,6 +173,10 @@ export function buildOptionsFromDomainRule(rule) {
     customUrlExcludeRegex: rule.urlExcludeRegex || '',
     customTitleSelector: rule.titleSelector || '',
     customTitleExcludeSelector: rule.titleExcludeSelector || '',
+    customTitleStripRegex: rule.titleStripRegex || '',
+    customDomSteps: Array.isArray(rule.domSteps) && rule.domSteps.length > 0 ? rule.domSteps : null,
+    customSameOriginApi:
+      rule.sameOriginApi && typeof rule.sameOriginApi === 'object' ? rule.sameOriginApi : null,
     customChapterOrder: ALLOWED_ORDERS.has(rule.chapterOrder) ? rule.chapterOrder : 'auto',
     customBookTitleSelector: rule.bookTitleSelector || '',
     customAuthorSelector: rule.authorSelector || '',
@@ -180,6 +207,10 @@ export function applyDomainRuleToInputs(domain) {
   state.options.customUrlExcludeRegex = rule.urlExcludeRegex || '';
   state.options.customTitleSelector = rule.titleSelector || '';
   state.options.customTitleExcludeSelector = rule.titleExcludeSelector || '';
+  state.options.customTitleStripRegex = rule.titleStripRegex || '';
+  state.options.customDomSteps = Array.isArray(rule.domSteps) && rule.domSteps.length > 0 ? rule.domSteps : null;
+  state.options.customSameOriginApi =
+    rule.sameOriginApi && typeof rule.sameOriginApi === 'object' ? rule.sameOriginApi : null;
   state.options.customChapterOrder = ALLOWED_ORDERS.has(rule.chapterOrder) ? rule.chapterOrder : 'auto';
   state.options.customBookTitleSelector = rule.bookTitleSelector || '';
   state.options.customAuthorSelector = rule.authorSelector || '';
@@ -420,6 +451,9 @@ export function renderDomainRules() {
           rule.listSelector ? `list: ${rule.listSelector}` : '',
           rule.urlExcludeRegex ? `excludeUrl: ${rule.urlExcludeRegex}` : '',
           rule.titleExcludeSelector ? `excludeTitle: ${rule.titleExcludeSelector}` : '',
+          rule.titleStripRegex ? `titleStrip: ${rule.titleStripRegex}` : '',
+          Array.isArray(rule.domSteps) && rule.domSteps.length > 0 ? `domSteps: ${rule.domSteps.length}` : '',
+          rule.sameOriginApi?.endpoint ? `api: ${rule.sameOriginApi.endpoint}` : '',
           rule.contentSelector ? `content: ${rule.contentSelector}` : '',
           rule.excludeSelector ? `exclude: ${rule.excludeSelector}` : ''
         ]
@@ -496,6 +530,13 @@ export async function handleSaveDomainRule({ source = 'manual', skipConflictChec
     urlExcludeRegex: state.options.customUrlExcludeRegex || '',
     titleSelector: state.options.customTitleSelector || '',
     titleExcludeSelector: state.options.customTitleExcludeSelector || '',
+    titleStripRegex: state.options.customTitleStripRegex || '',
+    ...(Array.isArray(state.options.customDomSteps) && state.options.customDomSteps.length > 0
+      ? { domSteps: state.options.customDomSteps }
+      : {}),
+    ...(state.options.customSameOriginApi && typeof state.options.customSameOriginApi === 'object'
+      ? { sameOriginApi: state.options.customSameOriginApi }
+      : {}),
     chapterOrder: ALLOWED_ORDERS.has(state.options.customChapterOrder) ? state.options.customChapterOrder : 'auto',
     bookTitleSelector: state.options.customBookTitleSelector || '',
     authorSelector: state.options.customAuthorSelector || '',

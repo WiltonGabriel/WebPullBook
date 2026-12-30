@@ -34,6 +34,7 @@ export {
   fetchRenderedTabDocument,
   fetchWithRetry,
   isAntiBotChallengeDocument,
+  isBrowserTranslatedDocument,
   isRateLimitDocument,
   isSpaDomainCircuitOpen,
   readOpenTabDocument,

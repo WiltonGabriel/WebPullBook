@@ -11,6 +11,21 @@ import {
 import { isLoadingPlaceholderText } from '../parser/parser-helpers.js';
 import { normalizeUrl } from '../text-utils.js';
 
+export function isBrowserTranslatedDocument(doc) {
+  if (!doc?.documentElement) return false;
+  const cls = doc.documentElement.classList;
+  if (cls?.contains('translated-ltr') || cls?.contains('translated-rtl')) return true;
+  if (
+    doc.querySelector?.(
+      'link[href*="translateelement" i], iframe.goog-te-banner-frame, .goog-te-banner-frame, [data-google-translate]'
+    )
+  ) {
+    return true;
+  }
+  const translatedFonts = doc.querySelectorAll?.('font[style*="vertical-align: inherit" i]')?.length || 0;
+  return translatedFonts >= 6;
+}
+
 export function canUseTabScripting() {
   return Boolean(
     typeof chrome !== 'undefined' && chrome?.tabs?.create && chrome?.scripting?.executeScript
@@ -652,6 +667,13 @@ export async function fetchRenderedTabDocument(
         ) {
           continue;
         }
+        if (isBrowserTranslatedDocument(parsedLive)) {
+          onLog?.(
+            `[TAB] Aba aberta está traduzida pelo navegador — ignorando DOM traduzido para evitar mistura de idiomas (${safeUrl}).`,
+            'info'
+          );
+          continue;
+        }
         if (selectorSatisfied && !isAntiBotChallengeDocument(parsedLive) && !isRateLimitDocument(parsedLive)) {
           clearSpaDomainCircuit(safeUrl);
           parsedLive._wpbRenderedByTab = true;
@@ -805,7 +827,7 @@ export async function fetchRenderedTabDocument(
  * Read live DOM from an existing open tab without creating or closing any background tab.
  * Returns null if the tab does not exist, navigated elsewhere, or shows an anti-bot challenge.
  */
-export async function readOpenTabDocument(url, { tabId = null, preferOpenTab = true } = {}) {
+export async function readOpenTabDocument(url, { tabId = null, preferOpenTab = true, onLog = null } = {}) {
   if (!chrome?.tabs || !chrome?.scripting?.executeScript) return null;
   const normTarget = normalizeUrl(url);
   let targetId = typeof tabId === 'number' && Number.isInteger(tabId) ? tabId : null;
@@ -886,6 +908,13 @@ export async function readOpenTabDocument(url, { tabId = null, preferOpenTab = t
     if (!liveHtml || liveHtml.length <= 60) return null;
     const parsedLive = new DOMParser().parseFromString(liveHtml, 'text/html');
     if (isAntiBotChallengeDocument(parsedLive) || isRateLimitDocument(parsedLive)) {
+      return null;
+    }
+    if (isBrowserTranslatedDocument(parsedLive)) {
+      onLog?.(
+        `[TAB] Aba de origem está traduzida pelo navegador — buscando HTML original sem tradução para evitar mistura de idiomas (${url}).`,
+        'info'
+      );
       return null;
     }
     return parsedLive;

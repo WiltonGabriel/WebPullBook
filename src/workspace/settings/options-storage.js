@@ -78,6 +78,9 @@ export const SITE_SCOPED_OPTION_KEYS = [
   'customUrlExcludeRegex',
   'customTitleSelector',
   'customTitleExcludeSelector',
+  'customTitleStripRegex',
+  'customDomSteps',
+  'customSameOriginApi',
   'customChapterOrder',
   'customBookTitleSelector',
   'customAuthorSelector',
@@ -91,7 +94,9 @@ export const SENSITIVE_OPTION_KEYS = ['aiApiKey'];
 export function stripSiteScopedOptions(opts) {
   const clean = { ...(opts || {}) };
   for (const key of SITE_SCOPED_OPTION_KEYS) {
-    clean[key] = key === 'customChapterOrder' ? 'auto' : '';
+    if (key === 'customChapterOrder') clean[key] = 'auto';
+    else if (key === 'customDomSteps' || key === 'customSameOriginApi') clean[key] = null;
+    else clean[key] = '';
   }
   return clean;
 }

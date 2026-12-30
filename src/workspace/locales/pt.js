@@ -961,7 +961,7 @@ export const PT_MESSAGES = {
   aiProgressStepEmbeddedJson: 'Etapa {step}/{maxSteps}: inspecionando JSON embutido ({detail})...',
   aiProgressStepSearch: 'Etapa {step}/{maxSteps}: buscando links/botões ({detail})...',
   aiProgressStepProbe: 'Etapa {step}/{maxSteps}: verificando URL do mesmo site...',
-  aiProgressStepSelfReview: 'Etapa {step}/{maxSteps}: auditando resultado final ({detail} ajuste(s))...',
+  aiProgressStepSelfReview: 'Etapa {step}/{maxSteps}: revisando resultado final extraído...',
   aiProgressStepTest: 'Etapa {step}/{maxSteps}: testando regra localmente ({detail} caps)...',
   aiProgressStepIterate: 'Etapa {step}/{maxSteps}: refinando seletores e filtros...',
   aiCancelledMsg: 'Análise com IA cancelada.',

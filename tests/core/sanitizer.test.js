@@ -601,3 +601,28 @@ test('HtmlSanitizer splits newline-delimited prose, handles ruby for EPUB 3/2, s
   assert.equal(parsed2.querySelector('ruby'), null, 'EPUB 2 must convert <ruby> to valid XHTML 1.1 spans');
   assert.match(parsed2.body.textContent, /恩恵\s*\(ギフト\)/);
 });
+
+test('HtmlSanitizer strips repeated leading chapter titles (3x headings, wrapped header, punctuation diffs) without touching prose', () => {
+  const root = new DOMParser().parseFromString(
+    `<article>
+      <div class="chapter-header">
+        <h1>Chapter 1: Villainous Wealth at the Start</h1>
+      </div>
+      <h2>Chapter 1 Villainous Wealth at the Start</h2>
+      <p>Chapter 1</p>
+      <p>Chapter 1: Villainous Wealth at the Start</p>
+      <p>The morning bell echoed across the courtyard as the story finally began.</p>
+      <p>Chapter 1: Villainous Wealth at the Start was only the beginning of his quiet ambition.</p>
+    </article>`,
+    'text/html'
+  ).body.firstElementChild;
+
+  const res = sanitizeChapterContent(root, 'https://novel.example/ch-1', {
+    chapterTitle: 'Chapter 1: Villainous Wealth at the Start'
+  });
+  const texts = res.nodes.map((n) => n.textContent.trim()).filter(Boolean);
+  assert.deepEqual(texts, [
+    'The morning bell echoed across the courtyard as the story finally began.',
+    'Chapter 1: Villainous Wealth at the Start was only the beginning of his quiet ambition.'
+  ]);
+});

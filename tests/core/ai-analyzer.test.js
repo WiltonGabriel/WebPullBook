@@ -1180,3 +1180,121 @@ test('Phase 2: normalizeDomSteps, sameOriginApi (multi-page & safety), text repl
   assert.match(capturedBody, /Prior conversation context/);
   assert.match(capturedBody, /Strip trailing notes/);
 });
+
+test('autonomous AI Self-Review sends real sampled output, supports approve_rule, enables self-fixing anomalies, and falls back safely', async () => {
+  const indexDoc = parseHtml(`<!doctype html><html><body>
+    <main>
+      <div class="hero">
+        <h1>Shadow Realm</h1>
+        <div class="byline"><span>Author</span><span>Unknown? No: RealAuthor</span></div>
+      </div>
+      <ul class="toc">
+        <li><a href="/ch-1">Chapter 1: Begin Read 3w ago</a></li>
+        <li><a href="/ch-2">Chapter 2: Rise Read 2w ago</a></li>
+      </ul>
+    </main>
+  </body></html>`);
+  const chapterDoc = parseHtml(`<!doctype html><html><body>
+    <article class="reader">
+      <p>Chapter 1: Begin</p>
+      <p>${'A vivid opening scene stretches across the quiet valley with steady pacing and clear prose. '.repeat(12)}</p>
+      <p>Thanks for reading!</p>
+    </article>
+  </body></html>`);
+
+  const digest = buildAiDomDigest({ indexDoc, indexUrl: 'https://novel.example/shadow', chapterDoc, chapterUrl: 'https://novel.example/ch-1' });
+  assert.ok(digest.index.metadataHints.currentMetadata);
+  assert.equal(typeof digest.index.metadataHints.currentMetadata.author, 'string');
+
+  const dryRun = await executeAiToolCall(
+    { action: 'test_rule', rule: { strategy: 'css_links', listSelector: '.toc a', contentSelector: '.reader' } },
+    { indexDoc, indexUrl: 'https://novel.example/shadow', chapterDoc, chapterUrl: 'https://novel.example/ch-1' }
+  );
+  assert.ok(dryRun.effectiveMetadata);
+  assert.ok(Array.isArray(dryRun.chapterPreview?.firstBlocks));
+  assert.ok(dryRun.chapterPreview.firstBlocks.length >= 2);
+
+  // Case A: clean output approved via approve_rule
+  let callsA = 0;
+  const cleanIndex = parseHtml('<html><body><main><h1>Clean</h1><div rel="author">Writer A</div><ul class="toc"><li><a href="/c1">Chapter 1</a></li><li><a href="/c2">Chapter 2</a></li></ul></main></body></html>');
+  const resA = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc: cleanIndex,
+    indexUrl: 'https://novel.example/clean',
+    chapterDoc,
+    chapterUrl: 'https://novel.example/c1',
+    alwaysSelfReview: true,
+    maxSteps: 4,
+    fetchImpl: async () => {
+      callsA++;
+      const payload =
+        callsA === 1
+          ? { supported: true, strategy: 'css_links', listSelector: '.toc a' }
+          : { action: 'approve_rule' };
+      return jsonResponse({ choices: [{ message: { content: JSON.stringify(payload) } }] });
+    }
+  });
+  assert.equal(callsA, 2);
+  assert.equal(resA.ok, true);
+  assert.equal(resA.validation.chapters.length, 2);
+
+  // Case B: AI spots "Read 3w ago" and refines with titleStripRegex autonomously
+  let callsB = 0;
+  let seenAuditPrompt = '';
+  const resB = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc,
+    indexUrl: 'https://novel.example/shadow',
+    chapterDoc,
+    chapterUrl: 'https://novel.example/ch-1',
+    alwaysSelfReview: true,
+    maxSteps: 4,
+    fetchImpl: async (_url, init) => {
+      callsB++;
+      const body = JSON.parse(init.body);
+      if (callsB === 2) {
+        seenAuditPrompt = body.messages[body.messages.length - 1].content;
+      }
+      const payload =
+        callsB === 1
+          ? { supported: true, strategy: 'css_links', listSelector: '.toc a' }
+          : {
+              supported: true,
+              strategy: 'css_links',
+              listSelector: '.toc a',
+              titleStripRegex: '\\s*Read\\s+\\d+[wdhm]\\s+ago$'
+            };
+      return jsonResponse({ choices: [{ message: { content: JSON.stringify(payload) } }] });
+    }
+  });
+  assert.equal(callsB, 2);
+  assert.match(seenAuditPrompt, /sampleFirst/);
+  assert.match(seenAuditPrompt, /effectiveMetadata/);
+  assert.match(seenAuditPrompt, /sampleChapter/);
+  assert.equal(resB.ok, true);
+  assert.equal(resB.plan.titleStripRegex, '\\s*Read\\s+\\d+[wdhm]\\s+ago$');
+
+  // Case C: invalid rule on final Self-Review turn falls back safely to lastValidValidation
+  let callsC = 0;
+  const resC = await analyzePageWithAi({
+    provider: 'openai',
+    apiKey: 'sk-test',
+    indexDoc: cleanIndex,
+    indexUrl: 'https://novel.example/clean',
+    alwaysSelfReview: true,
+    maxSteps: 2,
+    fetchImpl: async () => {
+      callsC++;
+      const payload =
+        callsC === 1
+          ? { supported: true, strategy: 'css_links', listSelector: '.toc a' }
+          : { supported: true, strategy: 'css_links', listSelector: '.does-not-exist a' };
+      return jsonResponse({ choices: [{ message: { content: JSON.stringify(payload) } }] });
+    }
+  });
+  assert.equal(callsC, 2);
+  assert.equal(resC.ok, true);
+  assert.equal(resC.validation.chapters.length, 2);
+});

@@ -9,6 +9,7 @@ import {
   extractMetadataWithDeclarativeRule,
   serializeSurgicalHtmlSnippet
 } from '../parser/declarative-rule.js';
+import { extractCommonMetadata } from '../parser/metadata-extractor.js';
 import { HtmlSanitizer } from '../sanitizer/sanitizer.js';
 import {
   extractSelectChapters,
@@ -93,14 +94,27 @@ function handleInspectHtml(args, { indexDoc, chapterDoc }) {
 /**
  * Measures sanitized text characters and image count for a candidate chapter content root.
  */
+function summarizeSanitizedBlock(node) {
+  if (!node) return '';
+  const tag = String(node.tagName || (node.nodeType === 3 ? 'text' : '')).toLowerCase();
+  const text = normalizeSpaces(node.textContent || '');
+  if (!text) return '';
+  const clipped = text.length > 120 ? `${text.slice(0, 117)}...` : text;
+  return tag && tag !== 'text' ? `<${tag}>${clipped}</${tag}>` : clipped;
+}
+
 export function measureContentRootCoverage(
   root,
   { chapterUrl = '', excludeSelector = '', chapterTitle = '', stripPatterns = '' } = {}
 ) {
-  if (!root) return { chars: 0, images: 0, cleanText: '', stripPreview: null };
+  if (!root) {
+    return { chars: 0, images: 0, cleanText: '', stripPreview: null, firstBlocks: [], lastBlocks: [] };
+  }
   let cleanText = normalizeSpaces(root.textContent || '');
   let images = root.tagName?.toUpperCase?.() === 'IMG' ? 1 : root.querySelectorAll?.('img')?.length || 0;
   let stripPreview = null;
+  let firstBlocks = [];
+  let lastBlocks = [];
   try {
     const sanitizer = new HtmlSanitizer({
       removeNavLinks: true,
@@ -117,6 +131,9 @@ export function measureContentRootCoverage(
     }
     cleanText = normalizeSpaces(nodes.map((n) => n.textContent || '').join(' '));
     images = Array.isArray(clean.images) ? clean.images.length : images;
+    const nonEmptyBlocks = nodes.map(summarizeSanitizedBlock).filter(Boolean);
+    firstBlocks = nonEmptyBlocks.slice(0, 5);
+    lastBlocks = nonEmptyBlocks.length > 5 ? nonEmptyBlocks.slice(-3) : [];
     if (hasStrip) {
       const afterChars = cleanText.length;
       const strippedPct = beforeChars > 0 ? Number((((beforeChars - afterChars) / beforeChars) * 100).toFixed(1)) : 0;
@@ -130,7 +147,7 @@ export function measureContentRootCoverage(
   } catch {
     // Keep raw normalized text length if sanitizer throws on edge fixture
   }
-  return { chars: cleanText.length, images, cleanText, stripPreview };
+  return { chars: cleanText.length, images, cleanText, stripPreview, firstBlocks, lastBlocks };
 }
 
 /**
@@ -492,6 +509,14 @@ async function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl
   }
 
   const metadata = extractMetadataWithDeclarativeRule(indexDoc, indexUrl, rule);
+  const defaultMeta = extractCommonMetadata(indexDoc, indexUrl);
+  const effectiveSynopsis = metadata.synopsis || defaultMeta.synopsis || '';
+  const effectiveMetadata = {
+    title: metadata.title || defaultMeta.title || '',
+    author: metadata.author || defaultMeta.author || '<unknown>',
+    synopsisChars: effectiveSynopsis.length,
+    synopsisExcerpt: effectiveSynopsis.slice(0, 140)
+  };
   const suspiciousTitles = detectSuspiciousChapterTitles(chapters);
 
   let chapterPreview = null;
@@ -531,6 +556,8 @@ async function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl
         coverageRatio: baseline.chars > 0 ? Number((cov.chars / baseline.chars).toFixed(2)) : 1,
         excerptStart: cov.cleanText.slice(0, 140),
         excerptEnd: cov.cleanText.length > 160 ? cov.cleanText.slice(-140) : '',
+        firstBlocks: cov.firstBlocks,
+        lastBlocks: cov.lastBlocks,
         ...(cov.stripPreview ? { stripPreview: cov.stripPreview } : {})
       };
     }
@@ -547,6 +574,7 @@ async function handleTestRule(args, { indexDoc, indexUrl, chapterDoc, chapterUrl
     last3: chapters.length > 3 ? chapters.slice(-3).map((c) => ({ title: c.displayTitle, url: c.url })) : [],
     suspiciousTitles,
     metadata,
+    effectiveMetadata,
     chapterPreview,
     errors
   };

@@ -4,6 +4,15 @@
 
 All notable changes to **WebPullBook** are documented in this file.
 
+## [1.13.1] - 2026-12-30 (Beta)
+
+### Autonomous AI Self-Review, Translated-Tab Guard, EPUB Hygiene & Rule Persistence
+- **Autonomous AI Self-Review with Real Sampled Output (`src/core/ai/`, `src/workspace/assistant/ai-assistant-ui.js`, `src/workspace/locales/`):** Upgraded `buildAiDomDigest()` to report `currentMetadata` and a compact `headerHtml` snippet when author or synopsis is missing; upgraded `test_rule` and `buildAiOutputAudit()` to expose `effectiveMetadata` and sanitized `firstBlocks`/`lastBlocks` from the sample chapter; enabled `alwaysSelfReview: true` in the workspace (`maxSteps: 7`) with `{"action": "approve_rule"}` so the AI inspects real extracted output for UI noise, relative timestamps, missing authors, or repeated headings and fixes them autonomously, with safe fallback to the last valid rule if a refinement fails validation.
+- **Browser-Translated Tab Detection (`src/core/network/tab-renderer.js`, `src/core/network/net-fetcher.js`, `src/core/parser-engine.js`):** Added `isBrowserTranslatedDocument()` (checking `translated-ltr`/`translated-rtl`, translate banner elements, and inline `<font style="vertical-align: inherit">` wrappers) so `readOpenTabDocument()` and `fetchRenderedTabDocument()` skip browser-translated open tabs and fetch clean original-language HTML instead of mixing languages inside the EPUB.
+- **Repeated Leading Chapter Heading Deduplication (`src/core/sanitizer/sanitizer.js`):** Replaced the single `h1`-`h3` check with a bounded multi-pass deduplication loop (`h1`-`h6`, `p`, `div`, `header`, `span`, `strong`, `b`, plus wrapped header blocks) using Unicode punctuation-normalized matching and safe chapter-label prefix matching (e.g., standalone `Chapter 1` followed by `Chapter 1: Title`) without removing real prose paragraphs.
+- **Generic Author Extraction & Relative Timestamp Title Cleanup (`src/core/parser/metadata-extractor.js`, `src/core/smart/url-heuristics.js`):** Expanded `extractAuthorCandidate()` with `[itemprop="author"]`, `[data-testid*="author" i]`, `/author/`/`/authors/`/`/autor/`/`/writer/` links, and bounded label-value pair / inline `Author:` scanning for React/Tailwind layouts without author CSS classes; extended `extractLinkTextAndDate()` to strip trailing relative timestamps (e.g., `Read 3w ago`, `Leia 5 meses atrás`, `3w ago`) while preserving ordinary title words.
+- **Declarative Rule v3 Option Persistence (`src/core/parser/base-parser.js`, `src/workspace/`):** Wired `titleStripRegex` through `BaseParser.collectChaptersByCustomSelector()`, preserved `customTitleStripRegex`, `customDomSteps`, and `customSameOriginApi` in `readOptionsFromUi()`, `SITE_SCOPED_OPTION_KEYS`, `series-loader.js` domain resets, `domain-rules-ui.js`, `domain-rules-modal.js`, and `ai-preview-modal.js`.
+
 ## [1.13.0] - 2026-12-29 (Beta)
 
 ### New Dedicated Parser Adapters, Smart Extractor & Flagship AI Upgrade

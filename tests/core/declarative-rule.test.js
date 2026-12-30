@@ -220,3 +220,47 @@ test('extractMetadataWithDeclarativeRule joins multi-node synopsisSelector and e
   const autoMeta = extractCommonMetadata(doc, 'https://novel.example/book/');
   assert.equal(autoMeta.synopsis, 'First synopsis line.\nSecond line after break.\n\nThird synopsis line.');
 });
+
+test('extractCommonMetadata finds authors on React/Tailwind layouts without author classes and BaseParser applies customTitleStripRegex', async () => {
+  const { BaseParser } = await import('../../src/core/parser/base-parser.js');
+
+  const pairDoc = parseHtml(`<!doctype html><html><body>
+    <main>
+      <h1>Cloud Novel</h1>
+      <div class="grid gap-2">
+        <div class="flex"><span class="text-gray-400">Author</span><span class="font-medium">Jane Writer</span></div>
+      </div>
+    </main>
+  </body></html>`);
+  assert.equal(extractCommonMetadata(pairDoc, 'https://novel.example/cloud/').author, 'Jane Writer');
+
+  const inlineDoc = parseHtml(`<!doctype html><html><body>
+    <main><h1>Inline Novel</h1><p>Written by: Ken Sato</p></main>
+  </body></html>`);
+  assert.equal(extractCommonMetadata(inlineDoc, 'https://novel.example/inline/').author, 'Ken Sato');
+
+  const linkDoc = parseHtml(`<!doctype html><html><body>
+    <main><h1>Linked Novel</h1><a href="/authors/mira-lin">Mira Lin</a></main>
+  </body></html>`);
+  assert.equal(extractCommonMetadata(linkDoc, 'https://novel.example/linked/').author, 'Mira Lin');
+
+  const attrDoc = parseHtml(`<!doctype html><html><body>
+    <main><h1>Attr Novel</h1><div data-testid="book-author">Kai Chen</div></main>
+  </body></html>`);
+  assert.equal(extractCommonMetadata(attrDoc, 'https://novel.example/attr/').author, 'Kai Chen');
+
+  const tocDoc = parseHtml(`<!doctype html><html><body>
+    <ul class="toc">
+      <li><a href="/ch-1">Chapter 1: Awakening Read 3w ago</a></li>
+      <li><a href="/ch-2">Chapter 2: Departure Read 2d ago</a></li>
+    </ul>
+  </body></html>`);
+  const parser = new BaseParser({ id: 'test-strip', name: 'Test Strip' });
+  const chapters = parser.collectChaptersByCustomSelector(tocDoc, 'https://novel.example/book/', '.toc a', {
+    customTitleStripRegex: '\\s*Read\\s+\\d+[wdhm]\\s+ago$'
+  });
+  assert.deepEqual(
+    chapters.map((c) => c.displayTitle),
+    ['Chapter 1: Awakening', 'Chapter 2: Departure']
+  );
+});

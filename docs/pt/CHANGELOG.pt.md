@@ -4,6 +4,15 @@
 
 Todas as mudanças notáveis do **WebPullBook** estão documentadas neste arquivo (espelho de referência de [CHANGELOG.md](../../CHANGELOG.md)).
 
+## [1.13.1] - 2026-12-30 (Beta)
+
+### Self-Review Autônomo da IA, Proteção contra Aba Traduzida, Limpeza de EPUB & Persistência de Regras
+- **Self-Review Autônomo da IA com Saída Real (`src/core/ai/`, `src/workspace/assistant/ai-assistant-ui.js`, `src/workspace/locales/`):** atualizado `buildAiDomDigest()` para enviar `currentMetadata` e um trecho compacto `headerHtml` quando autor ou sinopse estiverem ausentes; atualizados `test_rule` e `buildAiOutputAudit()` para expor `effectiveMetadata` e blocos sanitizados `firstBlocks`/`lastBlocks` do capítulo de amostra; ativado `alwaysSelfReview: true` no workspace (`maxSteps: 7`) com `{"action": "approve_rule"}` para que a própria IA inspecione a saída real em busca de ruído de UI, datas relativas, autor ausente ou títulos repetidos e corrija de forma autônoma, mantendo fallback seguro para a última regra válida se um refinamento falhar na validação.
+- **Detecção de Aba Traduzida pelo Navegador (`src/core/network/tab-renderer.js`, `src/core/network/net-fetcher.js`, `src/core/parser-engine.js`):** adicionada `isBrowserTranslatedDocument()` (verificando `translated-ltr`/`translated-rtl`, elementos de banner de tradução e wrappers `<font style="vertical-align: inherit">`) para que `readOpenTabDocument()` e `fetchRenderedTabDocument()` ignorem abas traduzidas pelo navegador e busquem o HTML original sem mistura de idiomas no EPUB.
+- **Remoção de Títulos Repetidos no Início do Capítulo (`src/core/sanitizer/sanitizer.js`):** substituída a checagem única de `h1`-`h3` por um loop limitado de múltiplas passagens (`h1`-`h6`, `p`, `div`, `header`, `span`, `strong`, `b` e blocos de cabeçalho) com normalização Unicode de pontuação e correspondência segura de prefixo puro de capítulo (ex.: `Chapter 1` seguido de `Chapter 1: Title`), preservando parágrafos de prosa.
+- **Extração Genérica de Autor & Limpeza de Datas Relativas no Título (`src/core/parser/metadata-extractor.js`, `src/core/smart/url-heuristics.js`):** expandida `extractAuthorCandidate()` com `[itemprop="author"]`, `[data-testid*="author" i]`, links `/author/`/`/authors/`/`/autor/`/`/writer/` e leitura limitada de pares rótulo-valor / `Author:` em layouts React/Tailwind sem classes de autor; estendida `extractLinkTextAndDate()` para remover carimbos relativos ao final do título (ex.: `Read 3w ago`, `Leia 5 meses atrás`, `3w ago`) preservando palavras reais do título.
+- **Persistência de Campos Declarativos v3 (`src/core/parser/base-parser.js`, `src/workspace/`):** conectado `titleStripRegex` em `BaseParser.collectChaptersByCustomSelector()` e preservados `customTitleStripRegex`, `customDomSteps` e `customSameOriginApi` em `readOptionsFromUi()`, `SITE_SCOPED_OPTION_KEYS`, resets de domínio em `series-loader.js`, `domain-rules-ui.js`, `domain-rules-modal.js` e `ai-preview-modal.js`.
+
 ## [1.13.0] - 2026-12-29 (Beta)
 
 ### Novos Parsers Dedicados, Smart Extractor & Upgrade Completo da IA

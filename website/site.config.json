@@ -1,12 +1,12 @@
 {
-  "version": "1.13.0",
-  "versionName": "1.13.0-beta",
+  "version": "1.13.1",
+  "versionName": "1.13.1-beta",
   "baseUrl": "https://wiltongabriel.github.io/WebPullBook",
   "repositoryUrl": "https://github.com/WiltonGabriel/WebPullBook",
   "chromeWebStoreUrl": "https://chromewebstore.google.com/detail/webpullbook/eailegajfmmhmacieflbeaccidiobgag",
   "firefoxAddonsUrl": "https://addons.mozilla.org/firefox/addon/webpullbook/",
   "releasesUrl": "https://github.com/WiltonGabriel/WebPullBook/releases",
-  "releasesLatestUrl": "https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.13.0",
+  "releasesLatestUrl": "https://github.com/WiltonGabriel/WebPullBook/releases/tag/v1.13.1",
   "issuesUrl": "https://github.com/WiltonGabriel/WebPullBook/issues",
   "socialPreviewImage": "https://wiltongabriel.github.io/WebPullBook/assets/images/social-preview.png",
   "analytics": {

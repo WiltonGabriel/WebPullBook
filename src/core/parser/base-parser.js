@@ -281,6 +281,7 @@ export class BaseParser {
       urlExcludeRegex: options.customUrlExcludeRegex,
       titleSelector: options.customTitleSelector,
       titleExcludeSelector: options.customTitleExcludeSelector,
+      titleStripRegex: options.customTitleStripRegex,
       chapterOrder: options.customChapterOrder || 'auto'
     }).chapters;
   }

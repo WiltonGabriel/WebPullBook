@@ -549,44 +549,73 @@ export class HtmlSanitizer {
 
     const outNodes = normalizeBrParagraphNodeList(xmlDoc, outNodesRaw);
 
-    // Remove duplicate leading chapter title heading when serializeChapterXhtml will already emit it
+    // Remove duplicate leading chapter title headings when serializeChapterXhtml will already emit it
     if (this.chapterTitle && outNodes.length > 0) {
       const normalizeHeadingKey = (text) =>
         String(text || '')
           .toLowerCase()
-          .replace(/[\s\-–—:|]+/g, ' ')
+          .replace(/[^\p{L}\p{N}]+/gu, ' ')
           .trim();
       const targetHeadingKey = normalizeHeadingKey(this.chapterTitle);
+      const PURE_CHAPTER_LABEL_PREFIX_RX =
+        /^(?:chapter|cap[íi]tulo|cap|episode|epis[óo]dio|ep|ch)\s*\d+(?:\.\d+)?$/i;
+      const isDuplicateTitleText = (candidateText) => {
+        const raw = String(candidateText || '').trim();
+        if (!raw || !targetHeadingKey) return false;
+        if (raw.length > Math.max(180, targetHeadingKey.length + 24)) return false;
+        const headingKey = normalizeHeadingKey(raw);
+        if (!headingKey) return false;
+        if (headingKey === targetHeadingKey) return true;
+        return (
+          targetHeadingKey.startsWith(`${headingKey} `) &&
+          PURE_CHAPTER_LABEL_PREFIX_RX.test(headingKey)
+        );
+      };
       const isDuplicateHeadingEl = (el) => {
-        if (el?.nodeType !== Node.ELEMENT_NODE || !/^h[1-3]$/i.test(el.tagName) || el.querySelector('img')) {
+        if (el?.nodeType !== Node.ELEMENT_NODE) return false;
+        const tag = el.tagName?.toLowerCase() || '';
+        if (!/^(?:h[1-6]|p|div|header|span|strong|b)$/.test(tag)) return false;
+        if (el.querySelector('img, svg, table, ul, ol, blockquote')) return false;
+        if (
+          (tag === 'div' || tag === 'header') &&
+          el.querySelector('p, div, h1, h2, h3, h4, h5, h6, ul, ol, table') &&
+          (el.textContent || '').trim().length > 180
+        ) {
           return false;
         }
-        const headingKey = normalizeHeadingKey(el.textContent || '');
-        return Boolean(headingKey && targetHeadingKey && headingKey === targetHeadingKey);
+        return isDuplicateTitleText(el.textContent || '');
       };
 
-      const firstEl = outNodes.find(
-        (n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && (n.nodeValue || '').trim())
-      );
-      if (isDuplicateHeadingEl(firstEl)) {
-        const idx = outNodes.indexOf(firstEl);
-        if (idx !== -1) outNodes.splice(idx, 1);
-      } else if (
-        firstEl?.nodeType === Node.ELEMENT_NODE &&
-        firstEl.tagName.toLowerCase() === 'div' &&
-        !firstEl.getAttribute('id') &&
-        !firstEl.getAttribute('class')
-      ) {
-        const firstChildEl = Array.from(firstEl.childNodes).find(
+      let removed = 0;
+      while (removed < 4) {
+        const firstEl = outNodes.find(
           (n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && (n.nodeValue || '').trim())
         );
-        if (isDuplicateHeadingEl(firstChildEl)) {
-          firstChildEl.remove();
-          if (!firstEl.querySelector('img, br, hr, [id]') && !firstEl.textContent.trim()) {
-            const idx = outNodes.indexOf(firstEl);
-            if (idx !== -1) outNodes.splice(idx, 1);
+        if (!firstEl) break;
+        if (isDuplicateHeadingEl(firstEl)) {
+          const idx = outNodes.indexOf(firstEl);
+          if (idx !== -1) outNodes.splice(idx, 1);
+          removed++;
+          continue;
+        }
+        if (
+          firstEl.nodeType === Node.ELEMENT_NODE &&
+          /^(?:div|header|section)$/i.test(firstEl.tagName)
+        ) {
+          const firstChildEl = Array.from(firstEl.childNodes).find(
+            (n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && (n.nodeValue || '').trim())
+          );
+          if (isDuplicateHeadingEl(firstChildEl)) {
+            firstChildEl.remove();
+            removed++;
+            if (!firstEl.querySelector('img, br, hr, [id]') && !firstEl.textContent.trim()) {
+              const idx = outNodes.indexOf(firstEl);
+              if (idx !== -1) outNodes.splice(idx, 1);
+            }
+            continue;
           }
         }
+        break;
       }
     }
 

@@ -528,3 +528,67 @@ test('BaseParser.downloadChapter falls back to SPA on loading placeholder and er
   );
   assert.equal(domCache2.get(url), null, 'Loading placeholder must not poison pageDomCache');
 });
+
+test('isBrowserTranslatedDocument detects browser translation and readOpenTabDocument falls back to original HTML', async () => {
+  const {
+    fetchDocumentWithOptions,
+    isBrowserTranslatedDocument,
+    readOpenTabDocument
+  } = await import('../../src/core/network/net-fetcher.js');
+
+  const normalDoc = new DOMParser().parseFromString('<html lang="en"><body><p>Original English prose.</p></body></html>', 'text/html');
+  assert.equal(isBrowserTranslatedDocument(normalDoc), false);
+
+  const ltrDoc = new DOMParser().parseFromString('<html class="translated-ltr" lang="pt"><body><p>Texto traduzido.</p></body></html>', 'text/html');
+  assert.equal(isBrowserTranslatedDocument(ltrDoc), true);
+
+  const rtlDoc = new DOMParser().parseFromString('<html class="translated-rtl" lang="ar"><body><p>Translated.</p></body></html>', 'text/html');
+  assert.equal(isBrowserTranslatedDocument(rtlDoc), true);
+
+  const bannerDoc = new DOMParser().parseFromString('<html><body><div class="goog-te-banner-frame"></div><p>Hello</p></body></html>', 'text/html');
+  assert.equal(isBrowserTranslatedDocument(bannerDoc), true);
+
+  const fontWrapDoc = new DOMParser().parseFromString(
+    `<html><body>${'<font style="vertical-align: inherit;">Linha</font>'.repeat(6)}</body></html>`,
+    'text/html'
+  );
+  assert.equal(isBrowserTranslatedDocument(fontWrapDoc), true);
+
+  const origChrome = globalThis.chrome;
+  const origFetch = globalThis.fetch;
+  try {
+    globalThis.chrome = {
+      tabs: {
+        create: async () => ({ id: 1 }),
+        get: async (id) => ({ id, status: 'complete', url: 'https://novel.example/book/' })
+      },
+      scripting: {
+        executeScript: async () => [{ result: '<html class="translated-ltr" lang="pt"><body><h1>Título Traduzido</h1></body></html>' }]
+      }
+    };
+    const logs = [];
+    const skipped = await readOpenTabDocument('https://novel.example/book/', {
+      tabId: 1,
+      preferOpenTab: false,
+      onLog: (m) => logs.push(m)
+    });
+    assert.equal(skipped, null);
+    assert.ok(logs.some((m) => /traduzida pelo navegador/i.test(m)));
+
+    globalThis.fetch = async () =>
+      new Response('<html lang="en"><body><h1>Original Title</h1><p>Original chapter prose.</p></body></html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html; charset=utf-8' }
+      });
+    const doc = await fetchDocumentWithOptions('https://novel.example/book/', {
+      sourceTabId: 1,
+      renderWithTab: false,
+      onLog: (m) => logs.push(m)
+    });
+    assert.equal(doc.querySelector('h1')?.textContent, 'Original Title');
+    assert.equal(doc._wpbFromSourceTab, undefined);
+  } finally {
+    globalThis.chrome = origChrome;
+    globalThis.fetch = origFetch;
+  }
+});

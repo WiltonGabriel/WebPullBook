@@ -26,6 +26,9 @@ export function hasSavableAiSelectors(plan) {
       plan?.urlExcludeRegex ||
       plan?.titleSelector ||
       plan?.titleExcludeSelector ||
+      plan?.titleStripRegex ||
+      (Array.isArray(plan?.domSteps) && plan.domSteps.length > 0) ||
+      Boolean(plan?.sameOriginApi && typeof plan.sameOriginApi === 'object') ||
       plan?.bookTitleSelector ||
       plan?.authorSelector ||
       plan?.synopsisSelector ||
@@ -68,6 +71,9 @@ export function renderAiPreviewModal() {
       ['urlIncl', plan.urlIncludeRegex],
       ['title', plan.titleSelector],
       ['titleExcl', plan.titleExcludeSelector],
+      ['titleStrip', plan.titleStripRegex],
+      ['domSteps', Array.isArray(plan.domSteps) && plan.domSteps.length > 0 ? String(plan.domSteps.length) : ''],
+      ['api', plan.sameOriginApi?.endpoint || ''],
       ['order', plan.chapterOrder && plan.chapterOrder !== 'auto' ? plan.chapterOrder : ''],
       ['chTitle', plan.chapterTitleSelector],
       ['content', plan.contentSelector],

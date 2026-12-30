@@ -20,6 +20,7 @@ export {
   canUseTabScripting,
   clearSpaDomainCircuit,
   fetchRenderedTabDocument,
+  isBrowserTranslatedDocument,
   isSpaDomainCircuitOpen,
   readOpenTabDocument,
   tripSpaDomainCircuit,
@@ -41,7 +42,8 @@ export async function fetchDocumentWithOptions(url, options = {}, signal) {
   ) {
     const liveDoc = await readOpenTabDocument(url, {
       tabId: options.sourceTabId,
-      preferOpenTab: false
+      preferOpenTab: false,
+      onLog
     });
     if (liveDoc) {
       liveDoc._wpbFromSourceTab = true;

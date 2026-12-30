@@ -197,7 +197,7 @@ function renderAiProgress(info = null) {
   } else if (action === 'probe_url') {
     text = t('aiProgressStepProbe', { step, maxSteps, detail });
   } else if (action === 'self_review') {
-    text = t('aiProgressStepSelfReview', { step, maxSteps, detail });
+    text = t('aiProgressStepSelfReview', { step, maxSteps });
   } else if (action === 'test_rule') {
     text = t('aiProgressStepTest', { step, maxSteps, detail });
   } else if (action === 'iterate') {
@@ -250,7 +250,7 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
   }
   state.aiAssistantOpen = true;
   assistantHooks.renderSmartAssistant?.();
-  renderAiProgress({ step: 1, maxSteps: 4, action: 'analyze' });
+  renderAiProgress({ step: 1, maxSteps: 7, action: 'analyze' });
   appendLog(`[AI] ${t('aiAnalyzingMsg', { provider: providerCfg.label })}`, 'info');
 
   try {
@@ -322,7 +322,8 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
     const res = await analyzePageWithAi({
       provider: providerId,
       apiKey: state.options.aiApiKey,
-      maxSteps: 6,
+      maxSteps: 7,
+      alwaysSelfReview: true,
       probeUrlImpl: async (probeUrl) => {
         try {
           let probeDoc = await fetchDocumentWithOptions(

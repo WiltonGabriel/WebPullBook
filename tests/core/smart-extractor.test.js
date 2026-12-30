@@ -782,3 +782,24 @@ test('discoverListCandidates handles CJK chapter rows, Blogger h1 dividers, and 
   assert.equal(ranged.valid, true);
   assert.equal(ranged.count, 744);
 });
+
+test('extractLinkTextAndDate strips trailing relative timestamps without touching real title words', async () => {
+  const { extractLinkTextAndDate } = await import('../../src/core/smart/url-heuristics.js');
+  const makeLink = (txt) => parseHtml(`<a href="/ch-1">${txt}</a>`).querySelector('a');
+
+  const r1 = extractLinkTextAndDate(makeLink('Chapter 1: Awakening Read 3w ago'));
+  assert.equal(r1.text, 'Chapter 1: Awakening');
+  assert.equal(r1.dateText, '3w ago');
+
+  const r2 = extractLinkTextAndDate(makeLink('Capítulo 2 Leia 5 meses atrás'));
+  assert.equal(r2.text, 'Capítulo 2');
+  assert.equal(r2.dateText, '5 meses atrás');
+
+  const r3 = extractLinkTextAndDate(makeLink('Chapter 3 3w ago'));
+  assert.equal(r3.text, 'Chapter 3');
+  assert.equal(r3.dateText, '3w ago');
+
+  const r4 = extractLinkTextAndDate(makeLink('Chapter 1: Read the Signs'));
+  assert.equal(r4.text, 'Chapter 1: Read the Signs');
+  assert.equal(r4.dateText, '');
+});

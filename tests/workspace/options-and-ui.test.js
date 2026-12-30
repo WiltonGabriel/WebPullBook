@@ -546,3 +546,44 @@ test('Domain Rules v2 support pause/resume, strategic active bar, native-parser 
   assert.equal(packModeInvalid.defaultPackMode, 'auto');
   assert.equal(packModeInvalid.lastPackMode, '');
 });
+
+test('readOptionsFromUi and domain rule helpers preserve titleStripRegex, domSteps, and sameOriginApi', async () => {
+  mountRealWorkspaceBody();
+  const {
+    buildOptionsFromDomainRule,
+    sanitizeDomainRules
+  } = await import('../../src/workspace/settings/domain-rules-ui.js');
+
+  state.options.customTitleStripRegex = '\\s*Read\\s+\\d+w\\s+ago$';
+  state.options.customDomSteps = [{ action: 'scroll_bottom', repeat: 2, waitMs: 300 }];
+  state.options.customSameOriginApi = {
+    endpoint: '/api/chapters?page={page}',
+    itemsPath: 'data.items',
+    titleField: 'title',
+    urlTemplate: '/ch-{id}',
+    startPage: 1,
+    maxPages: 3
+  };
+  readOptionsFromUi();
+  assert.equal(state.options.customTitleStripRegex, '\\s*Read\\s+\\d+w\\s+ago$');
+  assert.equal(state.options.customDomSteps?.length, 1);
+  assert.equal(state.options.customSameOriginApi?.endpoint, '/api/chapters?page={page}');
+
+  const sanitized = sanitizeDomainRules({
+    'v3.example': {
+      domain: 'v3.example',
+      listSelector: '.toc a',
+      titleStripRegex: '\\s*Read\\s+\\d+w\\s+ago$',
+      domSteps: [{ action: 'click', selector: 'button.load', waitMs: 250 }],
+      sameOriginApi: {
+        endpoint: '/api/list?page={page}',
+        itemsPath: 'items',
+        urlField: 'url'
+      }
+    }
+  });
+  const mapped = buildOptionsFromDomainRule(sanitized['v3.example']);
+  assert.equal(mapped.customTitleStripRegex, '\\s*Read\\s+\\d+w\\s+ago$');
+  assert.equal(mapped.customDomSteps?.length, 1);
+  assert.equal(mapped.customSameOriginApi?.endpoint, '/api/list?page={page}');
+});

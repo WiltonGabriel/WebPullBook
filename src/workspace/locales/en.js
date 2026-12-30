@@ -961,7 +961,7 @@ export const EN_MESSAGES = {
   aiProgressStepEmbeddedJson: 'Step {step}/{maxSteps}: inspecting embedded JSON ({detail})...',
   aiProgressStepSearch: 'Step {step}/{maxSteps}: searching links/buttons ({detail})...',
   aiProgressStepProbe: 'Step {step}/{maxSteps}: probing same-origin URL...',
-  aiProgressStepSelfReview: 'Step {step}/{maxSteps}: auditing final output ({detail} fix(es))...',
+  aiProgressStepSelfReview: 'Step {step}/{maxSteps}: reviewing final extracted output...',
   aiProgressStepTest: 'Step {step}/{maxSteps}: dry-running rule ({detail} ch)...',
   aiProgressStepIterate: 'Step {step}/{maxSteps}: refining selectors and filters...',
   aiCancelledMsg: 'AI analysis cancelled.',

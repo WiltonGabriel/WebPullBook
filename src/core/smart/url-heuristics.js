@@ -385,6 +385,13 @@ export function extractLinkTextAndDate(a) {
     if (!dateText) dateText = trailingDateMatch[1];
     text = normalizeSpaces(text.slice(0, -trailingDateMatch[0].length));
   }
+  const trailingRelativeMatch = text.match(
+    /\s*(?:(?:read|leia|updated?|posted)\s+)?((?:\d+\s*(?:s|sec(?:ond)?s?|m|min(?:ute)?s?|h|hr|hours?|d|days?|w|wk|weeks?|mo|months?|y|yr|years?|seg(?:undo)?s?|horas?|dias?|semanas?|m[êe]s(?:es)?|anos?)\s+(?:ago|atr[áa]s))|(?:h[áa]\s+\d+\s*(?:segundos?|minutos?|horas?|dias?|semanas?|m[êe]s(?:es)?|anos?))|(?:\d+[smhdwy]\s+ago)|(?:yesterday|ontem|today|hoje|just\s+now|agora\s+mesmo))$/i
+  );
+  if (trailingRelativeMatch && text.slice(0, -trailingRelativeMatch[0].length).trim().length >= 2) {
+    if (!dateText) dateText = trailingRelativeMatch[1];
+    text = normalizeSpaces(text.slice(0, -trailingRelativeMatch[0].length));
+  }
   return { text, dateText };
 }
 

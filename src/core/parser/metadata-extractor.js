@@ -149,6 +149,7 @@ export function extractDlMetadata(doc) {
 }
 
 function extractAuthorCandidate(doc) {
+  const INVALID_AUTHOR_RX = /^(?:authors?|autores?|all\s+authors?|ongoing|completed?|hiatus|dropped|unknown|n\/?a|none|tba|-+)$/i;
   const pickClean = (el) => {
     if (!el) return '';
     const link = el.querySelector?.('a');
@@ -158,18 +159,56 @@ function extractAuthorCandidate(doc) {
     }
     return normalizeSpaces(el.textContent || '');
   };
-  const directEl = doc.querySelector('[rel="author"], .author a, .author');
+  const directEl = doc.querySelector('[rel="author"], [itemprop="author"], [data-testid*="author" i], .author a, .author');
   const direct = pickClean(directEl);
-  if (direct) return direct;
+  if (direct && !INVALID_AUTHOR_RX.test(direct)) return direct;
   for (const el of doc.querySelectorAll('[class*="author" i]')) {
     if (el.closest('header, footer, nav, aside, #comments, .comments')) continue;
     const cls = String(el.getAttribute('class') || '').toLowerCase();
     const txt = pickClean(el);
-    if (!txt || txt.length > 80) continue;
+    if (!txt || txt.length > 80 || INVALID_AUTHOR_RX.test(txt)) continue;
     if (/\b(?:bio|note|comment|avatar|img|icon|box|card|wrap|list|section)\b/.test(cls) && txt.length > 60) {
       continue;
     }
     return txt;
+  }
+  for (const a of doc.querySelectorAll('a[href*="/author/"], a[href*="/authors/"], a[href*="/autor/"], a[href*="/writer/"]')) {
+    if (a.closest('header, footer, nav, aside, #comments, .comments, [class*="related" i]')) continue;
+    const txt = normalizeSpaces(a.textContent || '');
+    if (txt.length >= 2 && txt.length <= 60 && !INVALID_AUTHOR_RX.test(txt)) {
+      return txt;
+    }
+  }
+  const scope = doc.querySelector('main, article') || doc.body;
+  if (scope?.querySelectorAll) {
+    const EXACT_LABEL_RX = /^(?:author|autor|writer|escritor|written\s+by|authored\s+by|by|作者)\s*[:：]?$/i;
+    const INLINE_LABEL_RX = /^(?:author|autor|writer|escritor|written\s+by|authored\s+by|作者)\s*[:：]\s*(.{2,60})$/i;
+    const candidates = scope.querySelectorAll('span, dt, th, strong, b, label, p, div');
+    const limit = Math.min(candidates.length, 140);
+    for (let i = 0; i < limit; i++) {
+      const el = candidates[i];
+      if (el.closest('header, footer, nav, aside, #comments, .comments, [class*="related" i]')) continue;
+      if (el.querySelector?.('p, div, ul, ol, table, section, article')) continue;
+      const raw = normalizeSpaces(el.textContent || '');
+      if (!raw || raw.length > 90) continue;
+      if (EXACT_LABEL_RX.test(raw)) {
+        const sibling = el.nextElementSibling;
+        if (sibling) {
+          const val = pickClean(sibling);
+          if (val.length >= 2 && val.length <= 60 && !INVALID_AUTHOR_RX.test(val)) {
+            return val;
+          }
+        }
+        continue;
+      }
+      const inlineMatch = raw.match(INLINE_LABEL_RX);
+      if (inlineMatch) {
+        const val = normalizeSpaces(inlineMatch[1]);
+        if (val.length >= 2 && val.length <= 60 && !INVALID_AUTHOR_RX.test(val)) {
+          return val;
+        }
+      }
+    }
   }
   return '';
 }

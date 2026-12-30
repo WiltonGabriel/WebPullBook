@@ -20,6 +20,7 @@ import {
 import { getSpacedTextContent } from '../smart/url-heuristics.js';
 import {
   compileOptionalRegex,
+  extractChapterWithDeclarativeRule,
   extractChaptersFromSameOriginApi,
   extractChaptersWithDeclarativeRule,
   extractMetadataWithDeclarativeRule,
@@ -27,6 +28,7 @@ import {
   normalizeSameOriginApiConfig,
   resolveCustomContentRoot
 } from '../parser/declarative-rule.js';
+import { extractCommonMetadata } from '../parser/metadata-extractor.js';
 import {
   extractSelectChapters,
   findNextChapterCandidate,
@@ -103,6 +105,13 @@ Before submitting your final rule, you MAY call a read-only local DOM tool by re
   {"action": "probe_url", "url": "https://same-origin.example/chapter-622"}
 - Dry-run your rule v2 on the live index & chapter DOM (supports css_links, url_template, nonlink_rows_with_seed, select_dropdown):
   {"action": "test_rule", "rule": { ...v2 rule fields... }}
+- Approve a verified extraction during the Self-Review audit turn ONLY when the real sampled titles, metadata, and chapter opening/closing blocks are genuinely clean:
+  {"action": "approve_rule"}
+- Self-Review quality standard (CRITICAL): When given a Self-Review snapshot of the REAL extracted output, inspect it like a human reader opening the finished EPUB. Look for ANY anomaly yourself:
+  - Dirty UI noise, badges, view counts, or relative timestamps inside chapter titles (e.g. "Read 3w ago", "Leia 5 meses atrás", "3w ago", glued dates, CTA labels).
+  - Missing or placeholder metadata (e.g. effectiveMetadata.author === "<unknown>" when the page header shows an author name, or missing synopsis).
+  - Duplicate headings, site banners, or UI chrome inside sampleChapter.firstBlocks / sampleChapter.lastBlocks.
+  If you spot ANY anomaly, fix it autonomously with titleExcludeSelector, titleStripRegex, authorSelector, synopsisSelector, excludeSelector, or stripPatterns (and test_rule if helpful). If everything is genuinely clean, respond with {"action": "approve_rule"}.
 - Submit your final plan (either wrapped as {"action": "submit_rule", "plan": { ... }} OR directly as the flat JSON plan object):
   {
     "supported": boolean,
@@ -523,8 +532,13 @@ export function validateAiExtractionPlan(
   };
 }
 
-export function buildAiOutputAudit(validation, digest) {
+export function buildAiOutputAudit(
+  validation,
+  digest,
+  { indexDoc = null, indexUrl = '', chapterDoc = null, chapterUrl = '' } = {}
+) {
   const chapters = validation?.chapters || [];
+  const plan = validation?.plan || {};
   const defects = [];
   const ctaHits = chapters
     .filter((c) => CTA_CHAPTER_LABEL_RX.test(normalizeSpaces(c?.displayTitle || '')))
@@ -554,18 +568,57 @@ export function buildAiOutputAudit(validation, digest) {
   if (hintTotal > chapters.length && chapters.length < 2000) {
     defects.push(`Partial chapter list: extracted ${chapters.length} chapters, but page indicates ${hintTotal} total. Consider url_template or embedded JSON.`);
   }
+
+  let effectiveMetadata = null;
+  if (indexDoc && indexUrl) {
+    const defaultMeta = extractCommonMetadata(indexDoc, indexUrl);
+    const ruleMeta = validation?.metadata || {};
+    const syn = ruleMeta.synopsis || defaultMeta.synopsis || '';
+    effectiveMetadata = {
+      title: ruleMeta.title || defaultMeta.title || '',
+      author: ruleMeta.author || defaultMeta.author || '<unknown>',
+      synopsisChars: syn.length,
+      synopsisExcerpt: syn.slice(0, 140)
+    };
+  }
+
+  let sampleChapter = null;
+  if (chapterDoc) {
+    const chRes = extractChapterWithDeclarativeRule(chapterDoc, chapters[0] || { url: chapterUrl }, plan);
+    if (chRes.contentRoot) {
+      const baseline = computeBaselineChapterCoverage(chapterDoc, chapterUrl || indexUrl);
+      const cov = measureContentRootCoverage(chRes.contentRoot, {
+        chapterUrl: chapterUrl || indexUrl,
+        excludeSelector: plan.excludeSelector,
+        chapterTitle: chRes.chapterTitle || '',
+        stripPatterns: plan.stripPatterns || ''
+      });
+      sampleChapter = {
+        chapterTitle: chRes.chapterTitle || '',
+        chars: cov.chars,
+        baselineChars: baseline.chars,
+        images: cov.images,
+        firstBlocks: cov.firstBlocks,
+        lastBlocks: cov.lastBlocks
+      };
+    }
+  }
+
   const midIdx = chapters.length > 6 ? Math.floor(chapters.length / 2) : -1;
   return {
+    chapterCount: chapters.length,
     defects,
+    effectiveMetadata,
     sampleFirst: chapters.slice(0, 5).map((c) => c.displayTitle),
     sampleMid: midIdx >= 0 ? chapters.slice(midIdx - 1, midIdx + 2).map((c) => c.displayTitle) : [],
-    sampleLast: chapters.length > 5 ? chapters.slice(-5).map((c) => c.displayTitle) : []
+    sampleLast: chapters.length > 5 ? chapters.slice(-5).map((c) => c.displayTitle) : [],
+    sampleChapter
   };
 }
 
 /**
  * Runs an optional agentic DOM-inspection + local rule-testing loop (max 6 steps)
- * with 1 automatic Self-Review audit turn when quality defects are detected.
+ * with automatic Self-Review audit of the real extracted output.
  */
 export async function analyzePageWithAi({
   provider = 'gemini',
@@ -581,6 +634,7 @@ export async function analyzePageWithAi({
   previousPlan = null,
   chatHistory = [],
   maxSteps = 6,
+  alwaysSelfReview = false,
   timeoutMs,
   onProgress = null,
   onLog = null,
@@ -623,6 +677,7 @@ export async function analyzePageWithAi({
   const messages = [{ role: 'user', content: initialPrompt }];
   const toolTrace = [];
   let validation = null;
+  let lastValidValidation = null;
   let retried = false;
   let selfReviewed = false;
   let stepsUsed = 0;
@@ -660,6 +715,11 @@ export async function analyzePageWithAi({
       `[AI] Etapa ${step}/${maxLoopSteps}: resposta em ${Date.now() - stepStart}ms (${action || raw?.strategy || 'plan'})`,
       'debug'
     );
+    if ((action === 'approve_rule' || action === 'approve') && lastValidValidation) {
+      validation = lastValidValidation;
+      onLog?.('[AI] Self-Review aprovou a regra validada sem alterações adicionais.', 'debug');
+      break;
+    }
     if (
       action === 'inspect_html' ||
       action === 'inspect_embedded_json' ||
@@ -746,26 +806,54 @@ export async function analyzePageWithAi({
       });
     }
 
+    if (validation.valid && !validation.plan.needsDedicatedParser) {
+      lastValidValidation = validation;
+    }
+
     if (validation.valid || validation.plan.needsDedicatedParser || step >= maxLoopSteps) {
       if (validation.valid && !validation.plan.needsDedicatedParser && !selfReviewed && step < maxLoopSteps) {
-        const audit = buildAiOutputAudit(validation, digest);
-        if (audit.defects.length > 0) {
+        const audit = buildAiOutputAudit(validation, digest, {
+          indexDoc,
+          indexUrl,
+          chapterDoc,
+          chapterUrl
+        });
+        if (audit.defects.length > 0 || alwaysSelfReview) {
           selfReviewed = true;
-          onLog?.(`[AI] Self-Review detectou ${audit.defects.length} problema(s) na saída final; refinando...`, 'debug');
+          onLog?.(
+            audit.defects.length > 0
+              ? `[AI] Self-Review detectou ${audit.defects.length} problema(s) na saída final; refinando...`
+              : '[AI] Self-Review: enviando amostra real da saída extraída para auditoria autônoma da IA...',
+            'debug'
+          );
           onProgress?.({ step, maxSteps: maxLoopSteps, action: 'self_review', detail: `${audit.defects.length}` });
           messages.push({ role: 'assistant', content: JSON.stringify(raw) });
+          const snapshot = {
+            chapterCount: audit.chapterCount,
+            ...(audit.effectiveMetadata ? { effectiveMetadata: audit.effectiveMetadata } : {}),
+            sampleFirst: audit.sampleFirst,
+            ...(audit.sampleMid.length > 0 ? { sampleMid: audit.sampleMid } : {}),
+            ...(audit.sampleLast.length > 0 ? { sampleLast: audit.sampleLast } : {}),
+            ...(audit.sampleChapter ? { sampleChapter: audit.sampleChapter } : {}),
+            ...(audit.defects.length > 0 ? { detectedHints: audit.defects } : {})
+          };
           messages.push({
             role: 'user',
             content: [
-              'Self-Review of your final extracted output found quality defects:',
-              ...audit.defects.map((d) => `- ${d}`),
-              `Sample first titles: ${JSON.stringify(audit.sampleFirst)}`,
-              `Sample last titles: ${JSON.stringify(audit.sampleLast)}`,
-              'Return a refined final JSON rule fixing these defects (e.g. titleExcludeSelector, titleStripRegex, or url_template).'
+              'Self-Review of your REAL extracted output (inspect it like a human reader opening the final EPUB):',
+              ...(audit.defects.length > 0 ? audit.defects.map((d) => `- Hint: ${d}`) : []),
+              JSON.stringify(snapshot),
+              'Audit the sampled titles, effectiveMetadata (check if author is "<unknown>" when the page header shows an author name), and sampleChapter firstBlocks/lastBlocks for ANY UI noise, relative timestamps (e.g. "Read 3w ago", "5 meses atrás"), badges, duplicate headings, or chrome.',
+              'If everything is genuinely clean, reply {"action":"approve_rule"}.',
+              'If ANY anomaly exists, call a read-only tool (inspect_html / test_rule) or return a refined final JSON rule fixing it (e.g. titleExcludeSelector, titleStripRegex, authorSelector, synopsisSelector, excludeSelector, stripPatterns, or url_template).'
             ].join('\n')
           });
           continue;
         }
+      }
+      if (!validation.valid && !validation.plan.needsDedicatedParser && lastValidValidation) {
+        onLog?.('[AI] Refinamento da revisão falhou na validação local; mantendo a última regra válida.', 'warn');
+        validation = lastValidValidation;
       }
       break;
     }
