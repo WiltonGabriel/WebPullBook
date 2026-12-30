@@ -8,6 +8,7 @@ import {
   isRateLimitDocument,
   sleep
 } from './http-client.js';
+import { isLoadingPlaceholderText } from '../parser/parser-helpers.js';
 import { normalizeUrl } from '../text-utils.js';
 
 export function canUseTabScripting() {
@@ -245,21 +246,30 @@ export class TabRenderPool {
  * Wait intelligently inside a rendered tab until DOM content stabilizes (MutationObserver + debounce)
  * instead of blindly sleeping for a fixed interval. Exits immediately if an anti-bot challenge is detected.
  */
-async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector = '') {
+async function waitForDomStabilityInTab(
+  tabId,
+  waitMs,
+  signal,
+  waitForSelector = '',
+  { expectChapterContent = false } = {}
+) {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (!waitMs || waitMs <= 0) return;
   const selectorStr = String(waitForSelector || '').trim();
-  const maxWaitMs = selectorStr ? Math.max(waitMs, 6000) : Math.max(waitMs, 2600);
+  const chapterMode = Boolean(expectChapterContent);
+  const maxWaitMs = selectorStr || chapterMode ? Math.max(waitMs, 7500) : Math.max(waitMs, 3200);
   const runWaitScript = async () => {
     const scriptPromise = chrome.scripting.executeScript({
       target: { tabId },
-      args: [maxWaitMs, selectorStr],
-      func: (timeoutMs, targetSelector) =>
+      args: [maxWaitMs, selectorStr, chapterMode],
+      func: (timeoutMs, targetSelector, isChapterMode) =>
         new Promise((resolve) => {
           const started = Date.now();
           let lastSig = '';
           let stableTimer = null;
           let finished = false;
+          const LOADING_TEXT_RX =
+            /(?:^|\s)(?:loading(?:\s+(?:chapter|content|page|story|novel|episode|text|data))?|carregando(?:\s+(?:cap[íi]tulo|conte[úu]do|p[áa]gina))?|fetching\s+(?:chapter|content)|please\s+wait(?:\s+while)?|aguarde(?:\s+um\s+momento)?|読み込み中|ロード中|加载中|載入中|正在加载|正在載入|로딩\s*중|불러오는\s*중)(?:\s*(?:\.\.\.|…))?(?:$|\s)/i;
           const done = () => {
             if (finished) return;
             finished = true;
@@ -275,15 +285,59 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
                 '#challenge-running, #cf-challenge-running, #challenge-stage, form#challenge-form, iframe[src*="challenges.cloudflare.com"]'
               )
             );
-          const hasVisibleSkeleton = () =>
-            Array.from(document.querySelectorAll('.skeleton, [class*="skeleton-"]')).some(
-              (el) => el.offsetParent !== null
+          const isVisible = (el) => {
+            if (!el) return false;
+            if (el.offsetParent !== null) return true;
+            try {
+              const st = window.getComputedStyle(el);
+              return st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity || '1') > 0;
+            } catch {
+              return false;
+            }
+          };
+          const hasVisibleLoadingIndicator = (hasSubstantialChapter) => {
+            if (hasSubstantialChapter) return false;
+            const loadingNodes = document.querySelectorAll(
+              '.skeleton, [class*="skeleton-"], [aria-busy="true"], [role="progressbar"], .spinner, .loader, [class*="spinner" i], [class*="loader" i], [class*="animate-pulse" i], [class*="animate-spin" i]'
             );
+            for (const el of loadingNodes) {
+              if (el.closest?.('header, nav, footer, aside')) continue;
+              if (isVisible(el)) return true;
+            }
+            const mainEl = document.querySelector('main, article') || document.body;
+            const mainText = (mainEl?.innerText || '').replace(/\s+/g, ' ').trim();
+            if (mainText && mainText.length < 900 && LOADING_TEXT_RX.test(mainText)) {
+              return true;
+            }
+            return false;
+          };
           const measure = () => {
             const textLen = (document.body?.innerText || '').trim().length;
             const linkCount = document.querySelectorAll('a[href]').length;
             const pCount = document.querySelectorAll('p').length;
             const imgCount = document.querySelectorAll('img').length;
+            let mainProseChars = 0;
+            for (const p of document.querySelectorAll('p')) {
+              if (p.closest?.('header, nav, footer, aside, [role="dialog"], [role="navigation"]')) continue;
+              const t = (p.innerText || p.textContent || '').replace(/\s+/g, ' ').trim();
+              if (t.length >= 25) mainProseChars += t.length;
+            }
+            if (mainProseChars < 320) {
+              const mainEl = document.querySelector('main, article');
+              if (mainEl) {
+                const rawMain = (mainEl.innerText || '').replace(/\s+/g, ' ').trim();
+                if (rawMain.length >= 320 && !LOADING_TEXT_RX.test(rawMain)) {
+                  mainProseChars = rawMain.length;
+                }
+              }
+            }
+            let contentImgCount = 0;
+            for (const img of document.querySelectorAll('img')) {
+              if (img.closest?.('header, nav, footer, aside')) continue;
+              if ((img.naturalWidth || 0) >= 150 || (img.width || 0) >= 150) {
+                contentImgCount++;
+              }
+            }
             let selectorReady = false;
             if (targetSelector) {
               try {
@@ -292,15 +346,18 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
                 selectorReady = false;
               }
             }
-            const skeletonVisible = hasVisibleSkeleton();
+            const hasSubstantialChapter = mainProseChars >= 320 || contentImgCount >= 1;
+            const loadingVisible = hasVisibleLoadingIndicator(hasSubstantialChapter);
             return {
               textLen,
               linkCount,
               pCount,
               imgCount,
+              mainProseChars,
+              contentImgCount,
               selectorReady,
-              skeletonVisible,
-              sig: `${textLen}:${linkCount}:${pCount}:${imgCount}:${selectorReady ? 1 : 0}:${skeletonVisible ? 1 : 0}`
+              loadingVisible,
+              sig: `${textLen}:${linkCount}:${pCount}:${imgCount}:${mainProseChars}:${contentImgCount}:${selectorReady ? 1 : 0}:${loadingVisible ? 1 : 0}`
             };
           };
           const check = () => {
@@ -309,17 +366,31 @@ async function waitForDomStabilityInTab(tabId, waitMs, signal, waitForSelector =
               return;
             }
             const m = measure();
-            const nearTimeout = Date.now() - started >= Math.max(800, timeoutMs - 500);
-            const hasContent = targetSelector
-              ? m.selectorReady && (!m.skeletonVisible || nearTimeout)
-              : (m.textLen >= 220 || m.pCount >= 2 || m.linkCount >= 8 || m.imgCount >= 3) && (!m.skeletonVisible || nearTimeout);
+            const elapsed = Date.now() - started;
+            const nearTimeout = elapsed >= Math.max(800, timeoutMs - 500);
+            let hasContent = false;
+            if (targetSelector) {
+              hasContent = m.selectorReady && (!m.loadingVisible || nearTimeout);
+            } else if (isChapterMode) {
+              const hasStrongChapter =
+                (m.mainProseChars >= 320 || m.contentImgCount >= 1) && !m.loadingVisible;
+              const hasQuietShortChapter =
+                !m.loadingVisible &&
+                (m.textLen >= 220 || m.pCount >= 2 || m.imgCount >= 2) &&
+                elapsed >= 1200;
+              hasContent = hasStrongChapter || hasQuietShortChapter || (nearTimeout && !m.loadingVisible);
+            } else {
+              hasContent =
+                (m.textLen >= 220 || m.pCount >= 2 || m.linkCount >= 8 || m.imgCount >= 3) &&
+                (!m.loadingVisible || nearTimeout);
+            }
             if (m.sig !== lastSig) {
               lastSig = m.sig;
               if (stableTimer) clearTimeout(stableTimer);
               if (hasContent) {
                 stableTimer = setTimeout(done, 250);
               }
-            } else if (hasContent && !stableTimer && Date.now() - started >= 180) {
+            } else if (hasContent && !stableTimer && elapsed >= 180) {
               stableTimer = setTimeout(done, 200);
             }
           };
@@ -497,6 +568,7 @@ export async function fetchRenderedTabDocument(
     tabPool = null,
     waitForSelector = '',
     scrollLazyImages = false,
+    expectChapterContent = false,
     domSteps = null,
     onLog = null,
     signal
@@ -571,6 +643,15 @@ export async function fetchRenderedTabDocument(
             selectorSatisfied = true;
           }
         }
+        if (
+          expectChapterContent &&
+          isLoadingPlaceholderText(
+            parsedLive.body?.textContent || '',
+            parsedLive.querySelectorAll('img').length
+          )
+        ) {
+          continue;
+        }
         if (selectorSatisfied && !isAntiBotChallengeDocument(parsedLive) && !isRateLimitDocument(parsedLive)) {
           clearSpaDomainCircuit(safeUrl);
           parsedLive._wpbRenderedByTab = true;
@@ -599,10 +680,12 @@ export async function fetchRenderedTabDocument(
   const expectedHost = getHostKey(safeUrl);
 
   const extractFromTab = async (targetTabId, previousUrl = '') => {
-    await waitForDomStabilityInTab(targetTabId, waitMs, signal, waitForSelector);
+    await waitForDomStabilityInTab(targetTabId, waitMs, signal, waitForSelector, { expectChapterContent });
     if (Array.isArray(domSteps) && domSteps.length > 0) {
       await runDeclarativeDomStepsInTab(targetTabId, domSteps, signal);
-      await waitForDomStabilityInTab(targetTabId, Math.min(waitMs, 1200), signal, waitForSelector);
+      await waitForDomStabilityInTab(targetTabId, Math.min(waitMs, 1200), signal, waitForSelector, {
+        expectChapterContent
+      });
     }
     if (scrollLazyImages) {
       await scrollLazyImagesInTab(targetTabId, signal);

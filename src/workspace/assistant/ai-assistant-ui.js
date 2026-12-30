@@ -2,7 +2,16 @@
  * Optional AI Assistant panel, privacy disclaimer handling, inline notices,
  * and plan application UI (paginated suggestion modal lives in ai-preview-modal.js).
  */
-import { AI_PROVIDERS, analyzePageWithAi, fetchDocumentWithOptions } from '../../core/parser-engine.js';
+import {
+  AI_PROVIDERS,
+  analyzePageWithAi,
+  canUseTabScripting,
+  fetchDocumentWithOptions,
+  fetchRenderedTabDocument,
+  findSmartContentRoot,
+  isLoadingPlaceholderText,
+  normalizeSpaces
+} from '../../core/parser-engine.js';
 import { handleSaveDomainRule } from '../settings/domain-rules-ui.js';
 import { appendLog, showBanner } from '../ui/logger.js';
 import { readOptionsFromUi, saveOptions, syncMetadataToUi } from '../settings/options-storage.js';
@@ -265,7 +274,44 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
         chapterDoc = state.pageDomCache.get(firstSeed) || null;
         if (!chapterDoc) {
           chapterDoc = await fetchDocumentWithOptions(firstSeed, { renderWithTab: useTab, onLog: appendLog }, signal);
-          if (chapterDoc) state.pageDomCache.set(firstSeed, chapterDoc);
+        }
+        if (chapterDoc && !useTab && !chapterDoc._wpbRenderedByTab && canUseTabScripting()) {
+          const sampleRoot = findSmartContentRoot(chapterDoc);
+          const sampleText = normalizeSpaces(sampleRoot?.textContent || '');
+          const sampleImgs = sampleRoot?.querySelectorAll?.('img')?.length || 0;
+          if (
+            !sampleRoot ||
+            (sampleText.length < 180 && sampleImgs === 0) ||
+            isLoadingPlaceholderText(sampleText, sampleImgs)
+          ) {
+            appendLog(
+              `[AI] Amostra de capítulo vazia/SPA no HTML estático -> renderizando via aba: ${firstSeed}`,
+              'debug'
+            );
+            try {
+              const renderedSample = await fetchRenderedTabDocument(firstSeed, {
+                waitMs: state.options.renderWaitMs ?? 1100,
+                expectChapterContent: true,
+                onLog: appendLog,
+                signal
+              });
+              if (renderedSample) {
+                chapterDoc = renderedSample;
+                state.seriesRequiresTab = true;
+              }
+            } catch (spaErr) {
+              if (spaErr?.name === 'AbortError') throw spaErr;
+            }
+          }
+        }
+        if (
+          chapterDoc &&
+          !isLoadingPlaceholderText(
+            chapterDoc.body?.textContent || '',
+            chapterDoc.querySelectorAll?.('img')?.length || 0
+          )
+        ) {
+          state.pageDomCache.set(firstSeed, chapterDoc);
         }
       } catch (fetchErr) {
         if (fetchErr?.name === 'AbortError') throw fetchErr;
@@ -279,10 +325,37 @@ export async function handleSmartAnalyzeWithAi({ refine = false } = {}) {
       maxSteps: 6,
       probeUrlImpl: async (probeUrl) => {
         try {
-          const probeDoc = await fetchDocumentWithOptions(probeUrl, {
-            renderWithTab: Boolean(state.options.renderWithTab || state.seriesRequiresTab),
-            onLog: appendLog
-          });
+          let probeDoc = await fetchDocumentWithOptions(
+            probeUrl,
+            {
+              renderWithTab: Boolean(state.options.renderWithTab || state.seriesRequiresTab),
+              onLog: appendLog
+            },
+            signal
+          );
+          if (
+            probeDoc &&
+            !useTab &&
+            !probeDoc._wpbRenderedByTab &&
+            canUseTabScripting() &&
+            (normalizeSpaces(probeDoc.body?.textContent || '').length < 220 ||
+              isLoadingPlaceholderText(
+                probeDoc.body?.textContent || '',
+                probeDoc.querySelectorAll?.('img')?.length || 0
+              ))
+          ) {
+            try {
+              const renderedProbe = await fetchRenderedTabDocument(probeUrl, {
+                waitMs: state.options.renderWaitMs ?? 1100,
+                expectChapterContent: true,
+                onLog: appendLog,
+                signal
+              });
+              if (renderedProbe) probeDoc = renderedProbe;
+            } catch (spaErr) {
+              if (spaErr?.name === 'AbortError') throw spaErr;
+            }
+          }
           const links = Array.from(probeDoc.querySelectorAll('a[href]'))
             .slice(0, 6)
             .map((a) => ({

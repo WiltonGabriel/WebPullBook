@@ -11,6 +11,7 @@ import {
   fetchRenderedTabDocument,
   fetchWithRetry,
   isAntiBotChallengeDocument,
+  isLoadingPlaceholderText,
   isRateLimitDocument,
   isSpaDomainCircuitOpen,
   resolveSafeHttpUrl
@@ -464,4 +465,66 @@ test('fetchWithRetry honors custom timeoutMs and aborts hanging requests cleanly
     () => fetchWithRetry('https://slow.example.org/chapter-1', { retries: 0, timeoutMs: 25 }),
     /Tempo limite HTTP \(25 ms\)/
   );
+});
+
+test('isLoadingPlaceholderText catches SPA loading states without false positives on prose or images', () => {
+  assert.equal(
+    isLoadingPlaceholderText('Skip to chapter LightNovelAsia Loading chapter... Reading appearance 20 px', 0),
+    true
+  );
+  assert.equal(isLoadingPlaceholderText('Carregando...', 0), true);
+  assert.equal(isLoadingPlaceholderText('Loading...', 0), true);
+  assert.equal(isLoadingPlaceholderText('Loading chapter...', 2), false);
+  const longProse =
+    'The system blinked once: Loading chapter complete. He stepped into the ruined hall as dusk settled over the valley. '.repeat(
+      6
+    );
+  assert.equal(isLoadingPlaceholderText(longProse, 0), false);
+});
+
+test('BaseParser.downloadChapter falls back to SPA on loading placeholder and errors without caching if still loading', async () => {
+  const url = 'https://spa-loading.example.org/ch-2';
+  const loadingHtml = '<!doctype html><html><body><main><p>Loading chapter...</p></main></body></html>';
+  const realProse = 'The necromancer raised his hand and summoned an army of ancient warriors across the silent plain. '.repeat(
+    8
+  );
+  const readyHtml = `<!doctype html><html><body><article><h1>Chapter 2</h1><p>${realProse}</p></article></body></html>`;
+
+  globalThis.fetch = async () =>
+    new Response(loadingHtml, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+  let spaHtmlToReturn = readyHtml;
+  globalThis.chrome = {
+    tabs: {
+      onUpdated: { addListener() {}, removeListener() {} },
+      query: async () => [],
+      create: async () => ({ id: 901, status: 'complete', url }),
+      get: async () => ({ id: 901, status: 'complete', url }),
+      remove: async () => {}
+    },
+    scripting: {
+      executeScript: async () => [{ result: { html: spaHtmlToReturn, finalUrl: url } }]
+    }
+  };
+
+  const domCache = new PageDomCache();
+  const parsed = await genericHtmlParser.downloadChapter(
+    { url, displayTitle: 'Chapter 2' },
+    { pageDomCache: domCache, renderWaitMs: 0 }
+  );
+  assert.equal(parsed.usedTabFallback, true);
+  assert.match(parsed.serialize('../styles/stylesheet.css', true), /necromancer raised his hand/);
+  assert.ok(domCache.get(url), 'Real rendered chapter should be cached');
+
+  spaHtmlToReturn = loadingHtml;
+  const domCache2 = new PageDomCache();
+  await assert.rejects(
+    () =>
+      genericHtmlParser.downloadChapter(
+        { url, displayTitle: 'Chapter 2' },
+        { pageDomCache: domCache2, renderWaitMs: 0 }
+      ),
+    (err) => err.isNoContent === true && err.isLoadingPlaceholder === true
+  );
+  assert.equal(domCache2.get(url), null, 'Loading placeholder must not poison pageDomCache');
 });

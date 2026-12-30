@@ -355,6 +355,13 @@ export async function handlePackEpub(arg = {}) {
           onLog: appendLog
         };
         const parsed = await downloadAndParseChapter(ch, chapterParser, chapterFetchOptions, signal);
+        if (parsed?.usedTabFallback && !state.seriesRequiresTab) {
+          state.seriesRequiresTab = true;
+          appendLog(
+            '[SPA] Capítulo exigiu renderização em aba — ativando modo SPA automático para os próximos capítulos desta obra.',
+            'info'
+          );
+        }
         networkFetchCount++;
         rateLimiter.recordSuccess(Date.now() - fetchStartedAt);
 

@@ -470,3 +470,48 @@ test('GenericHtmlParser strips glued trailing dates and preserves spaces between
   assert.equal(chapters[0].dateText, '31/01/2026');
   assert.equal(chapters[1].displayTitle, '2 One-sided Slaughter');
 });
+
+test('GenericHtmlParser.collectAllChapters expands SPA button-paginated lists on pageIndex 0 (oldest-first and newest-first)', async () => {
+  const oldestLinks = Array.from(
+    { length: 12 },
+    (_, i) => `<a href="/my-novel-chapter-${i + 1}">${i + 1} Oldest Title ${i + 1}</a>`
+  ).join('');
+  const oldestDoc = new DOMParser().parseFromString(
+    `<!doctype html><html><body><main>
+      <div>1–12 of 622 chapters</div>
+      <a href="/my-novel-chapter-1">Start reading</a>
+      <a href="/my-novel-chapter-622">Latest chapter</a>
+      <div class="chapter-grid">${oldestLinks}</div>
+      <div class="novel-pagination"><button>1</button><button>2</button><button>52</button><button>Next</button></div>
+    </main></body></html>`,
+    'text/html'
+  );
+  const oldestAll = await genericHtmlParser.collectAllChapters(
+    oldestDoc,
+    'https://novel.example/novel/my-novel/?chapterSort=oldest'
+  );
+  assert.equal(oldestAll.length, 622);
+  assert.equal(oldestAll[0].url, 'https://novel.example/my-novel-chapter-1');
+  assert.equal(oldestAll[621].url, 'https://novel.example/my-novel-chapter-622');
+
+  const newestLinks = Array.from(
+    { length: 12 },
+    (_, i) => `<a href="/my-novel-chapter-${622 - i}">${622 - i} Newest Title ${622 - i}</a>`
+  ).join('');
+  const newestDoc = new DOMParser().parseFromString(
+    `<!doctype html><html><body><main>
+      <div>1–12 of 622 chapters</div>
+      <a href="/my-novel-chapter-1">Start reading</a>
+      <div class="chapter-grid">${newestLinks}</div>
+      <div class="novel-pagination"><button>1</button><button>2</button><button>52</button><button>Next</button></div>
+    </main></body></html>`,
+    'text/html'
+  );
+  const newestAll = await genericHtmlParser.collectAllChapters(
+    newestDoc,
+    'https://novel.example/novel/my-novel/'
+  );
+  assert.equal(newestAll.length, 622);
+  assert.equal(newestAll[0].url, 'https://novel.example/my-novel-chapter-1');
+  assert.equal(newestAll[621].url, 'https://novel.example/my-novel-chapter-622');
+});

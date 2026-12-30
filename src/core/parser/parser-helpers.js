@@ -110,6 +110,28 @@ export function extractJsonArraySlice(text, startBracketIdx) {
   return null;
 }
 
+export function isLoadingPlaceholderText(text, imageCount = 0) {
+  if (Number(imageCount) > 0) return false;
+  const clean = normalizeSpaces(text || '');
+  if (!clean || clean.length >= 450) return false;
+  if (
+    /\b(?:loading\s+(?:chapter|content|page|story|novel|episode|text|data)|carregando\s+(?:cap[íi]tulo|conte[úu]do|p[áa]gina)|fetching\s+(?:chapter|content)|please\s+wait\s+while|aguarde\s+um\s+momento|読み込み中|ロード中|正在加载|正在載入|불러오는\s*중)\b/i.test(
+      clean
+    )
+  ) {
+    return true;
+  }
+  if (
+    clean.length < 120 &&
+    /(?:^|\s)(?:loading|carregando|please\s+wait|aguarde|加载中|載入中|로딩(?:\s*중)?)(?:\s*(?:\.\.\.|…))?(?:$|\s)/i.test(
+      clean
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function extractWindowJsonArray(doc, varName) {
   if (!doc?.querySelectorAll || !varName) return [];
   const escapedVar = String(varName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -212,16 +212,21 @@ export class GenericHtmlParser extends BaseParser {
             volume: l.volume || extractVolumeLabel('', l.text, l.url),
             included: true
           }));
-    if (context?.pageIndex !== undefined) {
+    this._lastExpandedPagination = null;
+    if (context?.pageIndex !== undefined && context.pageIndex > 0) {
       return chapters;
     }
     const ordered = ensureAscendingChapterOrder(chapters, false);
     const expanded = this._expandClientSidePaginatedRange(doc, targetUrl, ordered);
     if (expanded) {
       this._lastExpandedPagination = { from: ordered.length, to: expanded.length };
+      options.onLog?.(
+        `[SMART] Paginação SPA por botões expandida automaticamente (${ordered.length} -> ${expanded.length} capítulos).`,
+        'debug'
+      );
       return expanded;
     }
-    return ordered;
+    return context?.pageIndex !== undefined ? chapters : ordered;
   }
 
   _expandClientSidePaginatedRange(doc, targetUrl, chapters) {
@@ -253,6 +258,7 @@ export class GenericHtmlParser extends BaseParser {
     }
 
     const firstUrl = chapters[0]?.url;
+    const lastUrl = chapters[chapters.length - 1]?.url;
     if (!firstUrl) return null;
 
     const latestCandidates = [];
@@ -267,32 +273,41 @@ export class GenericHtmlParser extends BaseParser {
       }
       if (u.origin !== baseOrigin) continue;
       const norm = normalizeUrl(abs);
-      if (!norm || norm === firstUrl) continue;
+      if (!norm || (norm === firstUrl && (!lastUrl || norm === lastUrl))) continue;
       const label = normalizeSpaces(a.textContent || '');
-      const isLatestHint = /(?:latest|last|newest|final|[úu]ltim[ao]|最新)/i.test(label);
-      latestCandidates.push({ url: norm, isLatestHint });
+      const isBoundaryHint =
+        /(?:latest|last|newest|final|[úu]ltim[ao]|最新|start\s+reading|read\s+first|first\s+chapter|come[çc]ar|primeiro)/i.test(
+          label
+        );
+      latestCandidates.push({ url: norm, isBoundaryHint });
     }
 
-    latestCandidates.sort((a, b) => Number(b.isLatestHint) - Number(a.isLatestHint));
+    latestCandidates.sort((a, b) => Number(b.isBoundaryHint) - Number(a.isBoundaryHint));
 
+    const existingByUrl = new Map(chapters.map((c) => [normalizeUrl(c.url), c]));
     let bestRange = null;
     for (const cand of latestCandidates) {
-      const ranged = generateNumericUrlRange(firstUrl, cand.url, 2000);
-      if (!ranged.valid || ranged.chapters.length <= chapters.length) continue;
-      if (!bestRange || ranged.chapters.length > bestRange.chapters.length) {
-        bestRange = ranged;
+      const candidatesToTry = [];
+      if (cand.url !== firstUrl) {
+        candidatesToTry.push(generateNumericUrlRange(firstUrl, cand.url, 2000));
+      }
+      if (lastUrl && lastUrl !== firstUrl && cand.url !== lastUrl) {
+        candidatesToTry.push(generateNumericUrlRange(cand.url, lastUrl, 2000));
+      }
+      for (const ranged of candidatesToTry) {
+        if (!ranged.valid || ranged.chapters.length <= chapters.length) continue;
+        const rangeUrls = new Set(ranged.chapters.map((c) => normalizeUrl(c.url)));
+        let overlapCount = 0;
+        for (const u of existingByUrl.keys()) {
+          if (rangeUrls.has(u)) overlapCount++;
+        }
+        if (overlapCount < Math.min(2, chapters.length)) continue;
+        if (!bestRange || ranged.chapters.length > bestRange.chapters.length) {
+          bestRange = ranged;
+        }
       }
     }
     if (!bestRange) return null;
-
-    // Verify at least 2 existing chapter URLs align with the generated range so we never expand unrelated links
-    const existingByUrl = new Map(chapters.map((c) => [normalizeUrl(c.url), c]));
-    const rangeUrls = new Set(bestRange.chapters.map((c) => normalizeUrl(c.url)));
-    let overlapCount = 0;
-    for (const u of existingByUrl.keys()) {
-      if (rangeUrls.has(u)) overlapCount++;
-    }
-    if (overlapCount < Math.min(2, chapters.length)) return null;
 
     return bestRange.chapters.map((gen) => {
       const existing = existingByUrl.get(normalizeUrl(gen.url));

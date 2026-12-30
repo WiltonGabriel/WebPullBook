@@ -169,7 +169,7 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
           excludeSelector: ''
         };
         let changed = false;
-        if (needList && scan.listSelector && scan.listCount >= 2) {
+        if (needList && scan.listSelector && scan.listCount >= 2 && !genericHtmlParser._lastExpandedPagination) {
           $('opt-list-selector').value = scan.listSelector;
           filled.listSelector = scan.listSelector;
           changed = true;

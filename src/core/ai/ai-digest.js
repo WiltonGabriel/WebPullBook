@@ -405,6 +405,7 @@ export function buildAiDomDigest({
     chapter: chapterDoc
       ? {
           url: resolveSafeHttpUrl(chapterUrl) || '',
+          ...(chapterDoc._wpbRenderedByTab ? { renderedByTab: true } : {}),
           title: normalizeSpaces(chapterDoc.title || '').slice(0, 120),
           h1: normalizeSpaces(chapterH1El?.textContent || '').slice(0, 120),
           ...(chapterH2El

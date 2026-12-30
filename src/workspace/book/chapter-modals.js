@@ -351,6 +351,13 @@ export async function openChapterPreviewForTarget(
       };
       parsed = await downloadAndParseChapter(ch, effectiveParser, effectiveOptions);
       if (seq !== previewSeq || state.activePreviewChapter !== ch) return;
+      if (parsed?.usedTabFallback && !state.seriesRequiresTab) {
+        state.seriesRequiresTab = true;
+        appendLog(
+          '[SPA] Capítulo exigiu renderização em aba — ativando modo SPA automático para os próximos capítulos desta obra.',
+          'info'
+        );
+      }
     }
 
     titleEl.textContent = parsed.chapterTitle || ch.displayTitle || ch.title || ch.url;

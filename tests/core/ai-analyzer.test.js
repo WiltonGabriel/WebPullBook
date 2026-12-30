@@ -90,6 +90,19 @@ test('buildAiDomDigest captures structure and userHint without leaking script bo
   assert.equal(digest.chapter.nextCandidates[0].text, 'Próximo');
 });
 
+test('buildAiDomDigest marks chapter.renderedByTab when chapterDoc was SPA-rendered', () => {
+  const indexDoc = parseHtml('<html><body><main><a href="/ch-1">Ch 1</a><a href="/ch-2">Ch 2</a></main></body></html>');
+  const chapterDoc = parseHtml('<html><body><article><p>Dynamic SPA chapter prose.</p></article></body></html>');
+  chapterDoc._wpbRenderedByTab = true;
+  const digest = buildAiDomDigest({
+    indexDoc,
+    indexUrl: 'https://spa.example/novel',
+    chapterDoc,
+    chapterUrl: 'https://spa.example/ch-1'
+  });
+  assert.equal(digest.chapter.renderedByTab, true);
+});
+
 test('analyzePageWithAi sends Gemini request with x-goog-api-key header and validates css_links against real DOM', async () => {
   const indexDoc = parseHtml(`<!doctype html><html><body>
     <main>

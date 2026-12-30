@@ -66,6 +66,7 @@ export {
   extractUniqueTexts,
   extractWindowJsonArray,
   isDescendantOf,
+  isLoadingPlaceholderText,
   resolveAbsoluteUrl
 } from './parser/parser-helpers.js';
 export { buildReadableSelector, generateCssSelector } from './parser/selector-utils.js';

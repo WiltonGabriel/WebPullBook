@@ -15,6 +15,7 @@ import {
   extractDlMetadata,
   extractJsonLdMetadata
 } from './metadata-extractor.js';
+import { isLoadingPlaceholderText } from './parser-helpers.js';
 import { detectPuaObfuscation, normalizeAuthorName, normalizeSpaces, normalizeUrl, resolveSafeHttpUrl } from '../text-utils.js';
 import {
   canUseTabScripting,
@@ -551,6 +552,7 @@ export class BaseParser {
     const useTabFirst = Boolean(options.renderWithTab || (chapter.tabId && preferOpenTab));
     let doc = options.pageDomCache?.get(chapter.url) || null;
     let docFromCache = false;
+    let usedSpaFallback = false;
     const chapterWaitSelector = this.getChapterWaitSelector();
     if (doc) {
       docFromCache = true;
@@ -564,6 +566,7 @@ export class BaseParser {
         tabPool: options.tabPool || null,
         waitForSelector: chapterWaitSelector,
         scrollLazyImages: Boolean(options.scrollLazyImages),
+        expectChapterContent: true,
         onLog,
         signal
       });
@@ -588,9 +591,11 @@ export class BaseParser {
             tabPool: options.tabPool || null,
             waitForSelector: chapterWaitSelector,
             scrollLazyImages: Boolean(options.scrollLazyImages),
+            expectChapterContent: true,
             onLog,
             signal
           });
+          usedSpaFallback = true;
         } else {
           throw err;
         }
@@ -617,10 +622,13 @@ export class BaseParser {
     let extracted = activeParser.extractChapter(doc, chapter, options);
 
     // Automatic SPA / dynamic DOM fallback if static fetch found no readable contentRoot (only once)
+    const rawExtractedText = extracted?.contentRoot ? normalizeSpaces(extracted.contentRoot.textContent) : '';
+    const rawExtractedImgs = extracted?.contentRoot ? extracted.contentRoot.querySelectorAll('img').length : 0;
+    const isRawLoading = isLoadingPlaceholderText(rawExtractedText, rawExtractedImgs);
     const hasReadableTextOrMedia =
-      extracted?.contentRoot &&
-      (normalizeSpaces(extracted.contentRoot.textContent).length >= 25 ||
-        Boolean(extracted.contentRoot.querySelector('img')));
+      Boolean(extracted?.contentRoot) &&
+      !isRawLoading &&
+      (rawExtractedText.length >= 25 || rawExtractedImgs > 0);
     if (
       !hasReadableTextOrMedia &&
       !useTabFirst &&
@@ -637,6 +645,7 @@ export class BaseParser {
           tabPool: options.tabPool || null,
           waitForSelector: chapterWaitSelector,
           scrollLazyImages: Boolean(options.scrollLazyImages),
+          expectChapterContent: true,
           onLog,
           signal
         });
@@ -646,6 +655,7 @@ export class BaseParser {
           doc = renderedDoc;
           activeParser = retryParser;
           extracted = retryExtracted;
+          usedSpaFallback = true;
         }
       } catch (err) {
         if (err?.name === 'AbortError' || err?.isAntiBotChallenge || err?.isRateLimit) {
@@ -675,10 +685,6 @@ export class BaseParser {
       throw err;
     }
 
-    if (doc && !docFromCache && options.pageDomCache) {
-      options.pageDomCache.set(chapter.url, doc);
-    }
-
     const hiddenClasses = extractHiddenClassesFromStyles(doc);
     if (hiddenClasses.size > 0) {
       onLog?.(
@@ -699,6 +705,19 @@ export class BaseParser {
     applyCustomTextReplacements(sanitized.nodes, options.customTextReplacements);
 
     const sanitizedText = sanitized.nodes.map((n) => n?.textContent || '').join(' ');
+    if (isLoadingPlaceholderText(sanitizedText, sanitized.images.length)) {
+      const err = new Error(
+        `Conteúdo do capítulo ainda estava carregando (placeholder de carregamento detectado) em ${chapter.url}. Tente novamente ou ative o Modo Seguro.`
+      );
+      err.isNoContent = true;
+      err.isLoadingPlaceholder = true;
+      throw err;
+    }
+
+    if (doc && !docFromCache && options.pageDomCache) {
+      options.pageDomCache.set(chapter.url, doc);
+    }
+
     const puaInfo = detectPuaObfuscation(sanitizedText);
     if (puaInfo.isObfuscated) {
       onLog?.(
@@ -719,6 +738,7 @@ export class BaseParser {
       chapterTitle: extracted.chapterTitle,
       subtitle: extracted.subtitle,
       detectedParser: activeParser,
+      ...(usedSpaFallback ? { usedTabFallback: true } : {}),
       ...(puaInfo.isObfuscated ? { hasFontObfuscation: true } : {}),
       ...(pageMetadata ? { pageMetadata } : {}),
       ...sanitized,
