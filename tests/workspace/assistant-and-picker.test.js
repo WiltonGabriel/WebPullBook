@@ -477,8 +477,8 @@ test('AI result card renders start/end preview, button explanation, and paginate
   assert.equal(globalThis.document.querySelectorAll('#ai-preview-list .ai-preview-item').length, 10);
   assert.match(globalThis.document.getElementById('ai-preview-list').textContent, /Capítulo 60/);
 
-  assert.ok(globalThis.document.querySelector('#tab-advanced .adv-columns'));
-  assert.equal(globalThis.document.querySelectorAll('#tab-advanced .adv-col').length, 2);
+  assert.ok(globalThis.document.querySelector('#tab-advanced .settings-layout'));
+  assert.equal(globalThis.document.querySelectorAll('#tab-advanced #settings-nav .settings-nav-item').length, 9);
 });
 
 test('AI Refine button appears when an AI result exists and sends previousPlan with live step progress', async () => {

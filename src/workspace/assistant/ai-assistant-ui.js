@@ -9,10 +9,12 @@ import {
   fetchDocumentWithOptions,
   fetchRenderedTabDocument,
   findSmartContentRoot,
+  formatAiDigestForClipboard,
   isLoadingPlaceholderText,
   normalizeSpaces
 } from '../../core/parser-engine.js';
 import { handleSaveDomainRule } from '../settings/domain-rules-ui.js';
+import { openSettingsCategory, refreshSettingsIndicators } from '../settings/settings-nav-ui.js';
 import { appendLog, showBanner } from '../ui/logger.js';
 import { readOptionsFromUi, saveOptions, syncMetadataToUi } from '../settings/options-storage.js';
 import { $, state, switchTab, t } from '../state.js';
@@ -664,6 +666,20 @@ export function renderAiAssistantCard() {
     });
   }
   aiResultArea.replaceChildren(resultCard);
+  if (aiRes.plan?.resolvedSummary || aiRes.plan?.unresolvedNotes) {
+    if (aiRes.plan.resolvedSummary) {
+      const sumEl = document.createElement('p');
+      sumEl.className = 'ai-summary-note';
+      sumEl.textContent = `${t('aiSummaryLabel')}: ${aiRes.plan.resolvedSummary}`;
+      aiResultArea.appendChild(sumEl);
+    }
+    if (aiRes.plan.unresolvedNotes) {
+      const noteEl = document.createElement('p');
+      noteEl.className = 'ai-summary-note is-warn';
+      noteEl.textContent = `${t('aiNotesLabel')}: ${aiRes.plan.unresolvedNotes}`;
+      aiResultArea.appendChild(noteEl);
+    }
+  }
   aiResultArea.classList.remove('hidden');
 }
 
@@ -680,6 +696,23 @@ export function wireAiAssistantEvents() {
 
   $('btn-smart-ai-analyze')?.addEventListener('click', () => handleSmartAnalyzeWithAi({ refine: false }));
   $('btn-smart-ai-refine')?.addEventListener('click', () => handleSmartAnalyzeWithAi({ refine: true }));
+  $('ai-depth-mode-quick')?.addEventListener('change', async () => {
+    const val = $('ai-depth-mode-quick')?.value === 'deep' ? 'deep' : 'eco';
+    state.options.aiDepthMode = val;
+    if ($('opt-ai-depth-mode')) $('opt-ai-depth-mode').value = val;
+    refreshSettingsIndicators();
+    await saveOptions();
+  });
+  $('btn-copy-ai-digest')?.addEventListener('click', async () => {
+    const text = formatAiDigestForClipboard(state.aiResult?.digest);
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      showBanner(t('msgAiDigestCopied'), 'success');
+    } catch (err) {
+      showBanner(err?.message || 'Clipboard error', 'error');
+    }
+  });
   $('btn-smart-ai-cancel')?.addEventListener('click', () => {
     state.aiAbortController?.abort();
   });
@@ -693,6 +726,7 @@ export function wireAiAssistantEvents() {
   $('btn-smart-open-ai-settings')?.addEventListener('click', () => {
     hideSmartAiNotice();
     switchTab('advanced');
+    openSettingsCategory('ai');
     const detailsEl = $('ai-settings-details');
     if (detailsEl) detailsEl.setAttribute('open', '');
     $('ai-settings-card')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });

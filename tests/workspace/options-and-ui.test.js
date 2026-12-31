@@ -39,6 +39,9 @@ import {
   toggleDomainRuleEnabled
 } from '../../src/workspace/settings/domain-rules-ui.js';
 import { openDomainRulesModal, wireDomainRulesModalEvents } from '../../src/workspace/settings/domain-rules-modal.js';
+import { initSettingsNav, openSettingsCategory } from '../../src/workspace/settings/settings-nav-ui.js';
+import { collectCachedIllustrations, setCoverViewMode } from '../../src/workspace/book/cover-ui.js';
+import { formatAiDigestForClipboard } from '../../src/core/parser-engine.js';
 import {
   applyStaticIcons,
   createIcon,
@@ -597,4 +600,77 @@ test('readOptionsFromUi and domain rule helpers preserve titleStripRegex, domSte
   });
   assert.equal(withSummaries['sum.example'].resolvedSummary, 'Extracted 50 clean chapters.');
   assert.equal(withSummaries['sum.example'].unresolvedNotes, 'Author missing on index.');
+});
+
+test('Noctalia Settings navigation, search, Modified badge, inline Reset, and aiDepthMode sync cleanly', () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  state.options = { ...DEFAULT_OPTIONS, uiLang: 'pt', aiDepthMode: 'deep', delayMs: 800 };
+  initSettingsNav();
+  syncOptionsToUi();
+
+  assert.equal(globalThis.document.getElementById('opt-ai-depth-mode').value, 'deep');
+  assert.equal(globalThis.document.getElementById('ai-depth-mode-quick').value, 'deep');
+
+  openSettingsCategory('network');
+  const netPanel = globalThis.document.querySelector('.settings-panel[data-settings-panel="network"]');
+  assert.equal(netPanel.classList.contains('hidden'), false);
+  const delayRow = netPanel.querySelector('.setting-row[data-opt-key="delayMs"]');
+  assert.equal(delayRow.classList.contains('is-modified'), true);
+  assert.ok(delayRow.querySelector('.setting-mod-badge'));
+
+  const search = globalThis.document.getElementById('settings-search');
+  search.value = 'Profundidade';
+  search.dispatchEvent(new globalThis.document.defaultView.Event('input', { bubbles: true }));
+  const aiPanel = globalThis.document.querySelector('.settings-panel[data-settings-panel="ai"]');
+  assert.equal(aiPanel.classList.contains('hidden'), false);
+
+  search.value = 'zzzz-sem-match';
+  search.dispatchEvent(new globalThis.document.defaultView.Event('input', { bubbles: true }));
+  assert.equal(globalThis.document.getElementById('settings-empty-state').classList.contains('hidden'), false);
+
+  const digestJson = formatAiDigestForClipboard({ url: 'https://example.com', links: 4 });
+  assert.match(digestJson, /example\.com/);
+});
+
+test('Capa / Ilustrações toggle hides arrows in Capa mode and harvests cached chapter images in Ilustrações mode', () => {
+  mountRealWorkspaceBody();
+  applyI18nToDom('pt');
+  state.chapters = [
+    {
+      index: 1,
+      url: 'https://book.example/ch-1',
+      displayTitle: 'Cap. 1',
+      included: true
+    }
+  ];
+  const key = getCacheKey('https://book.example/ch-1');
+  state.chapterCache = new Map([
+    [
+      key,
+      {
+        html:
+          '<p>Texto</p>' +
+          '<img src="https://book.example/icon.png" width="24" height="24">' +
+          '<img src="data:image/svg+xml;base64,PHN2Zy8+" width="800" height="1200">' +
+          '<img src="https://book.example/art-1.jpg" width="800" height="1200">' +
+          '<img src="data:image/png;base64,iVBORw0KGgo=" width="600" height="900">'
+      }
+    ]
+  ]);
+
+  setCoverViewMode('cover');
+  assert.equal(globalThis.document.getElementById('btn-illus-prev').classList.contains('hidden'), true);
+  assert.equal(globalThis.document.getElementById('illustrations-bar').classList.contains('hidden'), true);
+
+  const found = collectCachedIllustrations();
+  assert.equal(found.length, 2);
+  assert.equal(found[0].src, 'https://book.example/art-1.jpg');
+  assert.equal(found[0].chapterUrl, 'https://book.example/ch-1');
+  assert.equal(found[1].src, 'data:image/png;base64,iVBORw0KGgo=');
+
+  setCoverViewMode('illustrations');
+  assert.equal(globalThis.document.getElementById('btn-illus-prev').classList.contains('hidden'), false);
+  assert.equal(globalThis.document.getElementById('illustrations-bar').classList.contains('hidden'), false);
+  assert.equal(globalThis.document.getElementById('illustrations-counter').textContent, '1 / 2');
 });

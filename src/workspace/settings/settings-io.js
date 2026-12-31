@@ -3,6 +3,7 @@ import { genericHtmlParser } from '../../parsers/generic-html.js';
 import { $, DEFAULT_OPTIONS, applyResolvedPackMode, state, t } from '../state.js';
 import { appendLog, initConfirmModal, openConfirmModal, showBanner } from '../ui/logger.js';
 import { getVolumeGroups } from '../book/chapters-ui.js';
+import { refreshSettingsIndicators } from './settings-nav-ui.js';
 import {
   applyExtractionMode,
   applyThemeChoice,
@@ -98,6 +99,7 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
     'opt-skip-short-chapters',
     'opt-min-chapter-words',
     'opt-ai-enabled',
+    'opt-ai-depth-mode',
     'opt-ai-provider',
     'opt-ai-model',
     'opt-ai-base-url',
@@ -233,12 +235,16 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
   );
 
   $('btn-reset-ai')?.addEventListener('click', () =>
-    resetOptionSection('summaryAiSettings', ['aiEnabled', 'aiProvider', 'aiApiKey', 'aiBaseUrl', 'aiModel'], () => {
-      state.aiResult = null;
-      populateAiModelSuggestions([]);
-      if ($('ai-test-result')) $('ai-test-result').classList.add('hidden');
-      if ($('opt-ai-api-key')) $('opt-ai-api-key').value = '';
-    })
+    resetOptionSection(
+      'summaryAiSettings',
+      ['aiEnabled', 'aiDepthMode', 'aiProvider', 'aiApiKey', 'aiBaseUrl', 'aiModel'],
+      () => {
+        state.aiResult = null;
+        populateAiModelSuggestions([]);
+        if ($('ai-test-result')) $('ai-test-result').classList.add('hidden');
+        if ($('opt-ai-api-key')) $('opt-ai-api-key').value = '';
+      }
+    )
   );
 
   $('btn-reset-network').addEventListener('click', () =>
@@ -334,6 +340,14 @@ export function wireSettingsIoEvents({ applyLanguageChoice }) {
       return;
     }
     readOptionsFromUi();
+    await saveOptions();
+  });
+
+  $('opt-ai-depth-mode')?.addEventListener('change', async () => {
+    const val = $('opt-ai-depth-mode')?.value === 'deep' ? 'deep' : 'eco';
+    state.options.aiDepthMode = val;
+    if ($('ai-depth-mode-quick')) $('ai-depth-mode-quick').value = val;
+    refreshSettingsIndicators();
     await saveOptions();
   });
 

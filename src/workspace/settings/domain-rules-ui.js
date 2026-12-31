@@ -398,6 +398,18 @@ export function renderActiveDomainRuleBar() {
     summaryEl.textContent = selectorSummary.length > 72 ? `${selectorSummary.slice(0, 72)}...` : selectorSummary;
     infoCol.appendChild(summaryEl);
   }
+  if (rule.resolvedSummary) {
+    const noteEl = document.createElement('p');
+    noteEl.className = 'rule-note-line';
+    noteEl.textContent = `${t('aiSummaryLabel')}: ${rule.resolvedSummary}`;
+    infoCol.appendChild(noteEl);
+  }
+  if (rule.unresolvedNotes) {
+    const warnEl = document.createElement('p');
+    warnEl.className = 'rule-note-line';
+    warnEl.textContent = `${t('aiNotesLabel')}: ${rule.unresolvedNotes}`;
+    infoCol.appendChild(warnEl);
+  }
 
   const actionsCol = document.createElement('div');
   actionsCol.className = 'active-rule-actions';

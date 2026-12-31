@@ -40,6 +40,7 @@ export {
 let editorState = null;
 let editorEventsWired = false;
 let activeBlobUrl = null;
+let onAppliedCallback = null;
 let openSeq = 0;
 
 function revokeActiveBlobUrl() {
@@ -492,6 +493,11 @@ function wireCoverEditorEvents() {
       renderBatchQueueBar();
     }
     $('cover-editor-modal').close('apply');
+    if (typeof onAppliedCallback === 'function') {
+      const cb = onAppliedCallback;
+      onAppliedCallback = null;
+      cb();
+    }
     appendLog(`[IMG] Capa editada aplicada (${outW}x${outH} JPEG).`, 'debug');
     showBanner(t('msgCoverEdited'), 'success');
   });
@@ -499,18 +505,20 @@ function wireCoverEditorEvents() {
   $('cover-editor-modal').addEventListener('close', () => {
     openSeq++;
     revokeActiveBlobUrl();
+    onAppliedCallback = null;
     editorState = null;
   });
 }
 
-export async function openCoverEditorModal() {
+export async function openCoverEditorModal({ sourceUrl = '', refererUrl = '', onApplied = null } = {}) {
   wireCoverEditorEvents();
-  const safeUrl = sanitizeCoverPreviewUrl($('meta-cover-url').value || state.metadata.coverUrl);
+  const safeUrl = sanitizeCoverPreviewUrl(sourceUrl || $('meta-cover-url').value || state.metadata.coverUrl);
   if (!safeUrl) {
     showBanner(t('msgCoverEditNoImage'), 'info');
     return;
   }
 
+  onAppliedCallback = typeof onApplied === 'function' ? onApplied : null;
   const seq = ++openSeq;
   const dialog = $('cover-editor-modal');
   const statusEl = $('cover-editor-status');
@@ -527,7 +535,7 @@ export async function openCoverEditorModal() {
     let imgSrc = safeUrl;
     if (!/^data:/i.test(safeUrl)) {
       const { bytes, mime } = await fetchImageBytes(safeUrl, undefined, {
-        refererUrl: state.metadata.startingUrl || ''
+        refererUrl: refererUrl || state.metadata.startingUrl || ''
       });
       if (seq !== openSeq) return;
       const blob = new Blob([bytes], { type: mime });

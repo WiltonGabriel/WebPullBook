@@ -15,7 +15,7 @@ import { readOptionsFromUi, syncMetadataToUi, updateResetSeriesButtonState } fro
 import { applyDomainRuleForUrl, renderActiveDomainRuleBar } from '../settings/domain-rules-ui.js';
 import { renderSmartAssistant, shouldAutoOpenSmartAssistant } from '../assistant/smart-assistant-ui.js';
 import { getVolumeGroups, hydrateChaptersFromCache, populateRangeSelects, renderAllChapterViews } from './chapters-ui.js';
-import { generateDefaultCoverDataUrl } from './cover-ui.js';
+import { generateDefaultCoverDataUrl, renderCoverModeUi } from './cover-ui.js';
 import { handleAutoDetectSelectors, handleTestSelectors } from './selector-tester-ui.js';
 
 export { handleAutoDetectSelectors, handleTestSelectors };
@@ -52,6 +52,10 @@ export async function handleLoadSeries(url, { sourceTabId = null, allowDuringBat
   const loadStartedAt = Date.now();
   const currentDomain = normalizeRuleDomain(url);
   state.seriesRequiresTab = false;
+  state.coverViewMode = 'cover';
+  state.illustrations = [];
+  state.activeIllustrationIndex = 0;
+  renderCoverModeUi();
   if (state.lastLoadedDomain && currentDomain && state.lastLoadedDomain !== currentDomain) {
     $('opt-list-selector').value = '';
     $('opt-content-selector').value = '';
@@ -339,6 +343,10 @@ export function resetCurrentSeriesWorkspace({ clearBatch } = {}) {
   state.lastClickedVolState = null;
   state.activeParser = genericHtmlParser;
   state.seriesRequiresTab = false;
+  state.coverViewMode = 'cover';
+  state.illustrations = [];
+  state.activeIllustrationIndex = 0;
+  renderCoverModeUi();
   state.pageDomCache.clear();
   state.smartDiagnostics = null;
   state.smartAssistantOpen = false;

@@ -164,6 +164,18 @@ export function renderDomainRulesModal() {
       spaBadge.textContent = 'SPA';
       titleWrap.appendChild(spaBadge);
     }
+    if (rule.resolvedSummary) {
+      const sumEl = document.createElement('p');
+      sumEl.className = 'rule-note-line';
+      sumEl.textContent = `${t('aiSummaryLabel')}: ${rule.resolvedSummary}`;
+      titleWrap.appendChild(sumEl);
+    }
+    if (rule.unresolvedNotes) {
+      const noteEl = document.createElement('p');
+      noteEl.className = 'rule-note-line';
+      noteEl.textContent = `${t('aiNotesLabel')}: ${rule.unresolvedNotes}`;
+      titleWrap.appendChild(noteEl);
+    }
 
     const actions = document.createElement('div');
     actions.className = 'row-gap';

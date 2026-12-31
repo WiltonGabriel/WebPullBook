@@ -93,7 +93,8 @@ async function runE2E() {
     await page.click('#btn-toggle-all-volumes');
     assert.match(await page.textContent('#chapter-count-badge'), /^2 \/ 2/);
 
-    // Unselect all via #btn-unselect-all, then select row 0 with Ctrl+Click and row 1 with Shift+Click
+    // Unselect all via #btn-unselect-all (inside Ações menu), then select row 0 with Ctrl+Click and row 1 with Shift+Click
+    await page.click('#chapters-actions-menu > summary');
     await page.click('#btn-unselect-all');
     assert.match(await page.textContent('#chapter-count-badge'), /^0 \/ 2/);
     await page.click('#chapters-tbody tr[data-chap-idx="0"] td.col-idx', { modifiers: ['Control'] });
@@ -204,23 +205,36 @@ async function runE2E() {
     assert.match(await page.textContent('#library-grid .lib-status-pill'), /Em dia/i);
 
     await page.click('[data-tab="advanced"]');
+    // Verify Capa <-> Ilustrações toggle hides arrows in Capa and shows them in Ilustrações
+    await page.click('[data-tab="main"]');
+    assert.equal(await page.isVisible('#btn-illus-prev'), false);
+    await page.click('#btn-toggle-cover-mode');
+    assert.equal(await page.isVisible('#btn-illus-prev'), true);
+    assert.equal(await page.isVisible('#illustrations-bar'), true);
+    await page.click('#btn-toggle-cover-mode');
+    assert.equal(await page.isVisible('#btn-illus-prev'), false);
+    await page.click('[data-tab="advanced"]');
     // Test Advanced preset sync + auto-switch to Custom when manual field changes
     await page.selectOption('#adv-reader-preset', 'compact');
     assert.equal(await page.inputValue('#reader-preset'), 'compact', 'Main preset should sync from Advanced');
     assert.equal(await page.isChecked('#opt-epub3'), true);
     // Presets are fixed: ANY advanced option edit (even one outside the preset fields) switches to Custom
+    await page.click('#settings-nav [data-settings-cat="network"]');
     await page.fill('#opt-delay', '123');
     await page.dispatchEvent('#opt-delay', 'change');
     assert.equal(await page.inputValue('#opt-delay'), '123', 'Advanced #opt-delay should hold manual latency without Safe Mode');
     assert.equal(await page.inputValue('#adv-reader-preset'), 'custom', 'Editing delay must switch Advanced preset to custom');
     assert.equal(await page.inputValue('#reader-preset'), 'custom', 'Editing delay must switch Main preset to custom');
+    await page.click('#settings-nav [data-settings-cat="general"]');
     await page.selectOption('#adv-reader-preset', 'compact');
+    await page.click('#settings-nav [data-settings-cat="images"]');
     await page.fill('#opt-img-res', '900');
     await page.dispatchEvent('#opt-img-res', 'change');
     assert.equal(await page.inputValue('#adv-reader-preset'), 'custom', 'Manual change should switch Advanced preset to custom');
     assert.equal(await page.inputValue('#reader-preset'), 'custom', 'Manual change should switch Main preset to custom');
 
     // Test Export & Import JSON options bundle
+    await page.click('#settings-nav [data-settings-cat="backup"]');
     const [exportedOptsDownload] = await Promise.all([
       page.waitForEvent('download', { timeout: 10000 }),
       page.click('#btn-export-opts')
@@ -235,12 +249,16 @@ async function runE2E() {
     await page.setInputFiles('#input-import-opts', importJsonPath);
     await page.waitForFunction(() => document.querySelector('#opt-img-res')?.value === '750', null, { timeout: 5000 });
 
+    await page.click('#settings-nav [data-settings-cat="extraction"]');
+    await page.click('.settings-subtabs[data-subtab-group="extraction"] [data-settings-subtab="selectors"]');
     await page.fill('#opt-content-selector', '.epcontent');
     await page.click('#btn-save-domain-rule');
+    await page.click('.settings-subtabs[data-subtab-group="extraction"] [data-settings-subtab="rules"]');
     await page.waitForSelector('#domain-rules-list .domain-rule-chip');
     assert.match(await page.textContent('#domain-rules-list'), /127\.0\.0\.1/);
 
     // Verify custom folder name, organization presets, custom folder template, and live preview
+    await page.click('#settings-nav [data-settings-cat="files"]');
     await page.fill('#opt-root-folder', 'Biblioteca/Novels');
     await page.selectOption('#opt-folder-layout', 'root-author-title');
     assert.match(await page.textContent('#path-preview-text'), /^Downloads\/Biblioteca\/Novels\//);
@@ -256,14 +274,15 @@ async function runE2E() {
 
     // Verify section reset requires confirmation, resets ONLY its card, and displays section-specific banner
     await page.fill('#opt-custom-filename', '%Title%-Custom');
+    await page.click('#settings-nav [data-settings-cat="network"]');
     await page.fill('#opt-retries', '4');
-    await page.click('#btn-reset-network');
+    await page.click('#btn-settings-reset-current');
     await page.waitForSelector('#confirm-reset-modal[open]');
     await page.click('#confirm-reset-modal button[value="cancel"]');
     await page.waitForSelector('#confirm-reset-modal[open]', { state: 'detached' });
     assert.equal(await page.inputValue('#opt-retries'), '4', 'Cancelling section reset must keep retries');
 
-    await page.click('#btn-reset-network');
+    await page.click('#btn-settings-reset-current');
     await page.waitForSelector('#confirm-reset-modal[open]');
     await page.click('#btn-confirm-reset-all');
     await page.waitForSelector('#confirm-reset-modal[open]', { state: 'detached' });
@@ -274,9 +293,10 @@ async function runE2E() {
       'Network reset must NOT touch Files section'
     );
     assert.equal(await page.inputValue('#opt-root-folder'), 'Biblioteca/Novels');
-    assert.match(await page.textContent('#status-banner'), /Rede, SPA & Resiliência/);
+    assert.match(await page.textContent('#status-banner'), /Rede/);
 
     // Verify Global Reset requires confirmation modal (cancel keeps edits, confirm resets all)
+    await page.click('#settings-nav [data-settings-cat="backup"]');
     await page.click('#btn-reset-all-opts');
     await page.waitForSelector('#confirm-reset-modal[open]');
     await page.click('#confirm-reset-modal button[value="cancel"]');
@@ -293,8 +313,10 @@ async function runE2E() {
     assert.match(await page.textContent('#status-banner'), /Todas as configurações foram restauradas/);
 
     // Configure custom root folder + author/title organization before exporting E2E EPUB
+    await page.click('#settings-nav [data-settings-cat="files"]');
     await page.fill('#opt-root-folder', 'MinhaEstante');
     await page.selectOption('#opt-folder-layout', 'root-author-title');
+    await page.click('#settings-nav [data-settings-cat="network"]');
     await page.fill('#opt-delay', '0');
     assert.equal(await page.inputValue('#opt-root-folder'), 'MinhaEstante');
     assert.match(await page.textContent('#path-preview-text'), /^Downloads\/MinhaEstante\/Autora E2E\/Crônica E2E\//);
@@ -428,6 +450,7 @@ async function runE2E() {
     assert.match(editedZip.files.get('OEBPS/text/ch_0001.xhtml').text(), /Texto editado no E2E\./);
 
     // Merge the 2 checked chapters into 1 combined chapter
+    await page.click('#chapters-actions-menu > summary');
     await page.click('#btn-merge-chapters');
     await page.waitForSelector('#merge-chapters-modal[open]', { timeout: 5000 });
     await page.fill('#merge-chapters-title-input', 'Capítulo Único E2E');
@@ -543,6 +566,8 @@ async function runE2E() {
 
     // 6. Remove saved 127.0.0.1 rule and test intelligent automatic selector prefill on unknown generic HTML site
     await page.click('[data-tab="advanced"]');
+    await page.click('#settings-nav [data-settings-cat="extraction"]');
+    await page.click('.settings-subtabs[data-subtab-group="extraction"] [data-settings-subtab="rules"]');
     await page.click('#domain-rules-list .domain-rule-chip button:last-child');
     await page.waitForSelector('#confirm-reset-modal[open]', { timeout: 5000 });
     await page.click('#btn-confirm-reset-all');
@@ -569,6 +594,7 @@ async function runE2E() {
     // 6a. Test Volume <select>, confirmed Remove Unchecked + Undo, Extraction Mode sync, and Smart Assistant seed inference
     assert.equal(await page.locator('#chapters-tbody select.vol-inline-select').count(), 2);
     await page.uncheck('#chapters-tbody tr[data-chap-idx="1"] .col-check input[type="checkbox"]');
+    await page.click('#chapters-actions-menu > summary');
     await page.click('#btn-remove-unchecked');
     await page.waitForSelector('#confirm-reset-modal[open]', { timeout: 5000 });
     await page.click('#btn-confirm-reset-all');
@@ -578,8 +604,10 @@ async function runE2E() {
     await page.click('#btn-undo-remove-chapters');
     assert.equal(await page.locator('#chapters-tbody tr').count(), 2);
 
+    await page.click('#chapters-actions-menu > summary');
     await page.click('#btn-unselect-all');
     assert.match(await page.textContent('#chapter-count-badge'), /^0 \/ 2/);
+    await page.click('#chapters-actions-menu > summary');
     await page.click('#btn-select-all');
     assert.match(await page.textContent('#chapter-count-badge'), /^2 \/ 2/);
     const firstRowBefore = (await page.textContent('#chapters-tbody tr[data-chap-idx="0"] td:nth-child(4) > span')).trim();
@@ -589,6 +617,7 @@ async function runE2E() {
     await page.click('#btn-reverse-order');
     assert.equal((await page.textContent('#chapters-tbody tr[data-chap-idx="0"] td:nth-child(4) > span')).trim(), firstRowBefore);
 
+    await page.click('#chapters-actions-menu > summary');
     await page.click('#btn-edit-urls');
     await page.waitForSelector('#edit-urls-modal[open]', { timeout: 5000 });
     await page.fill('#edit-urls-add-url', `http://127.0.0.1:${port}/generic-novel/ch-3`);
@@ -598,6 +627,7 @@ async function runE2E() {
     await page.waitForFunction(() => document.querySelectorAll('#chapters-tbody tr').length === 3, null, { timeout: 5000 });
     await page.click('#chapters-tbody tr[data-chap-idx="2"] .chap-delete-btn');
     assert.equal(await page.locator('#chapters-tbody tr').count(), 2);
+    await page.click('#chapters-actions-menu > summary');
     await page.click('#btn-edit-urls');
     await page.waitForSelector('#edit-urls-modal[open]', { timeout: 5000 });
     await page.click('#edit-urls-modal button[value="cancel"]');
@@ -619,16 +649,25 @@ async function runE2E() {
     await page.waitForSelector('#smart-seed-required-notice:not(.hidden)', { timeout: 5000 });
 
     await page.click('[data-tab="advanced"]');
+    await page.click('#settings-nav [data-settings-cat="extraction"]');
+    await page.click('.settings-subtabs[data-subtab-group="extraction"] [data-settings-subtab="selectors"]');
     assert.equal(await page.inputValue('#opt-first-chapter-url'), '');
+    await page.click('.settings-subtabs[data-subtab-group="extraction"] [data-settings-subtab="auto"]');
+    await page.click('#settings-nav [data-settings-cat="general"]');
     await page.selectOption('#adv-extraction-mode', 'manual');
+    await page.click('#settings-nav [data-settings-cat="extraction"]');
     assert.equal(await page.inputValue('#opt-extraction-mode'), 'manual');
     assert.equal(await page.isDisabled('#opt-crawl-next'), true);
+    await page.click('#settings-nav [data-settings-cat="general"]');
     await page.selectOption('#adv-extraction-mode', 'auto');
+    await page.click('#settings-nav [data-settings-cat="extraction"]');
     assert.equal(await page.inputValue('#opt-extraction-mode'), 'auto');
     await page.click('[data-tab="main"]');
 
     // 6b. Test inline "Test selectors" diagnostic (valid selectors + invalid CSS syntax error handling)
     await page.click('[data-tab="advanced"]');
+    await page.click('#settings-nav [data-settings-cat="extraction"]');
+    await page.click('.settings-subtabs[data-subtab-group="extraction"] [data-settings-subtab="selectors"]');
     await page.click('#btn-test-selectors');
     await page.waitForFunction(
       () => !document.querySelector('#selector-test-result')?.classList.contains('hidden') &&
@@ -695,11 +734,25 @@ async function runE2E() {
 
     // 8. Additional cross-browser functional matrix checks in Chromium
     await page.click('[data-tab="advanced"]');
+    await page.fill('#settings-search', 'Profundidade');
+    await page.waitForSelector('.settings-panel[data-settings-panel="ai"]:not(.hidden)', { timeout: 5000 });
+    await page.fill('#settings-search', '');
+    await page.click('#settings-nav [data-settings-cat="ai"]');
+    await page.click('.wpb-segmented[data-segmented-for="opt-ai-depth-mode"] .seg-btn[data-value="deep"]');
+    assert.equal(await page.inputValue('#opt-ai-depth-mode'), 'deep');
+    assert.equal(await page.inputValue('#ai-depth-mode-quick'), 'deep');
+    await page.click('.wpb-segmented[data-segmented-for="opt-ai-depth-mode"] .seg-btn[data-value="eco"]');
+    assert.equal(await page.inputValue('#opt-ai-depth-mode'), 'eco');
+    assert.equal(await page.inputValue('#ai-depth-mode-quick'), 'eco');
+
+    await page.click('#settings-nav [data-settings-cat="general"]');
     await page.selectOption('#adv-reader-preset', 'compact');
+    await page.click('#settings-nav [data-settings-cat="network"]');
     await page.uncheck('#opt-safe-mode');
     assert.equal(await page.inputValue('#reader-preset'), 'compact', 'Toggling Safe Mode must preserve active preset');
     await page.check('#opt-safe-mode');
 
+    await page.click('#settings-nav [data-settings-cat="general"]');
     await page.selectOption('#opt-ui-lang', 'en');
     assert.equal(
       await page.textContent('#opt-parser option[value="auto"]'),
@@ -752,7 +805,7 @@ async function runE2E() {
     await page.waitForFunction(
       () => {
         const b = document.querySelector('#btn-download-library-updates');
-        return b && !b.disabled && /Baixar Novidades/i.test(b.textContent || '');
+        return b && !b.disabled && /Atualizar/i.test(b.textContent || '');
       },
       null,
       { timeout: 25000 }
@@ -774,6 +827,7 @@ async function runE2E() {
     await page.click('#btn-load-series');
     await page.waitForFunction(() => document.querySelector('#meta-title')?.value === 'Livro Instável E2E', null, { timeout: 15000 });
     await page.click('[data-tab="advanced"]');
+    await page.click('#settings-nav [data-settings-cat="network"]');
     await page.check('#opt-continue-on-error');
     await page.fill('#opt-retries', '0');
     await page.fill('#opt-delay', '0');

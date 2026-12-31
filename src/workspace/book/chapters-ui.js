@@ -4,7 +4,7 @@
  */
 import { detectFrontMatterChapterKind } from '../../core/parser-engine.js';
 import { cacheStore, hydrateCachedChapter } from '../../core/cache-store.js';
-import { createIcon, createIconButtonContent, setButtonLabel } from '../icons.js';
+import { createIcon, setButtonLabel } from '../icons.js';
 import { $, getCacheKey, getCurrentSeriesKey, isChapterCached, state, t } from '../state.js';
 import { createExternalLink, jumpToLog, openConfirmModal, showBanner } from '../ui/logger.js';
 import {
@@ -472,7 +472,7 @@ function buildChapterRow({ ch, idx }, visPos, { baseExistingVols, lazyVols, isRu
   const previewBtn = document.createElement('button');
   previewBtn.type = 'button';
   previewBtn.className = 'btn ghost sm chap-preview-btn';
-  createIconButtonContent(previewBtn, 'eye', t('btnPreviewShort'), { size: 14 });
+  previewBtn.appendChild(createIcon('eye', { size: 16 }));
   previewBtn.title = t('btnPreviewTitle');
   previewBtn.setAttribute('aria-label', `${t('btnPreviewTitle')}: ${ch.displayTitle}`);
   statusWrap.appendChild(previewBtn);
