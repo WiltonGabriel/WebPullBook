@@ -59,15 +59,19 @@ export function populateRangeSelects() {
 
   for (let i = 0; i < state.chapters.length; i++) {
     const ch = state.chapters[i];
-    const label = `${i + 1}. [${ch.volume}] ${ch.displayTitle}`;
+    const titlePart = ch.displayTitle ? ` ${ch.displayTitle}` : '';
+    const label = `${i + 1}.${titlePart}`;
+    const fullTitle = ch.volume ? `${i + 1}. [${ch.volume}]${titlePart}` : label;
     const o1 = document.createElement('option');
     o1.value = String(i);
     o1.textContent = label;
+    o1.title = fullTitle;
     fragFirst.appendChild(o1);
 
     const o2 = document.createElement('option');
     o2.value = String(i);
     o2.textContent = label;
+    o2.title = fullTitle;
     fragLast.appendChild(o2);
   }
 

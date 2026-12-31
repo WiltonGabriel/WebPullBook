@@ -130,7 +130,41 @@ function applySettingsVisibility() {
   if (emptyEl) {
     emptyEl.classList.toggle('hidden', !isFiltering || totalMatches > 0);
   }
+  updateAdvancedBanners(shell, { showAdvanced, isFiltering });
   updateTopResetButton();
+}
+
+function updateAdvancedBanners(shell, { showAdvanced, isFiltering }) {
+  for (const existing of shell.querySelectorAll('.settings-advanced-pill')) {
+    existing.remove();
+  }
+  if (showAdvanced || isFiltering) return;
+  const activePanel = shell.querySelector(`.settings-panel[data-settings-panel="${activeCategory}"]`);
+  if (!activePanel) return;
+
+  const subpanels = Array.from(activePanel.querySelectorAll('.settings-subpanel'));
+  const scope = subpanels.length > 0
+    ? subpanels.find((s) => !s.classList.contains('hidden')) || activePanel
+    : activePanel;
+  const hiddenCount = scope.querySelectorAll('[data-advanced="true"]').length;
+  if (hiddenCount <= 0) return;
+
+  const headTitle = activePanel.querySelector('.settings-head-title');
+  if (!headTitle) return;
+
+  const pillBtn = document.createElement('button');
+  pillBtn.type = 'button';
+  pillBtn.className = 'settings-advanced-pill';
+  pillBtn.textContent = t(hiddenCount === 1 ? 'settingsAdvHiddenOne' : 'settingsAdvHiddenMany', { count: hiddenCount });
+  pillBtn.title = t('settingsShowAdvancedBtn');
+  pillBtn.addEventListener('click', () => {
+    const toggle = $('settings-toggle-advanced');
+    if (toggle) {
+      toggle.checked = true;
+      toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  headTitle.appendChild(pillBtn);
 }
 
 export function refreshSettingsIndicators() {

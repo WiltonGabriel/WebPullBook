@@ -633,10 +633,10 @@ async function runE2E() {
     await page.click('#edit-urls-modal button[value="cancel"]');
     await page.waitForSelector('#edit-urls-modal[open]', { state: 'detached' });
 
-    await page.waitForSelector('#smart-seed-section:not(.hidden)', { timeout: 5000 });
-    await page.waitForSelector('#smart-seed-required-notice:not(.hidden)', { timeout: 5000 });
     await page.click('#btn-toggle-smart-assistant');
     await page.waitForSelector('#smart-assistant-card:not(.hidden)', { timeout: 5000 });
+    await page.waitForSelector('#smart-seed-section:not(.hidden)', { timeout: 5000 });
+    await page.waitForSelector('#smart-seed-required-notice', { state: 'hidden', timeout: 5000 });
     await page.fill('#smart-first-url', `http://127.0.0.1:${port}/generic-novel/ch-1`);
     await page.waitForSelector('#smart-seed-required-notice', { state: 'hidden', timeout: 5000 });
     await page.click('#btn-smart-infer');
@@ -646,7 +646,7 @@ async function runE2E() {
       { timeout: 10000 }
     );
     await page.fill('#smart-first-url', '');
-    await page.waitForSelector('#smart-seed-required-notice:not(.hidden)', { timeout: 5000 });
+    await page.waitForSelector('#smart-seed-required-notice', { state: 'hidden', timeout: 5000 });
 
     await page.click('[data-tab="advanced"]');
     await page.click('#settings-nav [data-settings-cat="extraction"]');

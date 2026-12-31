@@ -326,19 +326,73 @@ export function refreshCoverResolution(imgEl = $('cover-preview')) {
 export function collectCachedIllustrations() {
   const seen = new Set();
   const list = [];
-  if (typeof DOMParser === 'undefined') {
-    state.illustrations = list;
-    return list;
-  }
-  const parser = new DOMParser();
   const chapters = Array.isArray(state.chapters) ? state.chapters : [];
+  const parser = typeof DOMParser !== 'undefined' ? new DOMParser() : null;
+
+  const pushIllustration = (rawSrc, ch, i, width = 0, height = 0) => {
+    const safeSrc = sanitizeCoverPreviewUrl(rawSrc);
+    if (!safeSrc || seen.has(safeSrc)) return;
+    const w = parseInt(width || '0', 10) || 0;
+    const h = parseInt(height || '0', 10) || 0;
+    if ((w > 0 && w < 80) || (h > 0 && h < 80)) return;
+    seen.add(safeSrc);
+    list.push({
+      src: safeSrc,
+      chapterIndex: ch.index || i + 1,
+      chapterTitle: ch.displayTitle || ch.title || `Cap. ${ch.index || i + 1}`,
+      chapterUrl: ch.url,
+      width: w,
+      height: h
+    });
+  };
+
   for (let i = 0; i < chapters.length; i++) {
     const ch = chapters[i];
     if (!ch?.url) continue;
     const key = ch.pinnedCacheKey || getCacheKey(ch.url);
     const cached = state.chapterCache?.get?.(key);
-    const html = cached?.html || cached?.contentHtml || '';
-    if (!html || !/<img\b/i.test(html)) continue;
+    if (!cached) continue;
+
+    // 1. Persisted backend contract (feat/illustrations-cache): cached.illustrations
+    if (Array.isArray(cached.illustrations) && cached.illustrations.length > 0) {
+      for (const item of cached.illustrations) {
+        if (!item?.src) continue;
+        pushIllustration(item.src, {
+          index: item.chapterIndex || ch.index || i + 1,
+          displayTitle: item.chapterTitle || ch.displayTitle,
+          title: item.chapterTitle || ch.title,
+          url: item.chapterUrl || ch.url
+        }, i, item.width, item.height);
+      }
+      continue;
+    }
+
+    // 2. Sanitized chapter images[] metadata
+    if (Array.isArray(cached.images) && cached.images.length > 0) {
+      for (const img of cached.images) {
+        const rawSrc = img?.src || img?.originalUrl || img?.url || '';
+        pushIllustration(rawSrc, ch, i, img?.width, img?.height);
+      }
+      continue;
+    }
+
+    // 3. Hydrated DOM nodes[]
+    if (Array.isArray(cached.nodes) && cached.nodes.length > 0) {
+      for (const node of cached.nodes) {
+        if (!node?.querySelectorAll) continue;
+        if (node.tagName?.toUpperCase() === 'IMG') {
+          pushIllustration(node.getAttribute('src') || node.getAttribute('data-src'), ch, i, node.getAttribute('width'), node.getAttribute('height'));
+        }
+        for (const img of node.querySelectorAll('img')) {
+          pushIllustration(img.getAttribute('src') || img.getAttribute('data-src'), ch, i, img.getAttribute('width'), img.getAttribute('height'));
+        }
+      }
+      continue;
+    }
+
+    // 4. Legacy HTML fallback
+    const html = cached.html || cached.contentHtml || '';
+    if (!html || !parser || !/<img\b/i.test(html)) continue;
     let doc;
     try {
       doc = parser.parseFromString(html, 'text/html');
@@ -346,22 +400,13 @@ export function collectCachedIllustrations() {
       continue;
     }
     for (const img of doc.querySelectorAll('img')) {
-      const rawSrc = (img.getAttribute('src') || img.getAttribute('data-src') || '').trim();
-      const safeSrc = sanitizeCoverPreviewUrl(rawSrc);
-      if (!safeSrc) continue;
-      if (seen.has(safeSrc)) continue;
-      const attrW = parseInt(img.getAttribute('width') || '0', 10) || 0;
-      const attrH = parseInt(img.getAttribute('height') || '0', 10) || 0;
-      if ((attrW > 0 && attrW < 80) || (attrH > 0 && attrH < 80)) continue;
-      seen.add(safeSrc);
-      list.push({
-        src: safeSrc,
-        chapterIndex: ch.index || i + 1,
-        chapterTitle: ch.displayTitle || ch.title || `Cap. ${ch.index || i + 1}`,
-        chapterUrl: ch.url,
-        width: attrW,
-        height: attrH
-      });
+      pushIllustration(
+        img.getAttribute('src') || img.getAttribute('data-src'),
+        ch,
+        i,
+        img.getAttribute('width'),
+        img.getAttribute('height')
+      );
     }
   }
   state.illustrations = list;

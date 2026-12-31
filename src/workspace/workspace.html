@@ -66,7 +66,7 @@
           >
         </div>
         <div class="url-bar-actions">
-          <button type="submit" id="btn-load-series" class="btn primary" data-wpb-icon="download">
+          <button type="submit" id="btn-load-series" class="btn secondary" data-wpb-icon="download">
             <span class="wpb-btn-label" data-i18n="btnLoadSeries">Carregar</span>
           </button>
           <button
@@ -321,21 +321,6 @@
                 </div>
               </div>
             </details>
-
-            <div id="smart-seed-section" class="smart-seed-section hidden">
-              <div id="smart-seed-required-notice" class="smart-seed-notice" role="status" aria-live="polite" data-i18n="smartFirstUrlRequiredNotice">
-                Por favor, coloque também a URL do primeiro capítulo.
-              </div>
-              <div class="field">
-                <label for="smart-first-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo</label>
-                <div class="input-with-picker">
-                  <input id="smart-first-url" class="mono-input" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
-                  <button type="button" id="btn-smart-pick-tab" class="btn secondary sm" data-i18n="btnSmartPickOpenTab">Usar aba aberta</button>
-                  <button type="button" id="btn-smart-infer" class="btn primary sm" data-i18n="btnSmartInfer">Localizar capítulos</button>
-                </div>
-                <select id="smart-open-tabs-select" class="hidden mt-xs" data-i18n-aria="smartPickOpenTabPlaceholder" aria-label="Escolher aba aberta"></select>
-              </div>
-            </div>
           </section>
 
           <!-- Card 2: Volumes (faixa horizontal compacta separada) -->
@@ -376,6 +361,21 @@
               <button type="button" id="btn-smart-stop-crawl" class="btn danger sm mt-sm" data-i18n="btnSmartStopCrawl">Parar aqui</button>
             </div>
             <div id="smart-poll-area" class="smart-poll-area hidden"></div>
+
+            <div id="smart-seed-section" class="smart-seed-section hidden mt-sm">
+              <div id="smart-seed-required-notice" class="smart-seed-notice" role="status" aria-live="polite" data-i18n="smartFirstUrlRequiredNotice">
+                Por favor, coloque também a URL do primeiro capítulo.
+              </div>
+              <div class="field">
+                <label for="smart-first-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo</label>
+                <div class="input-with-picker">
+                  <input id="smart-first-url" class="mono-input" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
+                  <button type="button" id="btn-smart-pick-tab" class="btn secondary sm" data-i18n="btnSmartPickOpenTab">Usar aba aberta</button>
+                  <button type="button" id="btn-smart-infer" class="btn primary sm" data-i18n="btnSmartInfer">Localizar capítulos</button>
+                </div>
+                <select id="smart-open-tabs-select" class="hidden mt-xs" data-i18n-aria="smartPickOpenTabPlaceholder" aria-label="Escolher aba aberta"></select>
+              </div>
+            </div>
 
             <details id="smart-more-hints" class="more-meta mt-sm">
               <summary data-i18n="summarySmartMoreHints">Pistas extras</summary>
@@ -552,7 +552,7 @@
 
     <!-- TAB 2: BIBLIOTECA -->
     <section id="tab-library" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-library" hidden>
-      <div class="card lib-filter-bar">
+      <div class="lib-filter-bar">
         <div class="row-gap">
           <select id="opt-library-view-mode" class="sr-only-select" data-i18n-aria="ariaLibraryViewMode" aria-label="Modo de organização da biblioteca">
             <option value="unified" data-i18n="libraryViewUnified">Unificado</option>
@@ -723,6 +723,7 @@
                 <div class="setting-row" data-opt-key="uiLang">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-ui-lang" data-i18n="labelUiLang">Idioma da Interface</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescUiLang">Idioma exibido na interface do WebPullBook.</small>
                   </div>
                   <div class="setting-control">
                     <select id="opt-ui-lang" data-i18n-aria="ariaLangSelect" aria-label="Idioma">
@@ -735,6 +736,7 @@
                 <div class="setting-row" data-opt-key="theme">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-theme" data-i18n="labelTheme">Tema da Interface</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescUiTheme">Paleta de cores da interface (Sistema acompanha o navegador).</small>
                   </div>
                   <div class="setting-control">
                     <select id="opt-theme" data-i18n-aria="ariaThemeSelect" aria-label="Tema da interface">
@@ -778,6 +780,7 @@
                 <div class="setting-row" data-opt-key="rootFolderName">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-root-folder" data-i18n="labelRootFolder">Nome da Pasta Principal</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescRootFolder">Pasta principal criada dentro do destino escolhido.</small>
                   </div>
                   <div class="setting-control wide">
                     <input id="opt-root-folder" type="text" value="WebPullBook" data-i18n-placeholder="placeholderRootFolder" placeholder="Ex.: WebPullBook ou Biblioteca/Novels (vazio = sem pasta raiz)">
@@ -787,6 +790,7 @@
                 <div class="setting-row" data-opt-key="folderLayout">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-folder-layout" data-i18n="labelFolderLayout">Organização das Pastas</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescFolderLayout">Estrutura de subpastas gerada ao salvar cada livro.</small>
                   </div>
                   <div class="setting-control wide">
                     <select id="opt-folder-layout">
@@ -842,9 +846,10 @@
                   </div>
                 </div>
 
-                <div class="setting-row" data-opt-key="removeIllegal">
+                <div class="setting-row" data-opt-key="removeIllegal" data-advanced="true">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-remove-illegal" data-i18n="optRemoveIllegal">Remover caracteres inválidos do nome de arquivo</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescRemoveIllegal">Remove símbolos incompatíveis com Windows, macOS e Linux.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1033,9 +1038,12 @@
                   </div>
                 </div>
 
-                <details class="card settings-accordion mt-sm">
-                  <summary data-i18n="summaryFrontMatterShort">Personalização</summary>
-                  <div class="accordion-body">
+                <div class="card settings-rows-card mt-sm">
+                  <div class="setting-row setting-row-block">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label data-i18n="summaryFrontMatterShort">Personalização</label></div>
+                    </div>
+                    <div class="accordion-body">
                     <div class="meta-grid-12">
                       <div class="field col-12">
                         <label for="opt-toc-title" data-i18n="labelTocTitle">Título do Índice / Sumário</label>
@@ -1099,7 +1107,8 @@
                       <div id="end-page-preview" class="end-page-preview-box" aria-live="polite"></div>
                     </div>
                   </div>
-                </details>
+                  </div>
+                </div>
               </div>
 
               <!-- Subtab: PDF -->
@@ -1200,6 +1209,7 @@
                   <div class="setting-row" data-opt-key="filterSmallComicImages">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-comic-filter-small" data-i18n="optComicFilterSmall">Ignorar ícones, avatares e banners pequenos ao empacotar mangá/CBZ</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescComicFilter">Remove ícones pequenos, avatares e banners fora do conteúdo.</small>
                     </div>
                     <div class="setting-control">
                       <label class="wpb-switch">
@@ -1212,6 +1222,7 @@
                   <div class="setting-row" data-opt-key="cbzIncludeComicInfo">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-cbz-comicinfo" data-i18n="optCbzComicInfo">Incluir metadados ComicInfo.xml v2.0 no arquivo CBZ</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescComicInfo">Adiciona metadados ComicInfo.xml v2.0 dentro do CBZ.</small>
                     </div>
                     <div class="setting-control">
                       <label class="wpb-switch">
@@ -1221,9 +1232,10 @@
                     </div>
                   </div>
 
-                  <div class="setting-row" data-opt-key="scrollLazyImages">
+                  <div class="setting-row" data-opt-key="scrollLazyImages" data-advanced="true">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-scroll-lazy-images" data-i18n="optScrollLazyImages">Rolar página automaticamente no Modo SPA para carregar imagens lazy</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescScrollLazy">Rola a página no Modo SPA para carregar imagens tardias.</small>
                     </div>
                     <div class="setting-control">
                       <label class="wpb-switch">
@@ -1249,6 +1261,7 @@
                 <div class="setting-row" data-opt-key="compressedResolution">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-img-res" data-i18n="labelImgRes">Resolução máxima das imagens (px)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescImgRes">Largura ou altura máxima ao comprimir imagens.</small>
                   </div>
                   <div class="setting-control">
                     <div class="wpb-stepper" data-stepper-for="opt-img-res" data-step="20">
@@ -1262,6 +1275,7 @@
                 <div class="setting-row" data-opt-key="compressedFormat">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-img-fmt" data-i18n="labelImgFmt">Formato ao comprimir imagens</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescImgFmt">Formato usado quando a compressão de imagens está ativa.</small>
                   </div>
                   <div class="setting-control">
                     <select id="opt-img-fmt" class="sr-only-select">
@@ -1278,6 +1292,7 @@
                 <div class="setting-row" data-opt-key="imageQuality">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-image-quality" data-i18n="labelImageQuality">Qualidade JPEG na compressão (%)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescImgQuality">Qualidade JPEG aplicada na compressão (menor gera arquivo mais leve).</small>
                   </div>
                   <div class="setting-control">
                     <div class="wpb-stepper" data-stepper-for="opt-image-quality" data-step="5">
@@ -1291,6 +1306,7 @@
                 <div class="setting-row" data-opt-key="restrictCoverJpeg">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-cover-jpeg" data-i18n="optCoverJpeg">Converter capa para JPEG otimizado</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescCoverJpeg">Garante compatibilidade da capa em leitores que falham com WebP ou AVIF.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1303,6 +1319,7 @@
                 <div class="setting-row" data-opt-key="compressImages">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-compress-images" data-i18n="optCompressImages">Redimensionar e comprimir imagens internas dos capítulos</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescCompressImg">Redimensiona e comprime imagens internas dos capítulos.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1315,6 +1332,7 @@
                 <div class="setting-row" data-opt-key="skipImages">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-skip-images" data-i18n="optSkipImages">Ignorar imagens dentro dos capítulos</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSkipImg">Exporta somente texto, ignorando imagens dentro dos capítulos.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1327,6 +1345,7 @@
                 <div class="setting-row" data-opt-key="useSvgForImages" data-advanced="true">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-use-svg" data-i18n="optUseSvg">Usar wrapper &lt;svg&gt; na página da capa</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescUseSvg">Envolve a capa em SVG para ajuste automático em leitores antigos.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1359,6 +1378,7 @@
                   <div class="setting-row" data-opt-key="parserId">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-parser" data-i18n="labelParser">Seleção de Parser</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescParser">Deixe em Automático para detectar a estrutura da página.</small>
                     </div>
                     <div class="setting-control wide">
                       <select id="opt-parser">
@@ -1388,6 +1408,7 @@
                   <div class="setting-row" data-opt-key="smartAskAmbiguous">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-smart-ask-ambiguous" data-i18n="optSmartAskAmbiguous">Perguntar ao usuário quando houver mais de uma lista provável</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescSmartAsk">Pergunta quando mais de uma lista de capítulos parecer válida.</small>
                     </div>
                     <div class="setting-control">
                       <label class="wpb-switch">
@@ -1400,6 +1421,7 @@
                   <div class="setting-row" data-opt-key="smartConfirmNext">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-smart-confirm-next" data-i18n="optSmartConfirmNext">Verificar e confirmar antes de seguir o botão "Próximo Capítulo"</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescSmartConfirm">Valida o primeiro salto antes de seguir o link Próximo.</small>
                     </div>
                     <div class="setting-control">
                       <label class="wpb-switch">
@@ -1409,9 +1431,10 @@
                     </div>
                   </div>
 
-                  <div class="setting-row" data-opt-key="smartIncludeSidebar">
+                  <div class="setting-row" data-opt-key="smartIncludeSidebar" data-advanced="true">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-smart-include-sidebar" data-i18n="optSmartIncludeSidebar">Considerar sumários laterais (&lt;aside&gt;/&lt;nav&gt;) em documentações com mesmo prefixo</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescSmartSidebar">Considera menus laterais em documentações técnicas.</small>
                     </div>
                     <div class="setting-control">
                       <label class="wpb-switch">
@@ -1421,9 +1444,10 @@
                     </div>
                   </div>
 
-                  <div class="setting-row" data-opt-key="smartAutoFillSelectors">
+                  <div class="setting-row" data-opt-key="smartAutoFillSelectors" data-advanced="true">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-smart-autofill-selectors" data-i18n="optSmartAutofillSelectors">Auto-preencher seletores sugeridos no Universal Smart Extractor</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescSmartAutofill">Preenche os campos de seletores com a sugestão detectada.</small>
                     </div>
                     <div class="setting-control">
                       <label class="wpb-switch">
@@ -1436,6 +1460,7 @@
                   <div class="setting-row" data-opt-key="crawlNextLinks">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-crawl-next" data-i18n="optCrawlNext">Permitir coleta sequencial via link "Próximo Capítulo" quando não houver sumário</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescCrawlNext">Coleta capítulos em sequência quando não há sumário.</small>
                     </div>
                     <div class="setting-control">
                       <label class="wpb-switch">
@@ -1459,7 +1484,7 @@
                       <label for="opt-second-chapter-url" data-i18n="labelSmartSecondUrl">URL do 2º capítulo</label>
                       <input id="opt-second-chapter-url" class="mono-input" type="url" placeholder="https://.../capitulo-2" data-i18n-placeholder="placeholderSmartSecondUrl">
                     </div>
-                    <div class="field col-12">
+                    <div class="field col-12" data-advanced="true">
                       <label for="opt-next-selector" data-i18n="labelNextSelector">Seletor CSS do botão "Próximo"</label>
                       <div class="input-with-picker">
                         <input id="opt-next-selector" class="mono-input" type="text" placeholder="Ex.: a.next-chapter, .nav-next a">
@@ -1495,8 +1520,8 @@
                         </button>
                       </div>
                     </div>
-                    <div class="field col-12">
-                      <label for="opt-strip-regex" data-i18n="labelStripRegex">Filtro de texto / Regex a remover</label>
+                    <div class="field col-12" data-advanced="true">
+                      <label for="opt-strip-regex" data-i18n="labelStripRegex">Regex</label>
                       <textarea id="opt-strip-regex" class="mono-input" rows="2" spellcheck="false" data-i18n-placeholder="placeholderStripRegex" placeholder="Ex.: Traduzido por ...\n/\[Nota do Tradutor:.*?\]/gi"></textarea>
                     </div>
                   </div>
@@ -1578,6 +1603,7 @@
                 <div class="setting-row" data-opt-key="safeRpm" data-advanced="true">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-safe-rpm" data-i18n="labelSafeRpm">Máx. req/min no Modo Seguro</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSafeRpm">Limite de requisições por minuto com o Modo Seguro ligado.</small>
                   </div>
                   <div class="setting-control">
                     <div class="wpb-stepper" data-stepper-for="opt-safe-rpm" data-step="1">
@@ -1591,6 +1617,7 @@
                 <div class="setting-row" data-opt-key="safeBatchSize" data-advanced="true">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-safe-batch" data-i18n="labelSafeBatch">Pausa a cada N caps no Modo Seguro</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSafeBatch">Quantidade de capítulos antes de uma pausa maior no Modo Seguro.</small>
                   </div>
                   <div class="setting-control">
                     <div class="wpb-stepper" data-stepper-for="opt-safe-batch" data-step="5">
@@ -1604,6 +1631,7 @@
                 <div class="setting-row" data-opt-key="renderWaitMs" data-advanced="true">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-render-wait-ms" data-i18n="labelRenderWaitMs">Espera após carregar página no Modo SPA (ms)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescRenderWait">Espera extra após carregar página dinâmica em segundo plano.</small>
                   </div>
                   <div class="setting-control">
                     <div class="wpb-stepper" data-stepper-for="opt-render-wait-ms" data-step="100">
@@ -1617,6 +1645,7 @@
                 <div class="setting-row" data-opt-key="requestTimeoutSec" data-advanced="true">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-request-timeout-sec" data-i18n="labelRequestTimeoutSec">Tempo limite por requisição HTTP (s)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescReqTimeout">Tempo máximo de espera por requisição HTTP.</small>
                   </div>
                   <div class="setting-control">
                     <div class="wpb-stepper" data-stepper-for="opt-request-timeout-sec" data-step="5">
@@ -1630,6 +1659,7 @@
                 <div class="setting-row" data-opt-key="spaTimeoutSec" data-advanced="true">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-spa-timeout-sec" data-i18n="labelSpaTimeoutSec">Tempo limite de carga no Modo SPA (s)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSpaTimeout">Tempo máximo de carga de cada página no Modo SPA.</small>
                   </div>
                   <div class="setting-control">
                     <div class="wpb-stepper" data-stepper-for="opt-spa-timeout-sec" data-step="1">
@@ -1670,6 +1700,7 @@
                 <div class="setting-row" data-opt-key="autoPauseOnRateLimit">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-auto-pause-ratelimit" data-i18n="optAutoPauseRateLimit">Pausar fila automaticamente ao detectar bloqueio HTTP 429 / 503</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescAutoPause">Pausa a fila ao detectar bloqueio HTTP 429 ou 503.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1682,6 +1713,7 @@
                 <div class="setting-row" data-opt-key="continueOnError">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-continue-on-error" data-i18n="optContinueOnError">Continuar baixando mesmo se algum capítulo falhar</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescContinueErr">Mantém o restante do download quando um capítulo falha.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1694,6 +1726,7 @@
                 <div class="setting-row" data-opt-key="skip404">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-skip-404" data-i18n="optSkip404">Pular silenciosamente capítulos com erro HTTP 404</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSkip404">Ignora capítulos com erro 404 sem interromper a fila.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1706,6 +1739,7 @@
                 <div class="setting-row" data-opt-key="skipShortChapters" data-advanced="true">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-skip-short-chapters" data-i18n="optSkipShortChapters">Não incluir / pular capítulos muito curtos</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSkipShort">Ignora capítulos abaixo do mínimo de palavras.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1718,6 +1752,7 @@
                 <div class="setting-row" data-opt-key="renderWithTab">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-render-with-tab" data-i18n="optRenderWithTab">Modo SPA / JavaScript: renderizar páginas via aba em segundo plano</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescRenderTab">Renderiza páginas JavaScript usando aba em segundo plano.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1730,6 +1765,7 @@
                 <div class="setting-row" data-opt-key="autoFallbackTab">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-auto-fallback-tab" data-i18n="optAutoFallbackTab">Fallback automático via aba se o site retornar 403/503 ou página vazia</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescFallbackTab">Usa aba em segundo plano quando HTTP retorna 403, 503 ou vazio.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1742,6 +1778,7 @@
                 <div class="setting-row" data-opt-key="preferOpenTabDom">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-prefer-open-tab-dom" data-i18n="optPreferOpenTabDom">Ao juntar abas, ler primeiro o conteúdo já carregado na aba aberta</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescOpenTabDom">Ao juntar abas, lê o conteúdo já carregado na janela aberta.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1771,6 +1808,7 @@
                   <div class="setting-row" data-opt-key="aiEnabled">
                     <div class="setting-info">
                       <div class="setting-title-line"><label for="opt-ai-enabled" data-i18n="optAiEnabled">Habilitar análise assistida por IA</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescAiEnabled">Ativa análise estrutural opcional usando sua própria chave ou LLM local.</small>
                     </div>
                     <div class="setting-control">
                       <label class="wpb-switch">
@@ -1846,6 +1884,7 @@
                 <div class="setting-row" data-opt-key="fontFamily">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-font-family" data-i18n="labelFontFamily">Fonte Base</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescFont">Família de fonte padrão aplicada ao texto do EPUB.</small>
                   </div>
                   <div class="setting-control">
                     <select id="opt-font-family" class="sr-only-select">
@@ -1864,6 +1903,7 @@
                 <div class="setting-row" data-opt-key="textAlign">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-text-align" data-i18n="labelTextAlign">Alinhamento do Texto</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescAlign">Alinhamento dos parágrafos nos leitores.</small>
                   </div>
                   <div class="setting-control">
                     <select id="opt-text-align" class="sr-only-select">
@@ -1880,6 +1920,7 @@
                 <div class="setting-row" data-opt-key="lineHeight">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-line-height" data-i18n="labelLineHeight">Espaçamento entre Linhas</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescLineHeight">Espaçamento vertical entre linhas do texto.</small>
                   </div>
                   <div class="setting-control">
                     <div class="wpb-stepper" data-stepper-for="opt-line-height" data-step="0.05">
@@ -1893,6 +1934,7 @@
                 <div class="setting-row" data-opt-key="paragraphIndent">
                   <div class="setting-info">
                     <div class="setting-title-line"><label for="opt-paragraph-indent" data-i18n="optParagraphIndent">Recuo de 1ª linha nos parágrafos</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescIndent">Aplica recuo tipográfico na primeira linha de cada parágrafo.</small>
                   </div>
                   <div class="setting-control">
                     <label class="wpb-switch">
@@ -1924,17 +1966,38 @@
                   <h2 data-i18n="advBackupHeading">Backup</h2>
                 </div>
               </div>
-              <div class="card">
-                <p class="muted sm" data-i18n="advBackupDesc">Exporte/importe suas preferências e regras de domínio ou restaure todas as configurações de uma vez.</p>
-                <div class="row-gap mt-sm">
-                  <button type="button" id="btn-export-opts" class="btn secondary sm" data-wpb-icon="download">
-                    <span class="wpb-btn-label" data-i18n="btnExportOpts">Exportar Opções</span>
-                  </button>
-                  <label class="btn secondary sm file-label">
-                    <span data-i18n="btnImportOpts">Importar Opções</span>
-                    <input type="file" id="input-import-opts" accept="application/json" hidden>
-                  </label>
-                  <button type="button" id="btn-reset-all-opts" class="btn danger sm" data-i18n="btnResetAllOpts">Restaurar Tudo</button>
+              <div class="card settings-rows-card">
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label data-i18n="backupExportTitle">Exportar</label></div>
+                    <small class="setting-desc" data-i18n="backupExportDesc">Baixa suas preferências e regras por domínio em JSON.</small>
+                  </div>
+                  <div class="setting-control">
+                    <button type="button" id="btn-export-opts" class="btn secondary sm" data-wpb-icon="download">
+                      <span class="wpb-btn-label" data-i18n="btnExportOpts">Exportar Opções</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label data-i18n="backupImportTitle">Importar</label></div>
+                    <small class="setting-desc" data-i18n="backupImportDesc">Restaura preferências e regras a partir de um arquivo JSON.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="btn secondary sm file-label">
+                      <span data-i18n="btnImportOpts">Importar Opções</span>
+                      <input type="file" id="input-import-opts" accept="application/json" hidden>
+                    </label>
+                  </div>
+                </div>
+                <div class="setting-row setting-row-danger">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label data-i18n="backupResetTitle">Restaurar</label></div>
+                    <small class="setting-desc" data-i18n="backupResetDesc">Retorna todas as configurações para os valores de fábrica.</small>
+                  </div>
+                  <div class="setting-control">
+                    <button type="button" id="btn-reset-all-opts" class="btn danger sm" data-i18n="btnResetAllOpts">Restaurar Tudo</button>
+                  </div>
                 </div>
               </div>
             </section>

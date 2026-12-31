@@ -411,8 +411,9 @@ body {
 
 .tab-btn[aria-selected="true"],
 .tab-btn.active {
-  background: var(--accent-fill);
-  color: var(--accent-fill-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
 }
 
 .tab-btn:focus-visible {
@@ -869,8 +870,8 @@ textarea:disabled {
 
 .seg-btn.active,
 .seg-filter-btn.active {
-  background: var(--accent-fill);
-  color: var(--accent-fill-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
 }
 
 .wpb-stepper {
@@ -991,8 +992,8 @@ textarea:disabled {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3);
-  margin-bottom: var(--space-5);
+  padding: 8px 10px;
+  margin-bottom: var(--space-4);
 }
 
 .url-bar-actions {
@@ -1020,13 +1021,14 @@ textarea:disabled {
 .pack-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 10px;
+  padding: 14px;
 }
 
 .pack-cover-col {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 8px;
 }
 
 .cover-header {
@@ -1090,7 +1092,7 @@ textarea:disabled {
 }
 
 .cover-box {
-  width: 224px;
+  width: 168px;
   max-width: 100%;
   aspect-ratio: 2 / 3;
   border-radius: var(--radius-md);
@@ -1155,7 +1157,7 @@ textarea:disabled {
 .pack-controls-col {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 10px;
 }
 
 .pack-select-row {
@@ -1217,8 +1219,9 @@ textarea:disabled {
 }
 
 .mode-fieldset .radio-card:has(input:checked) {
-  background: var(--accent-fill);
-  color: var(--accent-fill-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 36%, transparent);
 }
 
 .safe-mode-card {
@@ -1379,9 +1382,9 @@ progress {
 }
 
 .vol-chip.selected {
-  background: var(--accent-fill);
-  border-color: var(--accent-fill);
-  color: var(--accent-fill-text);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--accent-soft-text);
 }
 
 .vol-chip.partial {
@@ -1759,10 +1762,10 @@ progress {
 .lib-filter-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: var(--space-3);
-  padding: 10px 14px;
+  padding: 2px 0 4px;
 }
 
 .library-grid {
@@ -1802,12 +1805,13 @@ progress {
 
 .lib-card-body {
   display: flex;
+  align-items: flex-start;
   gap: var(--space-3);
   min-width: 0;
 }
 
 .lib-cover {
-  width: 60px;
+  width: 56px;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border-radius: var(--radius-sm);
@@ -1816,11 +1820,28 @@ progress {
   flex-shrink: 0;
 }
 
+.lib-cover-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--muted);
+  padding: 4px;
+}
+
 .lib-info {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+}
+
+.lib-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .lib-title {
@@ -1828,31 +1849,30 @@ progress {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.lib-source-badge,
-.lib-status-pill {
-  display: inline-flex;
+.lib-title-row {
+  display: flex;
   align-items: center;
-  width: fit-content;
-  padding: 1px 7px;
-  border-radius: var(--radius-full);
-  font-size: 11.5px;
-  font-weight: 600;
-  background: var(--surface-highest);
-  color: var(--muted);
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
 }
-
-.lib-status-pill.ok { background: var(--success-bg); color: var(--success-text); }
-.lib-status-pill.has-updates { background: var(--warn-bg); color: var(--warn-text); }
 
 .lib-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
-  padding-top: var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--border);
+}
+
+.lib-remove-btn {
+  margin-left: auto;
 }
 
 /* ==========================================================================
@@ -1935,8 +1955,9 @@ progress {
 }
 
 .settings-nav-item.active {
-  background: var(--accent-fill);
-  color: var(--accent-fill-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
 .settings-content {
@@ -2012,8 +2033,8 @@ progress {
 }
 
 .subtab-pill.active {
-  background: var(--accent-fill);
-  color: var(--accent-fill-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
 }
 
 .settings-rows-card {
@@ -2085,8 +2106,8 @@ progress {
   align-items: center;
   padding: 1px 8px;
   border-radius: var(--radius-full);
-  background: var(--accent-fill);
-  color: var(--accent-fill-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
   font-size: 11px;
   font-weight: 600;
 }
@@ -2109,6 +2130,47 @@ progress {
 .settings-shell:not(.settings-show-advanced):not(.settings-is-searching) [data-advanced="true"] {
   display: none;
 }
+
+.settings-advanced-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-low);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--motion-fast), color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.settings-advanced-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent-soft-text);
+  background: var(--accent-soft);
+}
+
+.setting-row-danger {
+  background: color-mix(in srgb, var(--danger) 5%, transparent);
+}
+
+.lib-source-badge,
+.lib-status-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--surface-highest);
+  color: var(--muted);
+}
+
+.lib-status-pill.ok { background: var(--success-bg); color: var(--success-text); }
+.lib-status-pill.has-updates { background: var(--warn-bg); color: var(--warn-text); }
 
 .settings-accordion {
   padding: 0;
@@ -2525,8 +2587,8 @@ dialog::backdrop {
 }
 
 .merge-mode-pill:has(input:checked) {
-  background: var(--accent-fill);
-  color: var(--accent-fill-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
 }
 
 .merge-mode-pill:focus-within {

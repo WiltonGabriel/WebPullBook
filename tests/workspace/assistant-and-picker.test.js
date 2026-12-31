@@ -120,15 +120,18 @@ test('buildGitHubParserIssueUrl populates 04_parser_support.yml parameters respe
   assert.equal(withoutUrl.searchParams.get('index_url'), null);
 });
 
-test('Mandatory 1st-chapter URL section shows below More Metadata for Universal Smart Extractor and clears notice on input', () => {
+test('1st-chapter URL section lives inside Assistant card for Universal Smart Extractor and hides notice when chapters exist', () => {
   mountRealWorkspaceBody();
   applyI18nToDom('pt');
   wireSmartAssistantEvents();
 
+  const assistantCard = globalThis.document.getElementById('smart-assistant-card');
   const seedSection = globalThis.document.getElementById('smart-seed-section');
   const notice = globalThis.document.getElementById('smart-seed-required-notice');
   const firstInput = globalThis.document.getElementById('smart-first-url');
+  assert.equal(assistantCard.contains(seedSection), true);
 
+  state.chapters = [];
   state.activeParser = genericHtmlParser;
   state.metadata = { ...state.metadata, isMergedTabs: false };
   state.options.smartFirstChapterUrl = '';
@@ -145,6 +148,10 @@ test('Mandatory 1st-chapter URL section shows below More Metadata for Universal 
   firstInput.value = '';
   firstInput.dispatchEvent(new EventCtor('input'));
   assert.equal(notice.classList.contains('hidden'), false);
+
+  state.chapters = [{ url: 'https://scans.example/series/obra/cap-1', displayTitle: 'Cap 1', included: true }];
+  renderSmartAssistant();
+  assert.equal(notice.classList.contains('hidden'), true);
 
   state.activeParser = novelBinParser;
   renderSmartAssistant();
