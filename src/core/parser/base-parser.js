@@ -1,6 +1,7 @@
 /**
  * Abstract BaseParser (Template Method) and chapter download/sanitization helper.
  */
+import { extractChapterIllustrations } from '../cache-store.js';
 import { HtmlSanitizer, extractHiddenClassesFromStyles, serializeChapterXhtml } from '../sanitizer/sanitizer.js';
 import {
   extractChapterWithDeclarativeRule,
@@ -734,6 +735,13 @@ export class BaseParser {
         }
       : null;
 
+    const illustrations = extractChapterIllustrations(sanitized.nodes, {
+      images: sanitized.images,
+      chapterIndex: chapter?.index || 0,
+      chapterTitle: extracted.chapterTitle || chapter?.displayTitle || '',
+      chapterUrl: chapter?.url || ''
+    });
+
     return {
       chapter,
       chapterTitle: extracted.chapterTitle,
@@ -743,6 +751,7 @@ export class BaseParser {
       ...(puaInfo.isObfuscated ? { hasFontObfuscation: true } : {}),
       ...(pageMetadata ? { pageMetadata } : {}),
       ...sanitized,
+      illustrations,
       serialize(stylesheetHref, epub3, { popupFootnotes = false } = {}) {
         return serializeChapterXhtml({
           title: extracted.chapterTitle,
