@@ -31,6 +31,7 @@ import {
   updateReaderPresetWarning,
   updateTypographyPreview
 } from './options-previews-ui.js';
+import { refreshSettingsIndicators } from './settings-nav-ui.js';
 
 export {
   applyThemeChoice,
@@ -149,6 +150,9 @@ export function syncOptionsToUi() {
   if ($('opt-smart-include-sidebar')) $('opt-smart-include-sidebar').checked = o.smartIncludeSidebar !== false;
   if ($('opt-smart-autofill-selectors')) $('opt-smart-autofill-selectors').checked = o.smartAutoFillSelectors !== false;
   if ($('opt-ai-enabled')) $('opt-ai-enabled').checked = Boolean(o.aiEnabled);
+  const depthVal = o.aiDepthMode === 'deep' ? 'deep' : 'eco';
+  if ($('opt-ai-depth-mode')) $('opt-ai-depth-mode').value = depthVal;
+  if ($('ai-depth-mode-quick')) $('ai-depth-mode-quick').value = depthVal;
   if ($('opt-ai-provider')) $('opt-ai-provider').value = AI_PROVIDERS[o.aiProvider] ? o.aiProvider : 'gemini';
   if ($('opt-ai-model')) $('opt-ai-model').value = o.aiModel ?? '';
   if ($('opt-ai-base-url')) $('opt-ai-base-url').value = o.aiBaseUrl || '';
@@ -207,6 +211,7 @@ export function syncOptionsToUi() {
   updatePathPreview();
   updateEndPagePreview();
   updateCoverPreview();
+  refreshSettingsIndicators();
 }
 
 export function readOptionsFromUi({ markCustom = false, markExtractionCustom = false } = {}) {
@@ -304,7 +309,10 @@ export function readOptionsFromUi({ markCustom = false, markExtractionCustom = f
     aiApiKey: String(state.options.aiApiKey || '').trim(),
     aiBaseUrl: ($('opt-ai-base-url')?.value ?? state.options.aiBaseUrl ?? '').trim(),
     aiModel: ($('opt-ai-model')?.value ?? state.options.aiModel ?? '').trim(),
-    aiDepthMode: state.options.aiDepthMode === 'deep' ? 'deep' : 'eco',
+    aiDepthMode:
+      ($('opt-ai-depth-mode')?.value || $('ai-depth-mode-quick')?.value || state.options.aiDepthMode) === 'deep'
+        ? 'deep'
+        : 'eco',
     customListSelector: $('opt-list-selector').value.trim(),
     customContentSelector: $('opt-content-selector').value.trim(),
     customExcludeSelector: $('opt-exclude-selector').value.trim(),

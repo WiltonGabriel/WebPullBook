@@ -1,6 +1,6 @@
 import { normalizeUrl, sleep } from '../../core/parser-engine.js';
 import { loadSeriesWithParser } from '../../parsers/index.js';
-import { createIconButtonContent, setButtonLabel } from '../icons.js';
+import { createIcon, createIconButtonContent, setButtonLabel } from '../icons.js';
 import {
   $,
   getCurrentSeriesKey,
@@ -39,22 +39,25 @@ export function renderLibrary() {
     card.className = 'lib-card';
     card.dataset.origin = origin.domain;
 
+    const cardTop = document.createElement('div');
+    cardTop.className = 'lib-card-body';
+
     const safeCoverUrl = sanitizeCoverPreviewUrl(item.coverUrl);
     if (safeCoverUrl) {
       const img = document.createElement('img');
       img.className = 'lib-cover';
       img.src = safeCoverUrl;
       img.alt = '';
-      card.appendChild(img);
+      cardTop.appendChild(img);
     } else {
       const noCov = document.createElement('div');
-      noCov.className = 'lib-cover';
+      noCov.className = 'lib-cover lib-cover-empty';
       noCov.textContent = t('noCover');
-      card.appendChild(noCov);
+      cardTop.appendChild(noCov);
     }
 
     const body = document.createElement('div');
-    body.className = 'lib-body';
+    body.className = 'lib-info';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'lib-title-row';
@@ -67,7 +70,7 @@ export function renderLibrary() {
 
     if (typeof item.newChaptersCount === 'number' && item.lastCheckedAt) {
       const statusPill = document.createElement('span');
-      statusPill.className = `pill lib-status-pill ${item.newChaptersCount > 0 ? 'ok' : 'muted'}`;
+      statusPill.className = `pill lib-status-pill ${item.newChaptersCount > 0 ? 'has-updates' : 'ok'}`;
       statusPill.textContent =
         item.newChaptersCount > 0
           ? t('libStatusNewCount', { count: item.newChaptersCount })
@@ -92,20 +95,22 @@ export function renderLibrary() {
 
     const btnCheckNew = document.createElement('button');
     btnCheckNew.type = 'button';
-    btnCheckNew.className = 'btn primary sm';
-    createIconButtonContent(btnCheckNew, 'refresh', t('btnLibCheckNew'), { size: 14 });
+    btnCheckNew.className = 'btn secondary sm';
+    createIconButtonContent(btnCheckNew, 'refresh', t('btnLibCheckNew'), { size: 13 });
     btnCheckNew.addEventListener('click', () => handleCheckLibrarySeries(item, true));
 
     const btnOpen = document.createElement('button');
     btnOpen.type = 'button';
-    btnOpen.className = 'btn secondary sm';
+    btnOpen.className = 'btn ghost sm';
     btnOpen.textContent = t('btnLibOpen');
     btnOpen.addEventListener('click', () => handleCheckLibrarySeries(item, false));
 
     const btnRemove = document.createElement('button');
     btnRemove.type = 'button';
-    btnRemove.className = 'btn ghost sm';
-    createIconButtonContent(btnRemove, 'trash', t('btnLibRemove'), { size: 14 });
+    btnRemove.className = 'btn ghost sm icon-danger lib-remove-btn';
+    btnRemove.appendChild(createIcon('trash', { size: 14 }));
+    btnRemove.title = t('btnLibRemove');
+    btnRemove.setAttribute('aria-label', `${t('btnLibRemove')}: ${item.title || item.startingUrl}`);
     btnRemove.addEventListener('click', () => {
       const title = item.title || item.startingUrl;
       openConfirmModal({
@@ -122,8 +127,9 @@ export function renderLibrary() {
     });
 
     actions.append(btnCheckNew, btnOpen, btnRemove);
-    body.append(titleRow, sourceBadge, pMeta, pLast, actions);
-    card.appendChild(body);
+    body.append(titleRow, sourceBadge, pMeta, pLast);
+    cardTop.appendChild(body);
+    card.append(cardTop, actions);
     return card;
   };
 

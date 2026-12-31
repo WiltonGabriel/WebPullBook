@@ -160,10 +160,10 @@ test('Chapters toolbar buttons all render minimalist SVG icons preserved on dyna
   mountRealWorkspaceBody();
   applyStaticIcons(globalThis.document);
 
-  const toolbarButtons = Array.from(globalThis.document.querySelectorAll('.chapters-card .toolbar button'));
-  assert.equal(toolbarButtons.length, 9);
-  for (const btn of toolbarButtons) {
-    assert.ok(btn.querySelector('svg.wpb-icon'), `Expected SVG icon inside toolbar button #${btn.id}`);
+  const menuButtons = Array.from(globalThis.document.querySelectorAll('#chapters-actions-menu .actions-menu-popover button'));
+  assert.equal(menuButtons.length, 6);
+  for (const btn of menuButtons) {
+    assert.ok(btn.querySelector('svg.wpb-icon'), `Expected SVG icon inside menu button #${btn.id}`);
   }
 
   state.chapters = [

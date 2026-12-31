@@ -4,7 +4,7 @@
  */
 import { detectFrontMatterChapterKind } from '../../core/parser-engine.js';
 import { cacheStore, hydrateCachedChapter } from '../../core/cache-store.js';
-import { createIcon, createIconButtonContent, setButtonLabel } from '../icons.js';
+import { createIcon, setButtonLabel } from '../icons.js';
 import { $, getCacheKey, getCurrentSeriesKey, isChapterCached, state, t } from '../state.js';
 import { createExternalLink, jumpToLog, openConfirmModal, showBanner } from '../ui/logger.js';
 import {
@@ -59,15 +59,19 @@ export function populateRangeSelects() {
 
   for (let i = 0; i < state.chapters.length; i++) {
     const ch = state.chapters[i];
-    const label = `${i + 1}. [${ch.volume}] ${ch.displayTitle}`;
+    const titlePart = ch.displayTitle ? ` ${ch.displayTitle}` : '';
+    const label = `${i + 1}.${titlePart}`;
+    const fullTitle = ch.volume ? `${i + 1}. [${ch.volume}]${titlePart}` : label;
     const o1 = document.createElement('option');
     o1.value = String(i);
     o1.textContent = label;
+    o1.title = fullTitle;
     fragFirst.appendChild(o1);
 
     const o2 = document.createElement('option');
     o2.value = String(i);
     o2.textContent = label;
+    o2.title = fullTitle;
     fragLast.appendChild(o2);
   }
 
@@ -472,7 +476,7 @@ function buildChapterRow({ ch, idx }, visPos, { baseExistingVols, lazyVols, isRu
   const previewBtn = document.createElement('button');
   previewBtn.type = 'button';
   previewBtn.className = 'btn ghost sm chap-preview-btn';
-  createIconButtonContent(previewBtn, 'eye', t('btnPreviewShort'), { size: 14 });
+  previewBtn.appendChild(createIcon('eye', { size: 16 }));
   previewBtn.title = t('btnPreviewTitle');
   previewBtn.setAttribute('aria-label', `${t('btnPreviewTitle')}: ${ch.displayTitle}`);
   statusWrap.appendChild(previewBtn);

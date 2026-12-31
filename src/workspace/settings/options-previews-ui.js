@@ -176,6 +176,15 @@ export function updateAiProviderFieldsUi() {
   }
   if (baseEl) {
     baseEl.placeholder = cfg.defaultBaseUrl;
+    const baseWrap = baseEl.closest('.field');
+    if (baseWrap) {
+      const isLocal = cfg.id === 'ollama' || cfg.id === 'local-openai';
+      if (isLocal) {
+        baseWrap.removeAttribute('data-advanced');
+      } else {
+        baseWrap.setAttribute('data-advanced', 'true');
+      }
+    }
   }
   if (keyEl) {
     keyEl.disabled = keyDisabled;

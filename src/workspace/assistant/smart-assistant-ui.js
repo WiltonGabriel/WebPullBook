@@ -84,8 +84,9 @@ export function updateSmartSeedUi() {
     firstInput.value = state.options.smartFirstChapterUrl || '';
   }
   const hasSeed = Boolean((firstInput?.value || state.options.smartFirstChapterUrl || '').trim());
+  const hasChapters = Array.isArray(state.chapters) && state.chapters.length > 0;
   if (notice) {
-    notice.classList.toggle('hidden', hasSeed);
+    notice.classList.toggle('hidden', hasSeed || hasChapters);
   }
 }
 

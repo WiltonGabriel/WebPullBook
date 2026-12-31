@@ -13,34 +13,9 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <img src="../../icons/icon.svg" alt="" class="brand-icon" width="32" height="32">
-        <div>
-          <h1>WebPullBook</h1>
-          <p class="brand-sub" data-i18n="brandSub">Converta páginas da web, livros em capítulos e abas abertas em e-books offline</p>
-        </div>
+        <img src="../../icons/icon.svg" alt="" class="brand-icon" width="28" height="28">
+        <h1>WebPullBook</h1>
       </div>
-
-      <form id="load-series-form" class="url-bar">
-        <label for="starting-url" class="sr-only" data-i18n="urlLabel">URL da página da obra ou capítulo</label>
-        <input
-          id="starting-url"
-          type="url"
-          placeholder="https://example.com/series/minha-obra/"
-          data-i18n-placeholder="urlPlaceholder"
-          required
-        >
-        <button type="submit" id="btn-load-series" class="btn primary" data-wpb-icon="refresh">
-          <span class="wpb-btn-label" data-i18n="btnLoadSeries">Carregar Obra</span>
-        </button>
-        <button
-          type="button"
-          id="btn-merge-tabs"
-          class="btn secondary"
-          data-i18n="btnMergeTabs"
-          data-i18n-title="btnMergeTabsTitle"
-          title="Capturar abas abertas da janela atual como capítulos (estilo EpubPress)"
-        >Juntar Abas</button>
-      </form>
 
       <div class="topbar-right">
         <div class="tabs-scroll-shell" id="tabs-scroll-shell">
@@ -75,8 +50,38 @@
     <div id="status-banner" class="banner hidden" role="status" aria-live="polite"></div>
     <section id="export-report" class="export-report hidden" aria-live="polite"></section>
 
-    <!-- TAB 1: MAIN -->
+    <!-- TAB 1: OBRA -->
     <section id="tab-main" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-main">
+      <form id="load-series-form" class="card url-bar-card">
+        <div class="input-icon-wrap grow">
+          <span class="input-icon-lead" data-wpb-icon="link" data-wpb-icon-only="true" aria-hidden="true"></span>
+          <label for="starting-url" class="sr-only" data-i18n="urlLabel">URL da página da obra ou capítulo</label>
+          <input
+            id="starting-url"
+            class="mono-input"
+            type="url"
+            placeholder="https://example.com/series/minha-obra/"
+            data-i18n-placeholder="urlPlaceholder"
+            required
+          >
+        </div>
+        <div class="url-bar-actions">
+          <button type="submit" id="btn-load-series" class="btn secondary" data-wpb-icon="download">
+            <span class="wpb-btn-label" data-i18n="btnLoadSeries">Carregar</span>
+          </button>
+          <button
+            type="button"
+            id="btn-merge-tabs"
+            class="btn secondary"
+            data-wpb-icon="layers"
+            data-i18n-title="btnMergeTabsTitle"
+            title="Capturar abas abertas da janela atual como capítulos (estilo EpubPress)"
+          >
+            <span class="wpb-btn-label" data-i18n="btnMergeTabs">Abas</span>
+          </button>
+        </div>
+      </form>
+
       <section id="batch-queue-bar" class="card batch-queue-bar hidden" aria-live="polite">
         <div class="batch-queue-head">
           <div>
@@ -95,75 +100,136 @@
       </section>
 
       <div class="main-layout">
-        <!-- Cover + Pack Card -->
+        <!-- Coluna Esquerda: Capa / Ilustrações e Exportação -->
         <aside class="card pack-card">
           <div class="pack-cover-col">
-            <div class="cover-box">
-              <img id="cover-preview" data-i18n-alt="altCoverPreview" alt="Prévia da capa" hidden>
-              <div id="cover-placeholder" class="cover-placeholder" data-i18n="noCover">Sem capa</div>
-              <button type="button" id="btn-edit-cover" class="cover-edit-fab hidden" data-wpb-icon="crop" data-wpb-icon-only="true" data-i18n-title="btnEditCover" data-i18n-aria="btnEditCover" title="Editar capa" aria-label="Editar capa"></button>
+            <div class="cover-header">
+              <button
+                type="button"
+                id="btn-toggle-cover-mode"
+                class="cover-mode-toggle"
+                data-i18n-title="btnSwitchToIllustrationsTitle"
+                title="Alternar para Ilustrações"
+                aria-pressed="false"
+              >
+                <span id="cover-mode-label" data-i18n="coverHeading">Capa</span>
+                <span class="cover-mode-swap" data-wpb-icon="swap-horiz" data-wpb-icon-only="true" aria-hidden="true"></span>
+              </button>
+              <span id="cover-resolution-badge" class="cover-res-badge tabular-nums hidden"></span>
             </div>
-            <div class="cover-actions">
-              <button type="button" id="btn-upload-cover" class="btn ghost sm" data-i18n="btnUploadCover">Enviar Capa</button>
-              <button type="button" id="btn-generate-cover" class="btn ghost sm" data-i18n="btnGenerateCover">Gerar Capa</button>
-              <button type="button" id="btn-reload-cover" class="btn ghost sm" data-wpb-icon="refresh">
-                <span class="wpb-btn-label" data-i18n="btnReloadCover">Recarregar Capa</span>
-              </button>
-              <button type="button" id="btn-clear-cover" class="btn ghost sm" data-wpb-icon="trash">
-                <span class="wpb-btn-label" data-i18n="btnClearCover">Limpar Capa</span>
-              </button>
+
+            <div id="illustrations-bar" class="illustrations-bar hidden" aria-live="polite">
+              <span id="illustrations-counter" class="tabular-nums">0 / 0</span>
+              <span id="illustrations-origin" class="muted sm"></span>
+            </div>
+
+            <div class="cover-stage" id="cover-stage">
+              <button
+                type="button"
+                id="btn-illus-prev"
+                class="btn secondary sm illus-nav-btn hidden"
+                data-wpb-icon="chevron-left"
+                data-wpb-icon-only="true"
+                data-i18n-title="btnIllusPrev"
+                data-i18n-aria="btnIllusPrev"
+                title="Ilustração anterior"
+                aria-label="Ilustração anterior"
+              ></button>
+
+              <div class="cover-box">
+                <img id="cover-preview" data-i18n-alt="altCoverPreview" alt="Prévia da capa" hidden>
+                <div id="cover-placeholder" class="cover-placeholder" data-i18n="noCover">Sem capa</div>
+              </div>
+
+              <button
+                type="button"
+                id="btn-illus-next"
+                class="btn secondary sm illus-nav-btn hidden"
+                data-wpb-icon="chevron-right"
+                data-wpb-icon-only="true"
+                data-i18n-title="btnIllusNext"
+                data-i18n-aria="btnIllusNext"
+                title="Próxima ilustração"
+                aria-label="Próxima ilustração"
+              ></button>
+            </div>
+
+            <div id="cover-mode-actions" class="cover-icon-strip">
+              <button type="button" id="btn-upload-cover" class="btn ghost sm" data-wpb-icon="upload" data-wpb-icon-only="true" data-i18n-title="btnUploadCover" data-i18n-aria="btnUploadCover" title="Enviar Capa" aria-label="Enviar Capa"></button>
+              <button type="button" id="btn-generate-cover" class="btn ghost sm" data-wpb-icon="sparkles" data-wpb-icon-only="true" data-i18n-title="btnGenerateCover" data-i18n-aria="btnGenerateCover" title="Gerar Capa" aria-label="Gerar Capa"></button>
+              <button type="button" id="btn-reload-cover" class="btn ghost sm" data-wpb-icon="refresh" data-wpb-icon-only="true" data-i18n-title="btnReloadCover" data-i18n-aria="btnReloadCover" title="Recarregar Capa" aria-label="Recarregar Capa"></button>
+              <button type="button" id="btn-clear-cover" class="btn ghost sm icon-danger" data-wpb-icon="trash" data-wpb-icon-only="true" data-i18n-title="btnClearCover" data-i18n-aria="btnClearCover" title="Limpar Capa" aria-label="Limpar Capa"></button>
+              <button type="button" id="btn-edit-cover" class="btn ghost sm hidden" data-wpb-icon="pencil" data-wpb-icon-only="true" data-i18n-title="btnEditCover" data-i18n-aria="btnEditCover" title="Editar capa" aria-label="Editar capa"></button>
               <input type="file" id="input-upload-cover" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
             </div>
+
+            <div id="illustrations-mode-actions" class="illus-actions-strip hidden">
+              <button type="button" id="btn-illus-set-cover" class="btn secondary sm grow" data-wpb-icon="bookmark">
+                <span class="wpb-btn-label" data-i18n="btnIllusSetCover">Definir capa</span>
+              </button>
+              <button type="button" id="btn-illus-open-source" class="btn secondary sm" data-wpb-icon="search" data-wpb-icon-only="true" data-i18n-title="btnIllusOpenSource" data-i18n-aria="btnIllusOpenSource" title="Abrir página no site" aria-label="Abrir página no site"></button>
+              <button type="button" id="btn-illus-edit" class="btn secondary sm" data-wpb-icon="pencil" data-wpb-icon-only="true" data-i18n-title="btnEditCover" data-i18n-aria="btnEditCover" title="Editar capa" aria-label="Editar capa"></button>
+            </div>
+
             <p id="cover-format-note" class="inline-warn-note hidden" role="note" data-i18n="coverWebpWarning">
               Capa em formato WebP/AVIF pode falhar em alguns leitores EPUB. Ative "Converter capa para JPEG" em Configurações.
             </p>
           </div>
 
+          <hr class="pack-divider">
+
           <div class="pack-controls-col">
-            <div class="field mt-sm">
-              <label for="reader-preset" data-i18n="labelReaderPreset">Perfil de Exportação</label>
-              <select id="reader-preset">
-                <option value="standard" data-i18n="presetStandard">Padrão</option>
-                <option value="compact" data-i18n="presetCompact">Compacto</option>
-                <option value="textonly" data-i18n="presetTextOnly">Somente Texto</option>
-                <option value="compat" data-i18n="presetCompat" data-i18n-title="presetLegacyTitle" title="Recomendado apenas para aparelhos antigos ou leitores que não abrem livros modernos">Compatibilidade</option>
-                <option value="custom" data-i18n="presetCustom">Personalizado</option>
-              </select>
-              <p id="reader-preset-summary" class="preset-summary-note muted sm"></p>
-              <p id="legacy-preset-warning" class="inline-warn-note hidden" role="note" data-i18n="presetLegacyWarning">
-                Gera EPUB 2 clássico (recursos modernos limitados). Use apenas em leitores antigos.
-              </p>
+            <div class="pack-select-row">
+              <div class="field">
+                <label for="reader-preset" data-i18n="labelReaderPreset">Perfil</label>
+                <select id="reader-preset">
+                  <option value="standard" data-i18n="presetStandard">Padrão</option>
+                  <option value="compact" data-i18n="presetCompact">Compacto</option>
+                  <option value="textonly" data-i18n="presetTextOnly">Somente Texto</option>
+                  <option value="compat" data-i18n="presetCompat" data-i18n-title="presetLegacyTitle" title="Recomendado apenas para aparelhos antigos ou leitores que não abrem livros modernos">Compatibilidade</option>
+                  <option value="custom" data-i18n="presetCustom">Personalizado</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="output-format" data-i18n="labelOutputFormat">Formato</label>
+                <select id="output-format">
+                  <option value="epub" data-i18n="formatEpub">EPUB</option>
+                  <option value="cbz" data-i18n="formatCbz">CBZ</option>
+                  <option value="pdf" data-i18n="formatPdf">PDF</option>
+                  <option value="html" data-i18n="formatHtml">HTML Único</option>
+                  <option value="md" data-i18n="formatMd">Markdown</option>
+                  <option value="txt" data-i18n="formatTxt">Texto Puro</option>
+                </select>
+              </div>
             </div>
+            <p id="reader-preset-summary" class="preset-summary-note muted sm"></p>
+            <p id="legacy-preset-warning" class="inline-warn-note hidden" role="note" data-i18n="presetLegacyWarning">
+              Gera EPUB 2 clássico (recursos modernos limitados). Use apenas em leitores antigos.
+            </p>
 
-            <div class="field mt-sm">
-              <label for="output-format" data-i18n="labelOutputFormat">Formato de Saída</label>
-              <select id="output-format">
-                <option value="epub" data-i18n="formatEpub">EPUB</option>
-                <option value="cbz" data-i18n="formatCbz">CBZ</option>
-                <option value="pdf" data-i18n="formatPdf">PDF</option>
-                <option value="html" data-i18n="formatHtml">HTML Único</option>
-                <option value="md" data-i18n="formatMd">Markdown</option>
-                <option value="txt" data-i18n="formatTxt">Texto Puro</option>
-              </select>
+            <div class="pack-mode-row">
+              <span class="pack-mode-label" data-i18n="legendPackMode">Saída</span>
+              <fieldset class="mode-fieldset mode-segmented">
+                <legend class="sr-only" data-i18n="legendPackMode">Saída</legend>
+                <label class="radio-card">
+                  <input type="radio" name="pack-mode" value="by-volume" checked>
+                  <strong data-i18n="modeByVolumeTitle">Volumes</strong>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="pack-mode" value="single">
+                  <strong data-i18n="modeSingleTitle">Único</strong>
+                </label>
+              </fieldset>
             </div>
-
-            <fieldset class="mode-fieldset mode-segmented">
-              <legend data-i18n="legendPackMode">Modo de Saída</legend>
-              <label class="radio-card">
-                <input type="radio" name="pack-mode" value="by-volume" checked>
-                <strong data-i18n="modeByVolumeTitle">Por Volume</strong>
-              </label>
-              <label class="radio-card">
-                <input type="radio" name="pack-mode" value="single">
-                <strong data-i18n="modeSingleTitle">Arquivo Único</strong>
-              </label>
-            </fieldset>
 
             <label class="safe-mode-card">
-              <input type="checkbox" id="opt-safe-mode-quick">
-              <span>
+              <span class="safe-mode-copy">
                 <strong data-i18n="safeModeQuickTitle">Modo Seguro</strong>
-                <small data-i18n="safeModeQuickDesc">Reduz a velocidade para evitar bloqueios. Pode alternar durante o download.</small>
+                <small data-i18n="safeModeQuickDesc">Pausas entre capítulos para evitar bloqueio.</small>
+              </span>
+              <span class="wpb-switch">
+                <input type="checkbox" id="opt-safe-mode-quick">
+                <span class="wpb-switch-track" aria-hidden="true"></span>
               </span>
             </label>
 
@@ -173,15 +239,15 @@
               </button>
               <button type="button" id="btn-retry-failed" class="btn secondary hidden">Tentar Falhos (0)</button>
               <div id="run-controls" class="run-controls">
-                <button type="button" id="btn-pause" class="btn secondary" disabled data-i18n="btnPause">Pausar</button>
-                <button type="button" id="btn-cancel" class="btn danger" disabled data-i18n="btnCancel">Cancelar</button>
+                <button type="button" id="btn-pause" class="btn quiet-control sm" disabled data-i18n="btnPause">Pausar</button>
+                <button type="button" id="btn-cancel" class="btn quiet-control danger-when-active sm" disabled data-i18n="btnCancel">Cancelar</button>
               </div>
             </div>
 
             <div id="progress-box" class="progress-box hidden">
               <div class="progress-head">
                 <span id="progress-label" data-i18n="progressPreparing">Preparando...</span>
-                <span id="progress-pct">0%</span>
+                <span id="progress-pct" class="tabular-nums">0%</span>
               </div>
               <progress id="progress-bar" max="100" value="0"></progress>
               <p id="progress-detail" class="muted sm"></p>
@@ -189,113 +255,105 @@
           </div>
         </aside>
 
+        <!-- Coluna Direita: Metadados, Volumes e Capítulos (cards separados) -->
         <div class="main-content-col">
-          <!-- Metadata Card -->
+          <!-- Card 1: Metadados -->
           <section class="card meta-card">
-          <div class="card-header">
-            <h2 data-i18n="metaHeading">Metadados da Obra</h2>
-            <div class="row-gap">
-              <button type="button" id="btn-save-library" class="btn secondary sm" data-i18n="btnSaveLibrary">Salvar na Biblioteca</button>
-              <button type="button" id="btn-reset-series" class="btn ghost sm" data-wpb-icon="rotate-cw" disabled>
-                <span class="wpb-btn-label" data-i18n="btnResetSeries">Limpar Obra</span>
-              </button>
-              <span id="parser-badge" class="pill">Parser: Auto</span>
-              <span id="series-status-pill" class="pill muted" data-i18n="statusWaitingUrl">Aguardando URL</span>
-            </div>
-          </div>
-
-          <div id="active-domain-rule-bar" class="active-domain-rule-bar hidden" role="region" aria-live="polite"></div>
-
-          <div class="form-grid">
-            <div class="field span-2">
-              <label for="meta-title" data-i18n="labelTitle">Título</label>
-              <input id="meta-title" type="text" placeholder="Título do livro" data-i18n-placeholder="placeholderTitle">
-            </div>
-
-            <div class="field">
-              <label for="meta-author" data-i18n="labelAuthor">Autor</label>
-              <input id="meta-author" type="text" placeholder="Nome do autor" data-i18n-placeholder="placeholderAuthor">
-            </div>
-
-            <div class="field">
-              <label for="meta-language" data-i18n="labelLanguage">Idioma</label>
-              <input id="meta-language" type="text" value="pt" placeholder="pt">
-            </div>
-
-            <div class="field">
-              <label for="meta-filename" data-i18n="labelFilename">Nome base do arquivo</label>
-              <input id="meta-filename" type="text" placeholder="nome-do-arquivo" data-i18n-placeholder="placeholderFilename">
-            </div>
-
-            <div class="field">
-              <label for="meta-cover-url" data-i18n="labelCoverUrl">URL da Imagem de Capa</label>
-              <input id="meta-cover-url" type="url" placeholder="https://...">
-            </div>
-          </div>
-
-          <details class="more-meta">
-            <summary data-i18n="moreMetaSummary">Mais metadados</summary>
-            <div class="form-grid mt-sm">
-              <div class="field span-2">
-                <label for="meta-genres" data-i18n="labelGenres">Gêneros</label>
-                <input id="meta-genres" type="text" placeholder="Ação, Fantasia..." data-i18n-placeholder="placeholderGenres">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 data-i18n="metaHeading">Metadados</h2>
+                <span id="parser-badge" class="pill neutral">Auto</span>
+                <span id="series-status-pill" class="pill status-pill muted" data-i18n="statusWaitingUrl">Aguardando URL</span>
               </div>
-              <div class="field span-2">
-                <label for="meta-synopsis" data-i18n="labelSynopsis">Sinopse</label>
-                <textarea id="meta-synopsis" rows="4" placeholder="Sinopse da obra..." data-i18n-placeholder="placeholderSynopsis"></textarea>
-              </div>
-              <div class="field span-2">
-                <label for="meta-replacements" data-i18n="labelTextReplacements">Substituir texto / Glossário (uma regra por linha)</label>
-                <textarea id="meta-replacements" rows="3" placeholder="Ex.: Nome Antigo =&gt; Nome Novo&#10;/TL Note:.*/i =&gt;" data-i18n-placeholder="placeholderTextReplacements"></textarea>
+              <div class="row-gap">
+                <button type="button" id="btn-save-library" class="btn secondary sm" data-wpb-icon="bookmark">
+                  <span class="wpb-btn-label" data-i18n="btnSaveLibrary">Salvar</span>
+                </button>
+                <button type="button" id="btn-reset-series" class="btn ghost sm" disabled>
+                  <span class="wpb-btn-label" data-i18n="btnResetSeries">Limpar</span>
+                </button>
               </div>
             </div>
-          </details>
 
-          <div id="smart-seed-section" class="smart-seed-section hidden">
-            <div id="smart-seed-required-notice" class="smart-seed-notice" role="status" aria-live="polite" data-i18n="smartFirstUrlRequiredNotice">
-              Por favor, coloque também a URL do primeiro capítulo.
-            </div>
-            <div class="field">
-              <label for="smart-first-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo</label>
-              <div class="input-with-picker">
-                <input id="smart-first-url" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
-                <button type="button" id="btn-smart-pick-tab" class="btn ghost sm" data-i18n="btnSmartPickOpenTab">Usar aba aberta</button>
-                <button type="button" id="btn-smart-infer" class="btn primary sm" data-i18n="btnSmartInfer">Localizar capítulos</button>
-              </div>
-              <select id="smart-open-tabs-select" class="hidden mt-xs" data-i18n-aria="smartPickOpenTabPlaceholder" aria-label="Escolher aba aberta"></select>
-            </div>
-          </div>
+            <div id="active-domain-rule-bar" class="active-domain-rule-bar hidden" role="region" aria-live="polite"></div>
 
-          <!-- Volumes section -->
-          <div class="volumes-section">
-            <div class="volumes-header">
-              <div>
-                <h3><span data-i18n="volumesHeading">Volumes</span> <span id="volume-summary" class="muted sm"></span></h3>
-                <p class="muted sm" data-i18n="volumesHint">Clique para marcar/desmarcar volumes (use Ctrl+Clique para avulsos ou Shift+Clique para intervalo).</p>
+            <div class="meta-grid-12">
+              <div class="field col-6">
+                <label for="meta-title" data-i18n="labelTitle">Título</label>
+                <input id="meta-title" type="text" placeholder="Título do livro" data-i18n-placeholder="placeholderTitle">
               </div>
-              <div class="volumes-actions">
-                <button type="button" id="btn-toggle-all-volumes" class="btn secondary sm" data-i18n="btnSelectAll">Selecionar Todos</button>
-                <button type="button" id="btn-filter-clear-vol" class="btn ghost sm hidden" data-i18n="btnShowAllVolumes">Mostrar todos volumes</button>
-                <button type="button" id="btn-redetect-volumes" class="btn secondary sm" data-i18n="btnRedetectVolumes">Tentar Encontrar Volumes</button>
-                <button type="button" id="btn-open-volume-modal" class="btn secondary sm" data-i18n="btnManualVolumes">Definir Volumes Manualmente</button>
+
+              <div class="field col-4">
+                <label for="meta-author" data-i18n="labelAuthor">Autor</label>
+                <input id="meta-author" type="text" placeholder="Nome do autor" data-i18n-placeholder="placeholderAuthor">
+              </div>
+
+              <div class="field col-2">
+                <label for="meta-language" data-i18n="labelLanguage">Idioma</label>
+                <input id="meta-language" class="mono-input" type="text" value="pt" placeholder="pt">
+              </div>
+
+              <div class="field col-5">
+                <label for="meta-filename" data-i18n="labelFilename">Arquivo</label>
+                <input id="meta-filename" class="mono-input" type="text" placeholder="nome-do-arquivo" data-i18n-placeholder="placeholderFilename">
+              </div>
+
+              <div class="field col-7">
+                <label for="meta-cover-url" data-i18n="labelCoverUrl">Capa</label>
+                <input id="meta-cover-url" class="mono-input" type="url" placeholder="https://...">
               </div>
             </div>
-            <div id="volume-chips" class="volume-chips">
-              <span class="muted sm" data-i18n="volumesEmpty">Carregue uma obra para detectar os volumes automaticamente.</span>
-            </div>
-          </div>
+
+            <details class="more-meta">
+              <summary data-i18n="moreMetaSummary">Mais</summary>
+              <div class="meta-grid-12 mt-sm">
+                <div class="field col-12">
+                  <label for="meta-genres" data-i18n="labelGenres">Gêneros</label>
+                  <input id="meta-genres" type="text" placeholder="Ação, Fantasia..." data-i18n-placeholder="placeholderGenres">
+                </div>
+                <div class="field col-12">
+                  <label for="meta-synopsis" data-i18n="labelSynopsis">Sinopse</label>
+                  <textarea id="meta-synopsis" rows="3" placeholder="Sinopse da obra..." data-i18n-placeholder="placeholderSynopsis"></textarea>
+                </div>
+                <div class="field col-12">
+                  <label for="meta-replacements" data-i18n="labelTextReplacements">Substituir texto / Glossário (uma regra por linha)</label>
+                  <textarea id="meta-replacements" class="mono-input" rows="3" placeholder="Ex.: Nome Antigo =&gt; Nome Novo&#10;/TL Note:.*/i =&gt;" data-i18n-placeholder="placeholderTextReplacements"></textarea>
+                </div>
+              </div>
+            </details>
           </section>
 
-          <!-- Smart Extractor Assistant Card (opens automatically when uncertain or 0 chapters) -->
+          <!-- Card 2: Volumes (faixa horizontal compacta separada) -->
+          <section class="card volumes-card">
+            <div class="volumes-strip-left">
+              <h2 data-i18n="volumesHeading">Volumes</h2>
+              <span id="volume-summary" class="muted sm tabular-nums sr-only"></span>
+              <div id="volume-chips" class="volume-chips">
+                <span class="muted sm" data-i18n="volumesEmpty">Nenhum volume detectado.</span>
+              </div>
+            </div>
+            <div class="volumes-actions">
+              <button type="button" id="btn-toggle-all-volumes" class="btn ghost sm" data-i18n="btnSelectAll">Selecionar Todos</button>
+              <button type="button" id="btn-filter-clear-vol" class="btn ghost sm hidden" data-i18n="btnShowAllVolumes">Mostrar todos volumes</button>
+              <button type="button" id="btn-open-volume-modal" class="btn secondary sm" data-wpb-icon="plus">
+                <span class="wpb-btn-label" data-i18n="btnManualVolumes">Dividir</span>
+              </button>
+              <button type="button" id="btn-redetect-volumes" class="btn ghost sm" data-wpb-icon="refresh">
+                <span class="wpb-btn-label" data-i18n="btnRedetectVolumes">Detectar</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Assistente Card -->
           <section id="smart-assistant-card" class="card smart-assistant-card hidden" aria-labelledby="smart-assistant-heading">
             <div class="card-header">
-              <div class="row-gap">
+              <div class="card-title-group">
                 <h2 id="smart-assistant-heading" data-i18n="smartAssistantTitle">Assistente de Extração</h2>
-                <span id="smart-assistant-badge" class="pill muted">Aguardando</span>
+                <span id="smart-assistant-badge" class="pill neutral">Aguardando</span>
               </div>
               <button type="button" id="btn-close-smart-assistant" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
             </div>
-            <p class="muted sm mt-xs" data-i18n="smartAssistantIntro">
+            <p class="muted sm" data-i18n="smartAssistantIntro">
               Quando a lista automática ficar em dúvida ou não encontrar capítulos, cole a URL do 1º capítulo ou clique diretamente na página.
             </p>
             <div id="smart-crawl-live-box" class="smart-poll-card hidden mt-sm">
@@ -304,24 +362,39 @@
             </div>
             <div id="smart-poll-area" class="smart-poll-area hidden"></div>
 
+            <div id="smart-seed-section" class="smart-seed-section hidden mt-sm">
+              <div id="smart-seed-required-notice" class="smart-seed-notice" role="status" aria-live="polite" data-i18n="smartFirstUrlRequiredNotice">
+                Por favor, coloque também a URL do primeiro capítulo.
+              </div>
+              <div class="field">
+                <label for="smart-first-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo</label>
+                <div class="input-with-picker">
+                  <input id="smart-first-url" class="mono-input" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
+                  <button type="button" id="btn-smart-pick-tab" class="btn secondary sm" data-i18n="btnSmartPickOpenTab">Usar aba aberta</button>
+                  <button type="button" id="btn-smart-infer" class="btn primary sm" data-i18n="btnSmartInfer">Localizar capítulos</button>
+                </div>
+                <select id="smart-open-tabs-select" class="hidden mt-xs" data-i18n-aria="smartPickOpenTabPlaceholder" aria-label="Escolher aba aberta"></select>
+              </div>
+            </div>
+
             <details id="smart-more-hints" class="more-meta mt-sm">
               <summary data-i18n="summarySmartMoreHints">Pistas extras</summary>
-              <div class="form-grid mt-sm">
-                <div class="field">
+              <div class="meta-grid-12 mt-sm">
+                <div class="field col-6">
                   <label for="smart-second-url" data-i18n="labelSmartSecondUrl">URL do 2º capítulo</label>
-                  <input id="smart-second-url" type="url" placeholder="https://.../capitulo-2" data-i18n-placeholder="placeholderSmartSecondUrl">
+                  <input id="smart-second-url" class="mono-input" type="url" placeholder="https://.../capitulo-2" data-i18n-placeholder="placeholderSmartSecondUrl">
                 </div>
-                <div class="field">
+                <div class="field col-6">
                   <label for="smart-last-url" data-i18n="labelSmartLastUrl">URL do último capítulo</label>
                   <div class="input-with-picker">
-                    <input id="smart-last-url" type="url" placeholder="https://.../capitulo-50" data-i18n-placeholder="placeholderSmartLastUrl">
+                    <input id="smart-last-url" class="mono-input" type="url" placeholder="https://.../capitulo-50" data-i18n-placeholder="placeholderSmartLastUrl">
                     <button type="button" id="btn-smart-generate-range" class="btn secondary sm" data-i18n="btnSmartGenerateRange">Gerar faixa</button>
                   </div>
                 </div>
               </div>
             </details>
 
-            <div class="smart-actions-row mt-sm">
+            <div class="row-gap mt-sm">
               <button type="button" id="btn-smart-visual-assist" class="btn secondary sm" data-wpb-icon="crosshair">
                 <span class="wpb-btn-label" data-i18n="btnSmartVisualAssist">Selecionar na página</span>
               </button>
@@ -333,16 +406,22 @@
             <p id="smart-selector-test-result" class="muted sm mt-sm hidden" role="status" aria-live="polite"></p>
           </section>
 
-          <!-- Dedicated AI Assistant Card -->
+          <!-- IA Assistant Card -->
           <section id="ai-assistant-card" class="card smart-assistant-card hidden" aria-labelledby="ai-assistant-heading">
             <div class="card-header">
-              <div class="row-gap">
-                <h2 id="ai-assistant-heading" data-i18n="aiAssistantTitle">Assistente de IA</h2>
-                <span id="ai-assistant-badge" class="pill muted"></span>
+              <div class="card-title-group">
+                <h2 id="ai-assistant-heading" data-i18n="summaryAiSettings">IA</h2>
+                <span id="ai-assistant-badge" class="pill neutral"></span>
               </div>
-              <button type="button" id="btn-close-ai-assistant" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+              <div class="row-gap">
+                <select id="ai-depth-mode-quick" class="sm-select" data-i18n-aria="labelAiDepthMode" aria-label="Profundidade">
+                  <option value="eco" data-i18n="aiDepthEco">Eco</option>
+                  <option value="deep" data-i18n="aiDepthDeep">Profundo</option>
+                </select>
+                <button type="button" id="btn-close-ai-assistant" class="btn ghost sm" data-wpb-icon="x" data-wpb-icon-only="true" data-i18n-aria="ariaCloseModal" aria-label="Fechar">&times;</button>
+              </div>
             </div>
-            <p class="muted sm mt-xs" data-i18n="aiAssistantCardIntro">
+            <p class="muted sm" data-i18n="aiAssistantCardIntro">
               Envia apenas um resumo estrutural da página ao provedor configurado por você e valida os seletores sugeridos localmente.
             </p>
             <div id="ai-chat-thread" class="ai-chat-thread hidden" aria-live="polite"></div>
@@ -366,153 +445,145 @@
             </div>
             <details id="smart-ai-digest-details" class="more-meta mt-sm hidden">
               <summary data-i18n="summarySmartAiDigest">Ver resumo estrutural enviado à IA</summary>
+              <div class="row-gap mt-xs">
+                <button type="button" id="btn-copy-ai-digest" class="btn secondary sm" data-wpb-icon="copy">
+                  <span class="wpb-btn-label" data-i18n="btnCopyAiDigest">Copiar digest</span>
+                </button>
+              </div>
               <pre id="smart-ai-digest-preview" class="ai-digest-pre mt-xs"></pre>
             </details>
           </section>
 
-          <!-- Chapters Table Card -->
+          <!-- Card 3: Capítulos -->
           <section class="card chapters-card">
-        <div class="chapters-top">
-          <div class="chapters-title-row">
-            <div class="chapters-title-main">
-              <h2 data-i18n="chaptersHeading">Capítulos</h2>
-              <span id="chapter-count-badge" class="pill">0 / 0 selecionados</span>
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 data-i18n="chaptersHeading">Capítulos</h2>
+                <span id="chapter-count-badge" class="pill neutral tabular-nums">0 / 0</span>
+              </div>
+              <div class="row-gap">
+                <button type="button" id="btn-toggle-smart-assistant" class="btn ghost sm" data-wpb-icon="sliders" aria-pressed="false">
+                  <span class="wpb-btn-label" data-i18n="btnToggleSmartAssistant">Assistente</span>
+                </button>
+                <button type="button" id="btn-toggle-ai-assistant" class="btn ghost sm" data-wpb-icon="wand" aria-pressed="false">
+                  <span class="wpb-btn-label" data-i18n="btnToggleAiAssistant">IA</span>
+                </button>
+                <button type="button" id="btn-smart-report-issue" class="btn ghost sm" data-wpb-icon="flag">
+                  <span class="wpb-btn-label" data-i18n="btnSmartReportIssue">Reportar</span>
+                </button>
+              </div>
             </div>
-            <div class="chapters-header-actions">
-              <button type="button" id="btn-toggle-smart-assistant" class="btn ghost sm" data-wpb-icon="sliders" aria-pressed="false">
-                <span class="wpb-btn-label" data-i18n="btnToggleSmartAssistant">Assistente</span>
+
+            <div class="chapters-bar">
+              <div class="chapters-bar-left">
+                <select id="first-chapter" class="range-select tabular-nums" data-i18n-aria="labelFirstChapter" aria-label="Início"></select>
+                <span class="muted">–</span>
+                <select id="last-chapter" class="range-select tabular-nums" data-i18n-aria="labelLastChapter" aria-label="Fim"></select>
+                <div class="input-icon-wrap grow">
+                  <span class="input-icon-lead" data-wpb-icon="search" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <input id="chapter-filter" type="search" placeholder="Filtrar capítulos..." data-i18n-placeholder="placeholderFilter" data-i18n-aria="labelFilter" aria-label="Filtro">
+                </div>
+              </div>
+              <div class="chapters-bar-right">
+                <button type="button" id="btn-reverse-order" class="btn ghost sm" data-i18n="btnReverseOrder">Inverter</button>
+                <button type="button" id="btn-preview-chapter" class="btn ghost sm" data-i18n="btnPreviewChapter">Prévia</button>
+                <button type="button" id="btn-select-failed" class="btn ghost sm hidden" data-i18n="btnSelectFailed">Selecionar Falhos</button>
+                <details id="chapters-actions-menu" class="actions-menu">
+                  <summary class="btn secondary sm">
+                    <span data-i18n="btnChaptersActions">Ações</span>
+                  </summary>
+                  <div class="actions-menu-popover">
+                    <button type="button" id="btn-select-all" class="btn ghost sm" data-wpb-icon="check-square">
+                      <span class="wpb-btn-label" data-i18n="btnSelectAll">Selecionar Todos</span>
+                    </button>
+                    <button type="button" id="btn-unselect-all" class="btn ghost sm" data-wpb-icon="square">
+                      <span class="wpb-btn-label" data-i18n="btnUnselectAll">Desmarcar Todos</span>
+                    </button>
+                    <button type="button" id="btn-remove-unchecked" class="btn ghost sm" disabled data-wpb-icon="trash">
+                      <span class="wpb-btn-label" data-i18n="btnRemoveUnchecked">Remover desmarcados</span>
+                    </button>
+                    <button type="button" id="btn-merge-chapters" class="btn ghost sm" data-wpb-icon="merge">
+                      <span class="wpb-btn-label" data-i18n="btnMergeChapters">Mesclar Marcados</span>
+                    </button>
+                    <button type="button" id="btn-edit-urls" class="btn ghost sm" data-wpb-icon="pencil">
+                      <span class="wpb-btn-label" data-i18n="btnEditUrls">Editar URLs</span>
+                    </button>
+                    <button type="button" id="btn-copy-urls" class="btn ghost sm" data-wpb-icon="copy">
+                      <span class="wpb-btn-label" data-i18n="btnCopyUrls">Copiar URLs</span>
+                    </button>
+                    <label class="checkbox-inline menu-checkbox">
+                      <input type="checkbox" id="toggle-show-urls">
+                      <span data-i18n="toggleShowUrls">Mostrar URLs</span>
+                    </label>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <div id="chapters-undo-bar" class="chapters-undo-bar hidden" role="status" aria-live="polite">
+              <span id="chapters-undo-msg" class="sm"></span>
+              <button type="button" id="btn-undo-remove-chapters" class="btn secondary sm" data-wpb-icon="undo">
+                <span class="wpb-btn-label" data-i18n="btnUndoRemove">Desfazer</span>
               </button>
-              <button type="button" id="btn-toggle-ai-assistant" class="btn ghost sm" data-wpb-icon="wand" aria-pressed="false">
-                <span class="wpb-btn-label" data-i18n="btnToggleAiAssistant">IA</span>
-              </button>
-              <button type="button" id="btn-smart-report-issue" class="btn ghost sm" data-wpb-icon="flag">
-                <span class="wpb-btn-label" data-i18n="btnSmartReportIssue">Reportar site no GitHub</span>
-              </button>
             </div>
-          </div>
 
-          <div class="range-controls">
-            <div class="field inline-field">
-              <label for="first-chapter" data-i18n="labelFirstChapter">Primeiro Capítulo</label>
-              <select id="first-chapter"></select>
+            <div class="table-wrap">
+              <table class="chapters-table">
+                <thead>
+                  <tr>
+                    <th class="col-check"><input type="checkbox" id="master-checkbox" data-i18n-aria="ariaMasterCheckbox" aria-label="Selecionar capítulos visíveis"></th>
+                    <th class="col-idx">#</th>
+                    <th class="col-vol" data-i18n="thVolume">Volume</th>
+                    <th class="col-title" data-i18n="thChapter">Capítulo</th>
+                    <th class="col-status" data-i18n="thStatus">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="chapters-tbody">
+                  <tr>
+                    <td colspan="5" class="empty-cell" data-i18n="emptyChaptersInitial">Cole a URL de uma obra acima e clique em "Carregar" ou use "Abas".</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <div class="field inline-field">
-              <label for="last-chapter" data-i18n="labelLastChapter">Último Capítulo</label>
-              <select id="last-chapter"></select>
-            </div>
-            <div class="field inline-field grow">
-              <label for="chapter-filter" data-i18n="labelFilter">Filtro</label>
-              <input id="chapter-filter" type="search" placeholder="Filtrar por capítulo, título ou volume..." data-i18n-placeholder="placeholderFilter">
-            </div>
-          </div>
-
-          <div class="toolbar">
-            <button type="button" id="btn-select-all" class="btn ghost sm" data-wpb-icon="check-square">
-              <span class="wpb-btn-label" data-i18n="btnSelectAll">Selecionar Todos</span>
-            </button>
-            <button type="button" id="btn-unselect-all" class="btn ghost sm" data-wpb-icon="square">
-              <span class="wpb-btn-label" data-i18n="btnUnselectAll">Desmarcar Todos</span>
-            </button>
-            <button type="button" id="btn-reverse-order" class="btn ghost sm" data-wpb-icon="arrow-up-down">
-              <span class="wpb-btn-label" data-i18n="btnReverseOrder">Inverter Ordem</span>
-            </button>
-            <button type="button" id="btn-remove-unchecked" class="btn ghost sm" disabled data-wpb-icon="trash">
-              <span class="wpb-btn-label" data-i18n="btnRemoveUnchecked">Remover desmarcados</span>
-            </button>
-            <button type="button" id="btn-preview-chapter" class="btn ghost sm" data-wpb-icon="eye">
-              <span class="wpb-btn-label" data-i18n="btnPreviewChapter">Pré-visualizar</span>
-            </button>
-            <button type="button" id="btn-merge-chapters" class="btn ghost sm" data-wpb-icon="merge">
-              <span class="wpb-btn-label" data-i18n="btnMergeChapters">Mesclar Marcados</span>
-            </button>
-            <button type="button" id="btn-edit-urls" class="btn ghost sm" data-wpb-icon="pencil">
-              <span class="wpb-btn-label" data-i18n="btnEditUrls">Editar URLs</span>
-            </button>
-            <button type="button" id="btn-copy-urls" class="btn ghost sm" data-wpb-icon="copy">
-              <span class="wpb-btn-label" data-i18n="btnCopyUrls">Copiar URLs</span>
-            </button>
-            <button type="button" id="btn-select-failed" class="btn ghost sm hidden" data-wpb-icon="alert-triangle">
-              <span class="wpb-btn-label" data-i18n="btnSelectFailed">Selecionar Falhos</span>
-            </button>
-            <label class="checkbox-inline">
-              <input type="checkbox" id="toggle-show-urls">
-              <span data-i18n="toggleShowUrls">Mostrar URLs</span>
-            </label>
-            <span class="muted sm tip-shift" data-i18n="tipShiftClick">Dica: use Ctrl+Clique ou Shift+Clique nas linhas para marcar intervalos</span>
-          </div>
-        </div>
-
-        <div id="chapters-undo-bar" class="chapters-undo-bar hidden" role="status" aria-live="polite">
-          <span id="chapters-undo-msg" class="sm"></span>
-          <button type="button" id="btn-undo-remove-chapters" class="btn secondary sm" data-wpb-icon="undo">
-            <span class="wpb-btn-label" data-i18n="btnUndoRemove">Desfazer</span>
-          </button>
-        </div>
-
-        <div class="table-wrap">
-          <table class="chapters-table">
-            <thead>
-              <tr>
-                <th class="col-check"><input type="checkbox" id="master-checkbox" data-i18n-aria="ariaMasterCheckbox" aria-label="Selecionar capítulos visíveis"></th>
-                <th class="col-idx">#</th>
-                <th class="col-vol" data-i18n="thVolume">Volume</th>
-                <th class="col-title" data-i18n="thChapter">Capítulo</th>
-                <th class="col-status" data-i18n="thStatus">Status</th>
-              </tr>
-            </thead>
-            <tbody id="chapters-tbody">
-              <tr>
-                <td colspan="5" class="empty-cell" data-i18n="emptyChaptersInitial">Cole a URL de uma obra acima e clique em "Carregar Obra" ou use "Juntar Abas".</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
           </section>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: LIBRARY & CACHE -->
+    <!-- TAB 2: BIBLIOTECA -->
     <section id="tab-library" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-library" hidden>
-      <section class="card lib-toolbar-card">
-        <div class="card-header">
-          <div>
-            <h2 data-i18n="libraryOrgHeading">Organização da Biblioteca &amp; Histórico</h2>
-            <p class="muted sm mt-xs" data-i18n="libraryOrgSub">
-              Escolha entre unificar obras e históricos de todos os sites (mantendo o selo de origem) ou separar tudo por site.
-            </p>
+      <div class="lib-filter-bar">
+        <div class="row-gap">
+          <select id="opt-library-view-mode" class="sr-only-select" data-i18n-aria="ariaLibraryViewMode" aria-label="Modo de organização da biblioteca">
+            <option value="unified" data-i18n="libraryViewUnified">Unificado</option>
+            <option value="by-site" data-i18n="libraryViewBySite">Separado por site</option>
+          </select>
+          <div class="wpb-segmented" data-segmented-for="opt-library-view-mode">
+            <button type="button" class="seg-btn" data-value="unified" data-i18n="libraryViewUnified">Unificado</button>
+            <button type="button" class="seg-btn" data-value="by-site" data-i18n="libraryViewSiteShort">Site</button>
           </div>
-          <div class="row-gap">
-            <select id="opt-library-view-mode" class="lang-select" data-i18n-aria="ariaLibraryViewMode" aria-label="Modo de organização da biblioteca">
-              <option value="unified" data-i18n="libraryViewUnified">Unificado</option>
-              <option value="by-site" data-i18n="libraryViewBySite">Separado por site</option>
-            </select>
-            <select id="library-site-filter" class="lang-select" data-i18n-aria="ariaLibrarySiteFilter" aria-label="Filtrar por site">
-              <option value="all" data-i18n="libraryFilterAllSites">Todos os sites</option>
-            </select>
-          </div>
+          <select id="library-site-filter" class="compact-select" data-i18n-aria="ariaLibrarySiteFilter" aria-label="Filtrar por site">
+            <option value="all" data-i18n="libraryFilterAllSites">Todos os sites</option>
+          </select>
         </div>
-      </section>
+      </div>
 
       <section class="card mt-md">
         <div class="card-header">
-          <div>
-            <h2 data-i18n="cacheSessionsHeading">Downloads Recentes &amp; Cache Local</h2>
-            <p class="muted sm mt-xs" data-i18n="cacheSessionsSub">
-              Capítulos baixados ficam salvos temporariamente em IndexedDB para retomar downloads interrompidos sem perder progresso.
-            </p>
+          <div class="card-title-group">
+            <h2 data-i18n="cacheSessionsHeading">Recentes</h2>
+            <span id="cache-stats-pill" class="pill neutral tabular-nums">0 caps (0 KB)</span>
           </div>
           <div class="row-gap">
-            <span id="cache-stats-pill" class="pill">0 caps (0 KB)</span>
-            <select id="opt-cache-ttl" class="lang-select" data-i18n-aria="ariaCacheTtl" aria-label="Expiração do cache">
+            <select id="opt-cache-ttl" class="compact-select" data-i18n-aria="ariaCacheTtl" aria-label="Expiração do cache">
               <option value="0" data-i18n="cacheTtlOff">Cache desativado</option>
               <option value="1" data-i18n="cacheTtl1d">Expira em 1 dia</option>
               <option value="3" data-i18n="cacheTtl3d">Expira em 3 dias</option>
               <option value="7" selected data-i18n="cacheTtl7d">Expira em 7 dias</option>
               <option value="14" data-i18n="cacheTtl14d">Expira em 14 dias</option>
             </select>
-            <button type="button" id="btn-clear-all-cache" class="btn ghost sm" data-wpb-icon="trash">
-              <span class="wpb-btn-label" data-i18n="btnClearAllCache">Limpar Cache</span>
+            <button type="button" id="btn-clear-all-cache" class="btn ghost sm icon-danger" data-wpb-icon="trash">
+              <span class="wpb-btn-label" data-i18n="btnClearAllCache">Limpar</span>
             </button>
           </div>
         </div>
@@ -521,716 +592,1417 @@
 
       <section class="card mt-md">
         <div class="card-header">
-          <div>
-            <h2 data-i18n="libraryHeading">Obras Acompanhadas</h2>
-            <p class="muted sm mt-xs" data-i18n="librarySub">
-              Salve séries em andamento para checar e marcar automaticamente apenas os capítulos novos desde o último download.
-            </p>
-          </div>
+          <h2 data-i18n="libraryHeading">Salvas</h2>
           <div class="row-gap">
             <button type="button" id="btn-check-all-library" class="btn secondary sm" data-wpb-icon="refresh">
-              <span class="wpb-btn-label" data-i18n="btnCheckAllLibrary">Verificar Todas</span>
+              <span class="wpb-btn-label" data-i18n="btnCheckAllLibrary">Verificar</span>
             </button>
             <button type="button" id="btn-download-library-updates" class="btn secondary sm" data-wpb-icon="download">
-              <span class="wpb-btn-label" data-i18n="btnDownloadAllUpdates">Baixar Novidades</span>
+              <span class="wpb-btn-label" data-i18n="btnDownloadAllUpdates">Atualizar</span>
             </button>
-            <button type="button" id="btn-save-library-tab" class="btn primary sm" data-i18n="btnSaveCurrentToLib">+ Salvar Obra Atual</button>
+            <button type="button" id="btn-save-library-tab" class="btn primary sm" data-i18n="btnSaveCurrentToLib">+ Salvar</button>
           </div>
         </div>
         <div id="library-grid" class="library-grid"></div>
       </section>
     </section>
 
-    <!-- TAB 3: SETTINGS -->
+    <!-- TAB 3: CONFIGURAÇÕES (Noctalia Master-Detail) -->
     <section id="tab-advanced" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-advanced" hidden>
-      <div class="adv-stack">
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <h2 data-i18n="advPresetHeading">Geral &amp; Perfis</h2>
-              <p class="muted sm mt-xs" data-i18n="advPresetDesc">Escolha os perfis de exportação e de extração, o idioma e o tema da interface.</p>
-            </div>
+      <div class="settings-shell" id="settings-shell">
+        <div class="card settings-topbar">
+          <div class="input-icon-wrap settings-search-wrap">
+            <span class="input-icon-lead" data-wpb-icon="search" data-wpb-icon-only="true" aria-hidden="true"></span>
+            <input
+              id="settings-search"
+              type="search"
+              data-i18n-placeholder="settingsSearchPlaceholder"
+              data-i18n-aria="settingsSearchPlaceholder"
+              placeholder="Buscar configurações..."
+              aria-label="Buscar configurações"
+            >
           </div>
-          <div class="form-grid mt-sm">
-            <div class="field">
-              <label for="adv-reader-preset" data-i18n="labelReaderPreset">Perfil de Exportação</label>
-              <select id="adv-reader-preset">
-                <option value="standard" data-i18n="presetStandard">Padrão</option>
-                <option value="compact" data-i18n="presetCompact">Compacto</option>
-                <option value="textonly" data-i18n="presetTextOnly">Somente Texto</option>
-                <option value="compat" data-i18n="presetCompat" data-i18n-title="presetLegacyTitle" title="Recomendado apenas para aparelhos antigos ou leitores que não abrem livros modernos">Compatibilidade</option>
-                <option value="custom" data-i18n="presetCustom">Personalizado</option>
-              </select>
-              <p id="adv-reader-preset-summary" class="preset-summary-note muted sm"></p>
-              <p id="adv-legacy-preset-warning" class="inline-warn-note hidden" role="note" data-i18n="presetLegacyWarning">
-                Gera EPUB 2 clássico (recursos modernos limitados). Use apenas em leitores antigos.
-              </p>
-            </div>
-            <div class="field">
-              <label for="adv-extraction-mode" data-i18n="labelExtractionMode">Modo de Extração</label>
-              <select id="adv-extraction-mode">
-                <option value="auto" data-i18n="extractionModeAuto">Automático</option>
-                <option value="assisted" data-i18n="extractionModeAssisted">Assistido</option>
-                <option value="manual" data-i18n="extractionModeManual">Manual</option>
-                <option value="custom" data-i18n="presetCustom">Personalizado</option>
-              </select>
-              <p id="adv-extraction-mode-summary" class="preset-summary-note muted sm"></p>
-            </div>
-            <div class="field">
-              <label for="opt-ui-lang" data-i18n="labelUiLang">Idioma da Interface</label>
-              <select id="opt-ui-lang" data-i18n-aria="ariaLangSelect" aria-label="Idioma">
-                <option value="pt">Português</option>
-                <option value="en">English</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="opt-theme" data-i18n="labelTheme">Tema da Interface</label>
-              <select id="opt-theme" data-i18n-aria="ariaThemeSelect" aria-label="Tema da interface">
-                <option value="system" data-i18n="themeSystem">Sistema</option>
-                <option value="light" data-i18n="themeLight">Claro</option>
-                <option value="dark" data-i18n="themeDark">Escuro</option>
-                <option value="sepia" data-i18n="themeSepia">Sépia</option>
-                <option value="midnight" data-i18n="themeMidnight">Meia-noite</option>
-              </select>
-            </div>
+          <div class="settings-topbar-controls">
+            <label class="settings-top-switch">
+              <span data-i18n="settingsToggleAdvanced">Avançado</span>
+              <span class="wpb-switch sm">
+                <input type="checkbox" id="settings-toggle-advanced">
+                <span class="wpb-switch-track" aria-hidden="true"></span>
+              </span>
+            </label>
+            <label class="settings-top-switch">
+              <span data-i18n="settingsToggleModified">Modificados</span>
+              <span class="wpb-switch sm">
+                <input type="checkbox" id="settings-toggle-modified">
+                <span class="wpb-switch-track" aria-hidden="true"></span>
+              </span>
+            </label>
+            <button type="button" id="btn-settings-reset-current" class="btn secondary sm hidden" data-wpb-icon="rotate-cw">
+              <span class="wpb-btn-label" data-i18n="settingsResetPage">Restaurar</span>
+            </button>
           </div>
-        </section>
+        </div>
 
-        <div class="adv-columns">
-          <div class="adv-col">
-            <section class="card">
-              <div class="card-header">
-                <h2 data-i18n="advFilesHeading">Arquivos &amp; Destino</h2>
-                <button type="button" id="btn-reset-files" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+        <div class="settings-layout">
+          <nav id="settings-nav" class="card settings-sidebar" aria-label="Categorias">
+            <button type="button" class="settings-nav-item active" data-settings-cat="general" data-wpb-icon="settings">
+              <span data-i18n="advPresetHeading">Geral</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-cat="files" data-wpb-icon="folder">
+              <span data-i18n="advFilesHeading">Arquivos</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-cat="export" data-wpb-icon="file-output">
+              <span data-i18n="advExportHeading">Exportação</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-cat="images" data-wpb-icon="image">
+              <span data-i18n="advImagesHeading">Imagens</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-cat="extraction" data-wpb-icon="crosshair">
+              <span data-i18n="advExtractionHeading">Extração</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-cat="network" data-wpb-icon="globe">
+              <span data-i18n="advNetworkOnlyHeading">Rede</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-cat="ai" data-wpb-icon="wand">
+              <span data-i18n="summaryAiSettings">IA</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-cat="typography" data-wpb-icon="type">
+              <span data-i18n="advTypoHeading">Tipografia</span>
+            </button>
+            <button type="button" class="settings-nav-item" data-settings-cat="backup" data-wpb-icon="archive">
+              <span data-i18n="advBackupHeading">Backup</span>
+            </button>
+          </nav>
+
+          <div class="settings-content">
+            <p id="settings-empty-state" class="card muted sm settings-empty hidden" data-i18n="settingsNoMatches">Nenhuma configuração encontrada.</p>
+
+            <!-- PANEL: GERAL -->
+            <section class="settings-panel active" data-settings-panel="general">
+              <div class="settings-panel-head">
+                <div class="settings-head-title">
+                  <span class="settings-head-icon" data-wpb-icon="settings" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <h2 data-i18n="advPresetHeading">Geral</h2>
+                </div>
               </div>
-              <div class="form-grid mt-sm">
-                <div class="field span-2">
-                  <label data-i18n="labelSaveDestination">Pasta de Destino</label>
-                  <div class="save-destination-bar">
+              <div class="card settings-rows-card">
+                <div class="setting-row" data-opt-key="readerPreset">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="adv-reader-preset" data-i18n="labelReaderPreset">Perfil</label></div>
+                    <p id="adv-reader-preset-summary" class="setting-desc"></p>
+                    <p id="adv-legacy-preset-warning" class="inline-warn-note hidden" role="note" data-i18n="presetLegacyWarning">
+                      Gera EPUB 2 clássico (recursos modernos limitados). Use apenas em leitores antigos.
+                    </p>
+                  </div>
+                  <div class="setting-control">
+                    <select id="adv-reader-preset">
+                      <option value="standard" data-i18n="presetStandard">Padrão</option>
+                      <option value="compact" data-i18n="presetCompact">Compacto</option>
+                      <option value="textonly" data-i18n="presetTextOnly">Somente Texto</option>
+                      <option value="compat" data-i18n="presetCompat" data-i18n-title="presetLegacyTitle" title="Recomendado apenas para aparelhos antigos ou leitores que não abrem livros modernos">Compatibilidade</option>
+                      <option value="custom" data-i18n="presetCustom">Personalizado</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="extractionMode">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="adv-extraction-mode" data-i18n="labelExtractionMode">Modo de Extração</label></div>
+                    <p id="adv-extraction-mode-summary" class="setting-desc"></p>
+                  </div>
+                  <div class="setting-control">
+                    <select id="adv-extraction-mode">
+                      <option value="auto" data-i18n="extractionModeAuto">Automático</option>
+                      <option value="assisted" data-i18n="extractionModeAssisted">Assistido</option>
+                      <option value="manual" data-i18n="extractionModeManual">Manual</option>
+                      <option value="custom" data-i18n="presetCustom">Personalizado</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="uiLang">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-ui-lang" data-i18n="labelUiLang">Idioma da Interface</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescUiLang">Idioma exibido na interface do WebPullBook.</small>
+                  </div>
+                  <div class="setting-control">
+                    <select id="opt-ui-lang" data-i18n-aria="ariaLangSelect" aria-label="Idioma">
+                      <option value="pt">Português</option>
+                      <option value="en">English</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="theme">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-theme" data-i18n="labelTheme">Tema da Interface</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescUiTheme">Paleta de cores da interface (Sistema acompanha o navegador).</small>
+                  </div>
+                  <div class="setting-control">
+                    <select id="opt-theme" data-i18n-aria="ariaThemeSelect" aria-label="Tema da interface">
+                      <option value="system" data-i18n="themeSystem">Sistema</option>
+                      <option value="light" data-i18n="themeLight">Claro</option>
+                      <option value="dark" data-i18n="themeDark">Escuro</option>
+                      <option value="sepia" data-i18n="themeSepia">Sépia</option>
+                      <option value="midnight" data-i18n="themeMidnight">Meia-noite</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- PANEL: ARQUIVOS -->
+            <section class="settings-panel hidden" data-settings-panel="files" data-reset-btn="btn-reset-files">
+              <div class="settings-panel-head">
+                <div class="settings-head-title">
+                  <span class="settings-head-icon" data-wpb-icon="folder" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <h2 data-i18n="advFilesHeading">Arquivos</h2>
+                </div>
+                <button type="button" id="btn-reset-files" class="hidden" data-i18n="btnResetCss">Restaurar</button>
+              </div>
+              <div class="card settings-rows-card">
+                <div class="setting-row setting-row-block">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label data-i18n="labelSaveDestination">Pasta de Destino</label></div>
+                    <small id="save-folder-note" class="setting-desc" data-i18n="saveTargetBrowserNote">
+                      Escolher uma pasta personalizada fora de Downloads (ex.: Documentos) depende do suporte do navegador (Chrome, Edge e Brave no PC). No Firefox e no celular, os arquivos são salvos na pasta Downloads.
+                    </small>
+                  </div>
+                  <div class="save-destination-bar mt-xs">
                     <span id="save-folder-status" class="save-folder-pill">Downloads</span>
                     <div class="row-gap">
                       <button type="button" id="btn-pick-save-folder" class="btn secondary sm" data-i18n="btnPickSaveFolder">Escolher Pasta no PC...</button>
                       <button type="button" id="btn-use-downloads-folder" class="btn ghost sm hidden" data-i18n="btnUseDownloadsFolder">Usar Downloads</button>
                     </div>
                   </div>
-                  <small id="save-folder-note" class="muted" data-i18n="saveTargetBrowserNote">
-                    Escolher uma pasta personalizada fora de Downloads (ex.: Documentos) depende do suporte do navegador (Chrome, Edge e Brave no PC). No Firefox e no celular, os arquivos são salvos na pasta Downloads.
-                  </small>
                 </div>
-                <div class="field">
-                  <label for="opt-root-folder" data-i18n="labelRootFolder">Nome da Pasta Principal</label>
-                  <input id="opt-root-folder" type="text" value="WebPullBook" data-i18n-placeholder="placeholderRootFolder" placeholder="Ex.: WebPullBook ou Biblioteca/Novels (vazio = sem pasta raiz)">
+
+                <div class="setting-row" data-opt-key="rootFolderName">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-root-folder" data-i18n="labelRootFolder">Nome da Pasta Principal</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescRootFolder">Pasta principal criada dentro do destino escolhido.</small>
+                  </div>
+                  <div class="setting-control wide">
+                    <input id="opt-root-folder" type="text" value="WebPullBook" data-i18n-placeholder="placeholderRootFolder" placeholder="Ex.: WebPullBook ou Biblioteca/Novels (vazio = sem pasta raiz)">
+                  </div>
                 </div>
-                <div class="field">
-                  <label for="opt-folder-layout" data-i18n="labelFolderLayout">Organização das Pastas</label>
-                  <select id="opt-folder-layout">
-                    <option value="root-title" data-i18n="folderLayoutRootTitle">Pasta Principal / Título da Obra</option>
-                    <option value="root-author-title" data-i18n="folderLayoutRootAuthorTitle">Pasta Principal / Autor / Título da Obra</option>
-                    <option value="root-format-title" data-i18n="folderLayoutRootFormatTitle">Pasta Principal / Formato / Título da Obra</option>
-                    <option value="root-only" data-i18n="folderLayoutRootOnly">Tudo direto na Pasta Principal</option>
-                    <option value="title-only" data-i18n="folderLayoutTitleOnly">Somente subpasta com Título da Obra</option>
-                    <option value="author-title" data-i18n="folderLayoutAuthorTitle">Autor / Título da Obra</option>
-                    <option value="flat" data-i18n="folderLayoutFlat">Sem subpastas</option>
-                    <option value="custom" data-i18n="folderLayoutCustom">Modelo personalizado</option>
-                  </select>
+
+                <div class="setting-row" data-opt-key="folderLayout">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-folder-layout" data-i18n="labelFolderLayout">Organização das Pastas</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescFolderLayout">Estrutura de subpastas gerada ao salvar cada livro.</small>
+                  </div>
+                  <div class="setting-control wide">
+                    <select id="opt-folder-layout">
+                      <option value="root-title" data-i18n="folderLayoutRootTitle">Pasta Principal / Título da Obra</option>
+                      <option value="root-author-title" data-i18n="folderLayoutRootAuthorTitle">Pasta Principal / Autor / Título da Obra</option>
+                      <option value="root-format-title" data-i18n="folderLayoutRootFormatTitle">Pasta Principal / Formato / Título da Obra</option>
+                      <option value="root-only" data-i18n="folderLayoutRootOnly">Tudo direto na Pasta Principal</option>
+                      <option value="title-only" data-i18n="folderLayoutTitleOnly">Somente subpasta com Título da Obra</option>
+                      <option value="author-title" data-i18n="folderLayoutAuthorTitle">Autor / Título da Obra</option>
+                      <option value="flat" data-i18n="folderLayoutFlat">Sem subpastas</option>
+                      <option value="custom" data-i18n="folderLayoutCustom">Modelo personalizado</option>
+                    </select>
+                  </div>
                 </div>
-                <div id="custom-folder-template-wrap" class="field span-2 hidden">
-                  <label for="opt-folder-template" data-i18n="labelCustomFolderTemplate">Modelo de Subpastas Personalizado</label>
-                  <input id="opt-folder-template" type="text" value="%Root%/%Author%/%Title%">
-                  <small class="muted" data-i18n="folderTokensHint">Tokens de pasta: %Root%, %Title%, %Filename%, %Author%, %Volume%, %Format%, %Language% (use / para subpastas)</small>
+
+                <div id="custom-folder-template-wrap" class="setting-row hidden" data-opt-key="customFolderTemplate">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-folder-template" data-i18n="labelCustomFolderTemplate">Modelo de Subpastas Personalizado</label></div>
+                    <small class="setting-desc" data-i18n="folderTokensHint">Tokens de pasta: %Root%, %Title%, %Filename%, %Author%, %Volume%, %Format%, %Language% (use / para subpastas)</small>
+                  </div>
+                  <div class="setting-control wide">
+                    <input id="opt-folder-template" class="mono-input" type="text" value="%Root%/%Author%/%Title%">
+                  </div>
                 </div>
-                <div class="field span-2">
-                  <label for="opt-custom-filename" data-i18n="labelCustomFilename">Modelo de Nome do Arquivo</label>
-                  <input id="opt-custom-filename" type="text" value="%Filename%">
-                  <small class="muted" data-i18n="tokensHint">Tokens: %Filename%, %Title%, %Author%, %Volume%</small>
+
+                <div class="setting-row" data-opt-key="customFilename">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-custom-filename" data-i18n="labelCustomFilename">Modelo de Nome do Arquivo</label></div>
+                    <small class="setting-desc" data-i18n="tokensHint">Tokens: %Filename%, %Title%, %Author%, %Volume%</small>
+                  </div>
+                  <div class="setting-control wide">
+                    <input id="opt-custom-filename" class="mono-input" type="text" value="%Filename%">
+                  </div>
                 </div>
-                <div class="field span-2">
+
+                <div class="setting-row setting-row-block">
                   <div id="path-preview-box" class="path-preview-box">
                     <span class="muted" data-i18n="labelPathPreview">Prévia do caminho salvo:</span>
                     <code id="path-preview-text" class="path-preview-code">Downloads/WebPullBook/Minha Obra/Minha Obra.epub</code>
                   </div>
                 </div>
-              </div>
 
-              <div class="checks-col">
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-no-save-as" checked>
-                  <span data-i18n="optNoSaveAs">Não abrir janela "Salvar como"</span>
-                </label>
-                <small class="muted checkbox-subhint" data-i18n="optNoSaveAsHint">
-                  Na pasta Downloads, se o navegador estiver com "Perguntar onde salvar cada arquivo" ativado nas configurações do Chrome, ele ainda pode exibir a janela. Usar "Escolher Pasta no PC..." sempre grava direto.
-                </small>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-remove-illegal" checked>
-                  <span data-i18n="optRemoveIllegal">Remover caracteres inválidos do nome de arquivo</span>
-                </label>
+                <div class="setting-row" data-opt-key="noSaveAs">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-no-save-as" data-i18n="optNoSaveAs">Não abrir janela "Salvar como"</label></div>
+                    <small class="setting-desc" data-i18n="optNoSaveAsHint">Na pasta Downloads, se o navegador estiver com "Perguntar onde salvar cada arquivo" ativado nas configurações do Chrome, ele ainda pode exibir a janela. Usar "Escolher Pasta no PC..." sempre grava direto.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-no-save-as" checked>
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="removeIllegal" data-advanced="true">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-remove-illegal" data-i18n="optRemoveIllegal">Remover caracteres inválidos do nome de arquivo</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescRemoveIllegal">Remove símbolos incompatíveis com Windows, macOS e Linux.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-remove-illegal" checked>
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
               </div>
             </section>
 
-            <section class="card">
-              <div class="card-header">
-                <h2 data-i18n="advExtractionHeading">Extração, Parser &amp; Regras</h2>
-                <button type="button" id="btn-reset-extraction" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+            <!-- PANEL: EXPORTAÇÃO -->
+            <section class="settings-panel hidden" data-settings-panel="export" data-reset-btn="btn-reset-export">
+              <div class="settings-panel-head">
+                <div class="settings-head-title">
+                  <span class="settings-head-icon" data-wpb-icon="file-output" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <h2 data-i18n="advExportHeading">Exportação</h2>
+                </div>
+                <div class="settings-subtabs" role="tablist" data-subtab-group="export">
+                  <button type="button" class="subtab-pill active" data-settings-subtab="epub">EPUB</button>
+                  <button type="button" class="subtab-pill" data-settings-subtab="pdf">PDF</button>
+                  <button type="button" class="subtab-pill" data-settings-subtab="markdown">Markdown</button>
+                  <button type="button" class="subtab-pill" data-settings-subtab="comics" data-i18n="exportSubComic">Quadrinhos</button>
+                </div>
+                <button type="button" id="btn-reset-export" class="hidden" data-i18n="btnResetCss">Restaurar</button>
               </div>
-              <div class="form-grid mt-sm">
-                <div class="field">
-                  <label for="opt-parser" data-i18n="labelParser">Seleção de Parser</label>
-                  <select id="opt-parser">
-                    <option value="auto" data-i18n="parserAutoOption">Automático</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="opt-extraction-mode" data-i18n="labelExtractionMode">Modo de Extração</label>
-                  <select id="opt-extraction-mode">
-                    <option value="auto" data-i18n="extractionModeAuto">Automático</option>
-                    <option value="assisted" data-i18n="extractionModeAssisted">Assistido</option>
-                    <option value="manual" data-i18n="extractionModeManual">Manual</option>
-                    <option value="custom" data-i18n="presetCustom">Personalizado</option>
-                  </select>
-                </div>
-                <p id="smart-extractor-parser-note" class="muted sm span-2 hidden" data-i18n="smartParserNote">
-                  Um adaptador dedicado está forçado acima. As opções do Universal Smart Extractor abaixo se aplicam quando o parser estiver em Automático ou Universal Smart Extractor.
-                </p>
-                <div class="field">
-                  <label for="opt-first-chapter-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo (referência)</label>
-                  <input id="opt-first-chapter-url" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
-                </div>
-                <div class="field">
-                  <label for="opt-second-chapter-url" data-i18n="labelSmartSecondUrl">URL do 2º capítulo</label>
-                  <input id="opt-second-chapter-url" type="url" placeholder="https://.../capitulo-2" data-i18n-placeholder="placeholderSmartSecondUrl">
-                </div>
-                <div class="field span-2">
-                  <label for="opt-next-selector" data-i18n="labelNextSelector">Seletor CSS do botão "Próximo"</label>
-                  <div class="input-with-picker">
-                    <input id="opt-next-selector" type="text" placeholder="Ex.: a.next-chapter, .nav-next a">
-                    <button type="button" id="btn-pick-next-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
-                      <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
-                    </button>
+
+              <!-- Subtab: EPUB -->
+              <div class="settings-subpanel active" data-settings-subpanel="epub">
+                <div class="card settings-rows-card">
+                  <div class="setting-row" data-opt-key="defaultPackMode">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-default-pack-mode" data-i18n="legendPackMode">Saída</label></div>
+                      <small class="setting-desc" data-i18n="descDefaultPackMode">Define se a obra é empacotada por volumes ou em arquivo único.</small>
+                    </div>
+                    <div class="setting-control">
+                      <select id="opt-default-pack-mode" class="sr-only-select">
+                        <option value="auto" data-i18n="packModeAuto">Automático</option>
+                        <option value="by-volume" data-i18n="packModeAlwaysByVolume">Sempre Por Volume</option>
+                        <option value="single" data-i18n="packModeAlwaysSingle">Sempre Arquivo Único</option>
+                      </select>
+                      <div class="wpb-segmented" data-segmented-for="opt-default-pack-mode">
+                        <button type="button" class="seg-btn" data-value="auto">Auto</button>
+                        <button type="button" class="seg-btn" data-value="by-volume" data-i18n="modeByVolumeTitle">Volumes</button>
+                        <button type="button" class="seg-btn" data-value="single" data-i18n="modeSingleTitle">Único</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="rememberLastPackMode">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-remember-pack-mode" data-i18n="optRememberShort">Lembrar saída</label></div>
+                      <small class="setting-desc" data-i18n="descRememberPackMode">Mantém a última escolha de saída entre sessões do navegador.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-remember-pack-mode" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="maxChaptersPerEpub" data-advanced="true">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-max-chapters" data-i18n="labelMaxChaptersShort">Limite</label></div>
+                      <small class="setting-desc" data-i18n="descMaxChapters">Quantidade máxima de capítulos antes de sugerir divisão automática.</small>
+                    </div>
+                    <div class="setting-control">
+                      <div class="wpb-stepper" data-stepper-for="opt-max-chapters" data-step="50">
+                        <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                        <input id="opt-max-chapters" type="number" min="1" max="10000" value="10000">
+                        <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="infoPageMode">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-info-page-mode" data-i18n="labelInfoPageShort">Informações</label></div>
+                      <small class="setting-desc" data-i18n="descInfoPage">Inclui página inicial com sinopse, autor e endereço de origem.</small>
+                    </div>
+                    <div class="setting-control">
+                      <select id="opt-info-page-mode" class="sr-only-select">
+                        <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
+                        <option value="auto" data-i18n="frontMatterAuto">Automático</option>
+                        <option value="none" data-i18n="frontMatterNone">Não gerar</option>
+                      </select>
+                      <div class="wpb-segmented" data-segmented-for="opt-info-page-mode">
+                        <button type="button" class="seg-btn" data-value="always">Sempre</button>
+                        <button type="button" class="seg-btn" data-value="auto">Auto</button>
+                        <button type="button" class="seg-btn" data-value="none">Não</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="tocPageMode">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-toc-page-mode" data-i18n="labelTocPageShort">Sumário</label></div>
+                      <small class="setting-desc" data-i18n="descTocPage">Gera página navegável com a lista completa de capítulos.</small>
+                    </div>
+                    <div class="setting-control">
+                      <select id="opt-toc-page-mode" class="sr-only-select">
+                        <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
+                        <option value="auto" data-i18n="frontMatterAuto">Automático</option>
+                        <option value="none" data-i18n="frontMatterNone">Não gerar</option>
+                      </select>
+                      <div class="wpb-segmented" data-segmented-for="opt-toc-page-mode">
+                        <button type="button" class="seg-btn" data-value="always">Sempre</button>
+                        <button type="button" class="seg-btn" data-value="auto">Auto</button>
+                        <button type="button" class="seg-btn" data-value="none">Não</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="bookStartPage">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-book-start-page" data-i18n="labelBookStartShort">Abertura</label></div>
+                      <small class="setting-desc" data-i18n="descBookStart">Página exibida ao abrir o livro pela primeira vez no leitor.</small>
+                    </div>
+                    <div class="setting-control">
+                      <select id="opt-book-start-page" class="sr-only-select">
+                        <option value="chapter" data-i18n="bookStartChapter">Início do texto</option>
+                        <option value="cover" data-i18n="bookStartCover">Capa</option>
+                        <option value="info" data-i18n="bookStartInfo">Página de Informações</option>
+                        <option value="toc" data-i18n="bookStartToc">Índice / Sumário</option>
+                      </select>
+                      <div class="wpb-segmented" data-segmented-for="opt-book-start-page">
+                        <button type="button" class="seg-btn" data-value="chapter">Texto</button>
+                        <button type="button" class="seg-btn" data-value="cover">Capa</button>
+                        <button type="button" class="seg-btn" data-value="info">Info</button>
+                        <button type="button" class="seg-btn" data-value="toc">Sumário</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="createEpub3">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-epub3" data-i18n="optEpub3Short">EPUB 3</label></div>
+                      <small class="setting-desc" data-i18n="optEpub3">Usa especificação moderna com navegação semântica nav.xhtml.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-epub3" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="popupFootnotes">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-popup-footnotes" data-i18n="optPopupFootnotesShort">Notas</label></div>
+                      <small class="setting-desc" data-i18n="optPopupFootnotes">Converte notas de rodapé em pop-ups nativos do leitor.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-popup-footnotes" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="addEndPage">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-add-end-page" data-i18n="optEndPageShort">Encerramento</label></div>
+                      <small class="setting-desc" data-i18n="optAddEndPage">Adiciona página final com resumo e data de geração.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-add-end-page" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="removeNavLinks">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-remove-nav" data-i18n="optRemoveNavShort">Navegação</label></div>
+                      <small class="setting-desc" data-i18n="optRemoveNav">Remove links de capítulo anterior e próximo do texto.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-remove-nav" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
                   </div>
                 </div>
-                <div class="field">
-                  <label for="opt-list-selector" data-i18n="labelListSelector">Seletor CSS da lista de capítulos</label>
-                  <div class="input-with-picker">
-                    <input id="opt-list-selector" type="text" placeholder="Ex.: .chapter-list a">
-                    <button type="button" id="btn-pick-list-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
-                      <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
-                    </button>
+
+                <div class="card settings-rows-card mt-sm">
+                  <div class="setting-row setting-row-block">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label data-i18n="summaryFrontMatterShort">Personalização</label></div>
+                    </div>
+                    <div class="accordion-body">
+                    <div class="meta-grid-12">
+                      <div class="field col-12">
+                        <label for="opt-toc-title" data-i18n="labelTocTitle">Título do Índice / Sumário</label>
+                        <input id="opt-toc-title" type="text" data-i18n-placeholder="placeholderTocTitle" placeholder="Padrão: Sumário / Table of Contents">
+                      </div>
+                      <div class="field col-12">
+                        <label for="opt-info-title" data-i18n="labelInfoTitle">Título da Página de Informações</label>
+                        <input id="opt-info-title" type="text" data-i18n-placeholder="placeholderInfoTitle" placeholder="Ex.: Ficha Técnica (ou vazio para usar o título da obra)">
+                      </div>
+                    </div>
+                    <div class="checks-col mt-sm">
+                      <label class="checkbox-row">
+                        <input type="checkbox" id="opt-info-show-title" checked>
+                        <span data-i18n="optInfoShowTitle">Exibir título na página de Informações</span>
+                      </label>
+                      <label class="checkbox-row">
+                        <input type="checkbox" id="opt-info-show-author" checked>
+                        <span data-i18n="optInfoShowAuthor">Exibir autor, idioma e contagem de capítulos</span>
+                      </label>
+                      <label class="checkbox-row">
+                        <input type="checkbox" id="opt-info-show-genres" checked>
+                        <span data-i18n="optInfoShowGenres">Exibir gêneros / tags</span>
+                      </label>
+                      <label class="checkbox-row">
+                        <input type="checkbox" id="opt-info-show-source" checked>
+                        <span data-i18n="optInfoShowSource">Exibir link da fonte original</span>
+                      </label>
+                      <label class="checkbox-row">
+                        <input type="checkbox" id="opt-info-show-synopsis" checked>
+                        <span data-i18n="optInfoShowSynopsis">Exibir sinopse</span>
+                      </label>
+                    </div>
+
+                    <hr class="pack-divider mt-sm mb-sm">
+                    <div class="meta-grid-12">
+                      <div class="field col-12">
+                        <label for="opt-end-title" data-i18n="labelEndTitle">Título da Página Final</label>
+                        <input id="opt-end-title" type="text" data-i18n-placeholder="placeholderEndTitle" placeholder="Padrão: Fim do Livro / End of Book">
+                      </div>
+                      <div class="field col-12">
+                        <label for="opt-end-message" data-i18n="labelEndMessage">Mensagem de encerramento</label>
+                        <textarea id="opt-end-message" rows="2" data-i18n-placeholder="placeholderEndMessage" placeholder="Padrão: Obrigado por ler! (suporta múltiplas linhas)"></textarea>
+                      </div>
+                    </div>
+                    <div class="checks-col mt-sm">
+                      <label class="checkbox-row">
+                        <input type="checkbox" id="opt-end-show-summary" checked>
+                        <span data-i18n="optEndShowSummary">Exibir resumo da obra</span>
+                      </label>
+                      <label class="checkbox-row">
+                        <input type="checkbox" id="opt-end-show-source" checked>
+                        <span data-i18n="optEndShowSource">Exibir link da fonte original no final</span>
+                      </label>
+                      <label class="checkbox-row">
+                        <input type="checkbox" id="opt-end-show-generator" checked>
+                        <span data-i18n="optEndShowGenerator">Exibir créditos e data de geração</span>
+                      </label>
+                    </div>
+                    <div class="end-page-preview-wrap mt-sm">
+                      <span class="muted sm" data-i18n="labelEndPagePreview">Prévia do que vai na página final</span>
+                      <div id="end-page-preview" class="end-page-preview-box" aria-live="polite"></div>
+                    </div>
+                  </div>
                   </div>
                 </div>
-                <div class="field">
-                  <label for="opt-content-selector" data-i18n="labelContentSelector">Seletor CSS do conteúdo do capítulo</label>
-                  <div class="input-with-picker">
-                    <input id="opt-content-selector" type="text" placeholder="Ex.: article .content">
-                    <button type="button" id="btn-pick-content-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
-                      <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
-                    </button>
+              </div>
+
+              <!-- Subtab: PDF -->
+              <div class="settings-subpanel hidden" data-settings-subpanel="pdf">
+                <div class="card settings-rows-card">
+                  <div class="setting-row" data-opt-key="pdfPageSize">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-pdf-page-size" data-i18n="labelPdfPageSize">Tamanho da página</label></div>
+                      <small class="setting-desc" data-i18n="descPdfPageSize">Formato físico da página para impressão em PDF.</small>
+                    </div>
+                    <div class="setting-control">
+                      <select id="opt-pdf-page-size" class="sr-only-select">
+                        <option value="auto" data-i18n="pdfPageSizeAuto">Automático</option>
+                        <option value="a4" data-i18n="pdfPageSizeA4">A4</option>
+                        <option value="letter" data-i18n="pdfPageSizeLetter">Carta</option>
+                        <option value="a5" data-i18n="pdfPageSizeA5">A5</option>
+                      </select>
+                      <div class="wpb-segmented" data-segmented-for="opt-pdf-page-size">
+                        <button type="button" class="seg-btn" data-value="auto">Auto</button>
+                        <button type="button" class="seg-btn" data-value="a4">A4</button>
+                        <button type="button" class="seg-btn" data-value="letter">Carta</button>
+                        <button type="button" class="seg-btn" data-value="a5">A5</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="pdfMargins">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-pdf-margins" data-i18n="labelPdfMargins">Margens</label></div>
+                      <small class="setting-desc" data-i18n="descPdfMargins">Espaçamento das margens externas na página PDF.</small>
+                    </div>
+                    <div class="setting-control">
+                      <select id="opt-pdf-margins" class="sr-only-select">
+                        <option value="standard" data-i18n="pdfMarginsStandard">Padrão (18 mm)</option>
+                        <option value="compact" data-i18n="pdfMarginsCompact">Compacta (10 mm)</option>
+                        <option value="wide" data-i18n="pdfMarginsWide">Ampla (24 mm)</option>
+                      </select>
+                      <div class="wpb-segmented" data-segmented-for="opt-pdf-margins">
+                        <button type="button" class="seg-btn" data-value="standard">Padrão</button>
+                        <button type="button" class="seg-btn" data-value="compact">Compacta</button>
+                        <button type="button" class="seg-btn" data-value="wide">Ampla</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="pdfChapterBreak">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-pdf-chapter-break" data-i18n="optPdfChapterBreak">Quebrar página a cada capítulo</label></div>
+                      <small class="setting-desc" data-i18n="descPdfChapterBreak">Inicia cada capítulo em uma nova página.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-pdf-chapter-break" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
                   </div>
                 </div>
-                <div class="field span-2">
-                  <label for="opt-exclude-selector" data-i18n="labelExcludeSelector">Seletor CSS de elementos a excluir</label>
-                  <div class="input-with-picker">
-                    <input id="opt-exclude-selector" type="text" placeholder="Ex.: .ads, .author-note">
-                    <button type="button" id="btn-pick-exclude-selector" class="btn ghost sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
-                      <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
-                    </button>
+              </div>
+
+              <!-- Subtab: Markdown -->
+              <div class="settings-subpanel hidden" data-settings-subpanel="markdown">
+                <div class="card settings-rows-card">
+                  <div class="setting-row" data-opt-key="mdYamlFrontmatter">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-md-yaml" data-i18n="optMdYaml">Incluir metadados em YAML frontmatter</label></div>
+                      <small class="setting-desc" data-i18n="descMdYaml">Adiciona cabeçalho YAML com metadados no topo do arquivo Markdown.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-md-yaml">
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
                   </div>
                 </div>
-                <div class="field span-2">
-                  <label for="opt-strip-regex" data-i18n="labelStripRegex">Filtro de texto / Regex a remover</label>
-                  <textarea id="opt-strip-regex" class="code-area" rows="2" spellcheck="false" data-i18n-placeholder="placeholderStripRegex" placeholder="Ex.: Traduzido por ...\n/\[Nota do Tradutor:.*?\]/gi"></textarea>
+              </div>
+
+              <!-- Subtab: Quadrinhos -->
+              <div class="settings-subpanel hidden" data-settings-subpanel="comics">
+                <div class="card settings-rows-card">
+                  <div class="setting-row" data-opt-key="comicLayoutMode">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-comic-layout" data-i18n="labelComicLayout">Layout e direção de leitura</label></div>
+                      <small class="setting-desc" data-i18n="descComicLayout">Direção de leitura e layout para mangás, HQs e webtoons.</small>
+                    </div>
+                    <div class="setting-control wide">
+                      <select id="opt-comic-layout">
+                        <option value="auto" data-i18n="comicLayoutAuto">Automático</option>
+                        <option value="manga-rtl" data-i18n="comicLayoutMangaRtl">Mangá RTL — Direita para Esquerda</option>
+                        <option value="comic-ltr" data-i18n="comicLayoutComicLtr">HQ / Quadrinhos LTR — Esquerda para Direita</option>
+                        <option value="webtoon" data-i18n="comicLayoutWebtoon">Webtoon / Manhwa — Tira vertical contínua</option>
+                        <option value="reflowable" data-i18n="comicLayoutReflowable">Livro tradicional</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="filterSmallComicImages">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-comic-filter-small" data-i18n="optComicFilterSmall">Ignorar ícones, avatares e banners pequenos ao empacotar mangá/CBZ</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescComicFilter">Remove ícones pequenos, avatares e banners fora do conteúdo.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-comic-filter-small" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="cbzIncludeComicInfo">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-cbz-comicinfo" data-i18n="optCbzComicInfo">Incluir metadados ComicInfo.xml v2.0 no arquivo CBZ</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescComicInfo">Adiciona metadados ComicInfo.xml v2.0 dentro do CBZ.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-cbz-comicinfo" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="scrollLazyImages" data-advanced="true">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-scroll-lazy-images" data-i18n="optScrollLazyImages">Rolar página automaticamente no Modo SPA para carregar imagens lazy</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescScrollLazy">Rola a página no Modo SPA para carregar imagens tardias.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-scroll-lazy-images">
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
                 </div>
-                <div class="field span-2">
-                  <label data-i18n="labelAutoDetectSelectors">Assistente de Seletores</label>
-                  <div class="row-gap">
+              </div>
+            </section>
+
+            <!-- PANEL: IMAGENS -->
+            <section class="settings-panel hidden" data-settings-panel="images" data-reset-btn="btn-reset-images">
+              <div class="settings-panel-head">
+                <div class="settings-head-title">
+                  <span class="settings-head-icon" data-wpb-icon="image" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <h2 data-i18n="advImagesHeading">Imagens</h2>
+                </div>
+                <button type="button" id="btn-reset-images" class="hidden" data-i18n="btnResetCss">Restaurar</button>
+              </div>
+              <div class="card settings-rows-card">
+                <div class="setting-row" data-opt-key="compressedResolution">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-img-res" data-i18n="labelImgRes">Resolução máxima das imagens (px)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescImgRes">Largura ou altura máxima ao comprimir imagens.</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-img-res" data-step="20">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-img-res" type="number" min="200" max="4000" step="20" value="1080">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="compressedFormat">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-img-fmt" data-i18n="labelImgFmt">Formato ao comprimir imagens</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescImgFmt">Formato usado quando a compressão de imagens está ativa.</small>
+                  </div>
+                  <div class="setting-control">
+                    <select id="opt-img-fmt" class="sr-only-select">
+                      <option value="jpg">JPEG</option>
+                      <option value="png">PNG</option>
+                    </select>
+                    <div class="wpb-segmented" data-segmented-for="opt-img-fmt">
+                      <button type="button" class="seg-btn" data-value="jpg">JPEG</button>
+                      <button type="button" class="seg-btn" data-value="png">PNG</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="imageQuality">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-image-quality" data-i18n="labelImageQuality">Qualidade JPEG na compressão (%)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescImgQuality">Qualidade JPEG aplicada na compressão (menor gera arquivo mais leve).</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-image-quality" data-step="5">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-image-quality" type="number" min="40" max="98" step="5" value="85">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="restrictCoverJpeg">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-cover-jpeg" data-i18n="optCoverJpeg">Converter capa para JPEG otimizado</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescCoverJpeg">Garante compatibilidade da capa em leitores que falham com WebP ou AVIF.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-cover-jpeg" checked>
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="compressImages">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-compress-images" data-i18n="optCompressImages">Redimensionar e comprimir imagens internas dos capítulos</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescCompressImg">Redimensiona e comprime imagens internas dos capítulos.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-compress-images">
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="skipImages">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-skip-images" data-i18n="optSkipImages">Ignorar imagens dentro dos capítulos</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSkipImg">Exporta somente texto, ignorando imagens dentro dos capítulos.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-skip-images">
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="useSvgForImages" data-advanced="true">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-use-svg" data-i18n="optUseSvg">Usar wrapper &lt;svg&gt; na página da capa</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescUseSvg">Envolve a capa em SVG para ajuste automático em leitores antigos.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-use-svg">
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- PANEL: EXTRAÇÃO -->
+            <section class="settings-panel hidden" data-settings-panel="extraction" data-reset-btn="btn-reset-extraction">
+              <div class="settings-panel-head">
+                <div class="settings-head-title">
+                  <span class="settings-head-icon" data-wpb-icon="crosshair" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <h2 data-i18n="advExtractionHeading">Extração</h2>
+                </div>
+                <div class="settings-subtabs" role="tablist" data-subtab-group="extraction">
+                  <button type="button" class="subtab-pill active" data-settings-subtab="auto" data-i18n="settingsSubAuto">Automática</button>
+                  <button type="button" class="subtab-pill" data-settings-subtab="selectors" data-i18n="settingsSubSelectors">Seletores</button>
+                  <button type="button" class="subtab-pill" data-settings-subtab="rules" data-i18n="settingsSubRules">Regras</button>
+                </div>
+                <button type="button" id="btn-reset-extraction" class="hidden" data-i18n="btnResetCss">Restaurar</button>
+              </div>
+
+              <!-- Subtab: Automática -->
+              <div class="settings-subpanel active" data-settings-subpanel="auto">
+                <div class="card settings-rows-card">
+                  <div class="setting-row" data-opt-key="parserId">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-parser" data-i18n="labelParser">Seleção de Parser</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescParser">Deixe em Automático para detectar a estrutura da página.</small>
+                    </div>
+                    <div class="setting-control wide">
+                      <select id="opt-parser">
+                        <option value="auto" data-i18n="parserAutoOption">Automático</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="extractionMode">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-extraction-mode" data-i18n="labelExtractionMode">Modo de Extração</label></div>
+                    </div>
+                    <div class="setting-control wide">
+                      <select id="opt-extraction-mode">
+                        <option value="auto" data-i18n="extractionModeAuto">Automático</option>
+                        <option value="assisted" data-i18n="extractionModeAssisted">Assistido</option>
+                        <option value="manual" data-i18n="extractionModeManual">Manual</option>
+                        <option value="custom" data-i18n="presetCustom">Personalizado</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <p id="smart-extractor-parser-note" class="inline-warn-note hidden" data-i18n="smartParserNote">
+                    Um adaptador dedicado está forçado acima. As opções do Universal Smart Extractor abaixo se aplicam quando o parser estiver em Automático ou Universal Smart Extractor.
+                  </p>
+
+                  <div class="setting-row" data-opt-key="smartAskAmbiguous">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-smart-ask-ambiguous" data-i18n="optSmartAskAmbiguous">Perguntar ao usuário quando houver mais de uma lista provável</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescSmartAsk">Pergunta quando mais de uma lista de capítulos parecer válida.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-smart-ask-ambiguous" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="smartConfirmNext">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-smart-confirm-next" data-i18n="optSmartConfirmNext">Verificar e confirmar antes de seguir o botão "Próximo Capítulo"</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescSmartConfirm">Valida o primeiro salto antes de seguir o link Próximo.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-smart-confirm-next" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="smartIncludeSidebar" data-advanced="true">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-smart-include-sidebar" data-i18n="optSmartIncludeSidebar">Considerar sumários laterais (&lt;aside&gt;/&lt;nav&gt;) em documentações com mesmo prefixo</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescSmartSidebar">Considera menus laterais em documentações técnicas.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-smart-include-sidebar" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="smartAutoFillSelectors" data-advanced="true">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-smart-autofill-selectors" data-i18n="optSmartAutofillSelectors">Auto-preencher seletores sugeridos no Universal Smart Extractor</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescSmartAutofill">Preenche os campos de seletores com a sugestão detectada.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-smart-autofill-selectors" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="setting-row" data-opt-key="crawlNextLinks">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-crawl-next" data-i18n="optCrawlNext">Permitir coleta sequencial via link "Próximo Capítulo" quando não houver sumário</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescCrawlNext">Coleta capítulos em sequência quando não há sumário.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-crawl-next" checked>
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Subtab: Seletores -->
+              <div class="settings-subpanel hidden" data-settings-subpanel="selectors">
+                <div class="card">
+                  <div class="meta-grid-12">
+                    <div class="field col-6">
+                      <label for="opt-first-chapter-url" data-i18n="labelSmartFirstUrl">URL do 1º capítulo (referência)</label>
+                      <input id="opt-first-chapter-url" class="mono-input" type="url" placeholder="https://.../capitulo-1" data-i18n-placeholder="placeholderSmartFirstUrl">
+                    </div>
+                    <div class="field col-6">
+                      <label for="opt-second-chapter-url" data-i18n="labelSmartSecondUrl">URL do 2º capítulo</label>
+                      <input id="opt-second-chapter-url" class="mono-input" type="url" placeholder="https://.../capitulo-2" data-i18n-placeholder="placeholderSmartSecondUrl">
+                    </div>
+                    <div class="field col-12" data-advanced="true">
+                      <label for="opt-next-selector" data-i18n="labelNextSelector">Seletor CSS do botão "Próximo"</label>
+                      <div class="input-with-picker">
+                        <input id="opt-next-selector" class="mono-input" type="text" placeholder="Ex.: a.next-chapter, .nav-next a">
+                        <button type="button" id="btn-pick-next-selector" class="btn secondary sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
+                          <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="field col-12">
+                      <label for="opt-list-selector" data-i18n="labelListSelector">Seletor CSS da lista de capítulos</label>
+                      <div class="input-with-picker">
+                        <input id="opt-list-selector" class="mono-input" type="text" placeholder="Ex.: .chapter-list a">
+                        <button type="button" id="btn-pick-list-selector" class="btn secondary sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
+                          <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="field col-12">
+                      <label for="opt-content-selector" data-i18n="labelContentSelector">Seletor CSS do conteúdo do capítulo</label>
+                      <div class="input-with-picker">
+                        <input id="opt-content-selector" class="mono-input" type="text" placeholder="Ex.: article .content">
+                        <button type="button" id="btn-pick-content-selector" class="btn secondary sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
+                          <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="field col-12">
+                      <label for="opt-exclude-selector" data-i18n="labelExcludeSelector">Seletor CSS de elementos a excluir</label>
+                      <div class="input-with-picker">
+                        <input id="opt-exclude-selector" class="mono-input" type="text" placeholder="Ex.: .ads, .author-note">
+                        <button type="button" id="btn-pick-exclude-selector" class="btn secondary sm" data-wpb-icon="crosshair" data-i18n-title="btnPickSelectorTitle" title="Apontar e clicar diretamente na página aberta para capturar o seletor CSS">
+                          <span class="wpb-btn-label" data-i18n="btnPickSelectorShort">Apontar</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="field col-12" data-advanced="true">
+                      <label for="opt-strip-regex" data-i18n="labelStripRegex">Regex</label>
+                      <textarea id="opt-strip-regex" class="mono-input" rows="2" spellcheck="false" data-i18n-placeholder="placeholderStripRegex" placeholder="Ex.: Traduzido por ...\n/\[Nota do Tradutor:.*?\]/gi"></textarea>
+                    </div>
+                  </div>
+                  <div class="row-gap mt-sm">
                     <button type="button" id="btn-auto-detect-selectors" class="btn ghost sm" data-i18n="btnAutoDetectSelectors">Auto-detectar seletores</button>
                     <button type="button" id="btn-test-selectors" class="btn secondary sm" data-wpb-icon="search-check">
                       <span class="wpb-btn-label" data-i18n="btnTestSelectors">Testar seletores</span>
                     </button>
-                    <button type="button" id="btn-save-domain-rule" class="btn secondary sm" data-i18n="btnSaveDomainRule">Salvar p/ Domínio</button>
+                    <button type="button" id="btn-save-domain-rule" class="btn primary sm" data-i18n="btnSaveDomainRule">Salvar p/ Domínio</button>
                   </div>
                   <p id="selector-test-result" class="muted sm mt-sm hidden" role="status" aria-live="polite"></p>
                 </div>
-                <div class="field span-2">
+              </div>
+
+              <!-- Subtab: Regras -->
+              <div class="settings-subpanel hidden" data-settings-subpanel="rules">
+                <div class="card">
                   <div class="domain-rules-field-head">
                     <label data-i18n="labelDomainRules">Regras Salvas por Domínio</label>
                     <button type="button" id="btn-open-domain-rules-modal" class="btn secondary sm" data-i18n="btnOpenDomainRulesModal">Gerenciar Regras</button>
                   </div>
-                  <div id="domain-rules-list" class="domain-rules-list"></div>
+                  <div id="domain-rules-list" class="domain-rules-list mt-sm"></div>
                 </div>
-              </div>
-
-              <div class="checks-col">
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-smart-ask-ambiguous" checked>
-                  <span data-i18n="optSmartAskAmbiguous">Perguntar ao usuário quando houver mais de uma lista provável</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-smart-confirm-next" checked>
-                  <span data-i18n="optSmartConfirmNext">Verificar e confirmar antes de seguir o botão "Próximo Capítulo"</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-smart-include-sidebar" checked>
-                  <span data-i18n="optSmartIncludeSidebar">Considerar sumários laterais (&lt;aside&gt;/&lt;nav&gt;) em documentações com mesmo prefixo</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-smart-autofill-selectors" checked>
-                  <span data-i18n="optSmartAutofillSelectors">Auto-preencher seletores sugeridos no Universal Smart Extractor</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-crawl-next" checked>
-                  <span data-i18n="optCrawlNext">Permitir coleta sequencial via link "Próximo Capítulo" quando não houver sumário</span>
-                </label>
               </div>
             </section>
 
-            <section class="card">
-              <div class="card-header">
-                <h2 data-i18n="advImagesHeading">Imagens &amp; Capa</h2>
-                <button type="button" id="btn-reset-images" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-              </div>
-              <div class="form-grid images-grid mt-sm">
-                <div class="field">
-                  <label for="opt-img-res" data-i18n="labelImgRes">Resolução máxima das imagens (px)</label>
-                  <input id="opt-img-res" type="number" min="200" max="4000" step="20" value="1080">
+            <!-- PANEL: REDE -->
+            <section class="settings-panel hidden" data-settings-panel="network" data-reset-btn="btn-reset-network">
+              <div class="settings-panel-head">
+                <div class="settings-head-title">
+                  <span class="settings-head-icon" data-wpb-icon="globe" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <h2 data-i18n="advNetworkOnlyHeading">Rede</h2>
                 </div>
-                <div class="field">
-                  <label for="opt-img-fmt" data-i18n="labelImgFmt">Formato ao comprimir imagens</label>
-                  <select id="opt-img-fmt">
-                    <option value="jpg">JPEG</option>
-                    <option value="png">PNG</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="opt-image-quality" data-i18n="labelImageQuality">Qualidade JPEG na compressão (%)</label>
-                  <input id="opt-image-quality" type="number" min="40" max="98" step="5" value="85">
-                </div>
+                <button type="button" id="btn-reset-network" class="hidden" data-i18n="btnResetCss">Restaurar</button>
               </div>
-
-              <div class="checks-col">
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-cover-jpeg" checked>
-                  <span data-i18n="optCoverJpeg">Converter capa para JPEG otimizado</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-compress-images">
-                  <span data-i18n="optCompressImages">Redimensionar e comprimir imagens internas dos capítulos</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-skip-images">
-                  <span data-i18n="optSkipImages">Ignorar imagens dentro dos capítulos</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-use-svg">
-                  <span data-i18n="optUseSvg">Usar wrapper &lt;svg&gt; na página da capa</span>
-                </label>
-              </div>
-            </section>
-          </div>
-
-          <div class="adv-col">
-            <section class="card">
-              <div class="card-header">
-                <h2 data-i18n="advExportHeading">Exportação &amp; Formatos</h2>
-                <button type="button" id="btn-reset-export" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-              </div>
-
-              <div class="form-grid mt-sm">
-                <div class="field span-2">
-                  <label for="opt-default-pack-mode" data-i18n="labelDefaultPackMode">Modo de Saída padrão</label>
-                  <select id="opt-default-pack-mode">
-                    <option value="auto" data-i18n="packModeAuto">Automático</option>
-                    <option value="by-volume" data-i18n="packModeAlwaysByVolume">Sempre Por Volume</option>
-                    <option value="single" data-i18n="packModeAlwaysSingle">Sempre Arquivo Único</option>
-                  </select>
-                </div>
-              </div>
-              <div class="checks-col mb-sm">
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-remember-pack-mode" checked>
-                  <span data-i18n="optRememberPackMode">Lembrar o último Modo de Saída usado</span>
-                </label>
-              </div>
-
-              <h3 class="sub-section-title" data-i18n="exportSubEpub">EPUB &amp; Estrutura do Livro</h3>
-              <div class="form-grid mt-sm">
-                <div class="field span-2">
-                  <label for="opt-max-chapters" data-i18n="labelMaxChapters">Máx. capítulos por EPUB</label>
-                  <input id="opt-max-chapters" type="number" min="1" max="10000" value="10000">
-                </div>
-                <div class="field">
-                  <label for="opt-info-page-mode" data-i18n="labelInfoPageMode">Página de Informações</label>
-                  <select id="opt-info-page-mode">
-                    <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
-                    <option value="auto" data-i18n="frontMatterAuto">Automático</option>
-                    <option value="none" data-i18n="frontMatterNone">Não gerar</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="opt-toc-page-mode" data-i18n="labelTocPageMode">Página de Índice / Sumário</label>
-                  <select id="opt-toc-page-mode">
-                    <option value="always" data-i18n="frontMatterAlways">Sempre gerar</option>
-                    <option value="auto" data-i18n="frontMatterAuto">Automático</option>
-                    <option value="none" data-i18n="frontMatterNone">Não gerar</option>
-                  </select>
-                </div>
-                <div class="field span-2">
-                  <label for="opt-book-start-page" data-i18n="labelBookStartPage">Onde o livro abre inicialmente</label>
-                  <select id="opt-book-start-page">
-                    <option value="chapter" data-i18n="bookStartChapter">Início do texto</option>
-                    <option value="cover" data-i18n="bookStartCover">Capa</option>
-                    <option value="info" data-i18n="bookStartInfo">Página de Informações</option>
-                    <option value="toc" data-i18n="bookStartToc">Índice / Sumário</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="checks-col">
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-epub3" checked>
-                  <span data-i18n="optEpub3">Usar padrão EPUB 3</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-popup-footnotes" checked>
-                  <span data-i18n="optPopupFootnotes">Converter notas de rodapé em pop-up nativo EPUB 3</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-add-end-page" checked>
-                  <span data-i18n="optAddEndPage">Adicionar página Final do Livro</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-remove-nav" checked>
-                  <span data-i18n="optRemoveNav">Remover links de Próximo / Capítulo Anterior do texto</span>
-                </label>
-              </div>
-
-              <details class="more-meta mt-sm">
-                <summary data-i18n="summaryFrontMatter">Personalizar Índice, Página de Informações e Página Final</summary>
-                <div class="form-grid mt-sm">
-                  <div class="field span-2">
-                    <label for="opt-toc-title" data-i18n="labelTocTitle">Título do Índice / Sumário</label>
-                    <input id="opt-toc-title" type="text" data-i18n-placeholder="placeholderTocTitle" placeholder="Padrão: Sumário / Table of Contents">
+              <div class="card settings-rows-card">
+                <div class="setting-row" data-opt-key="delayMs">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-delay" data-i18n="labelDelay">Latência manual entre capítulos (ms)</label></div>
+                    <small class="setting-desc" data-i18n="descDelay">Pausa manual em milissegundos entre capítulos (ajustável ao vivo).</small>
                   </div>
-                  <div class="field span-2">
-                    <label for="opt-info-title" data-i18n="labelInfoTitle">Título da Página de Informações</label>
-                    <input id="opt-info-title" type="text" data-i18n-placeholder="placeholderInfoTitle" placeholder="Ex.: Ficha Técnica (ou vazio para usar o título da obra)">
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-delay" data-step="50">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-delay" type="number" min="0" max="30000" step="50" value="350">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
                   </div>
                 </div>
-                <div class="checks-col mt-sm">
-                  <label class="checkbox-row">
-                    <input type="checkbox" id="opt-info-show-title" checked>
-                    <span data-i18n="optInfoShowTitle">Exibir título na página de Informações</span>
-                  </label>
-                  <label class="checkbox-row">
-                    <input type="checkbox" id="opt-info-show-author" checked>
-                    <span data-i18n="optInfoShowAuthor">Exibir autor, idioma e contagem de capítulos</span>
-                  </label>
-                  <label class="checkbox-row">
-                    <input type="checkbox" id="opt-info-show-genres" checked>
-                    <span data-i18n="optInfoShowGenres">Exibir gêneros / tags</span>
-                  </label>
-                  <label class="checkbox-row">
-                    <input type="checkbox" id="opt-info-show-source" checked>
-                    <span data-i18n="optInfoShowSource">Exibir link da fonte original</span>
-                  </label>
-                  <label class="checkbox-row">
-                    <input type="checkbox" id="opt-info-show-synopsis" checked>
-                    <span data-i18n="optInfoShowSynopsis">Exibir sinopse</span>
-                  </label>
-                </div>
 
-                <hr class="sub-divider">
-                <div class="form-grid mt-sm">
-                  <div class="field span-2">
-                    <label for="opt-end-title" data-i18n="labelEndTitle">Título da Página Final</label>
-                    <input id="opt-end-title" type="text" data-i18n-placeholder="placeholderEndTitle" placeholder="Padrão: Fim do Livro / End of Book">
+                <div class="setting-row" data-opt-key="maxRetries">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-retries" data-i18n="labelMaxRetries">Retentativas automáticas</label></div>
+                    <small class="setting-desc" data-i18n="descRetries">Número de novas tentativas automáticas em falhas temporárias.</small>
                   </div>
-                  <div class="field span-2">
-                    <label for="opt-end-message" data-i18n="labelEndMessage">Mensagem de encerramento</label>
-                    <textarea id="opt-end-message" rows="2" data-i18n-placeholder="placeholderEndMessage" placeholder="Padrão: Obrigado por ler! (suporta múltiplas linhas)"></textarea>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-retries" data-step="1">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-retries" type="number" min="0" max="5" step="1" value="2">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
                   </div>
                 </div>
-                <div class="checks-col mt-sm">
-                  <label class="checkbox-row">
-                    <input type="checkbox" id="opt-end-show-summary" checked>
-                    <span data-i18n="optEndShowSummary">Exibir resumo da obra</span>
-                  </label>
-                  <label class="checkbox-row">
-                    <input type="checkbox" id="opt-end-show-source" checked>
-                    <span data-i18n="optEndShowSource">Exibir link da fonte original no final</span>
-                  </label>
-                  <label class="checkbox-row">
-                    <input type="checkbox" id="opt-end-show-generator" checked>
-                    <span data-i18n="optEndShowGenerator">Exibir créditos e data de geração</span>
-                  </label>
-                </div>
-                <div class="end-page-preview-wrap mt-sm">
-                  <span class="muted sm" data-i18n="labelEndPagePreview">Prévia do que vai na página final</span>
-                  <div id="end-page-preview" class="end-page-preview-box" aria-live="polite"></div>
-                </div>
-              </details>
 
-              <hr class="sub-divider">
-              <h3 class="sub-section-title" data-i18n="exportSubPdf">PDF</h3>
-              <div class="form-grid mt-sm">
-                <div class="field">
-                  <label for="opt-pdf-page-size" data-i18n="labelPdfPageSize">Tamanho da página</label>
-                  <select id="opt-pdf-page-size">
-                    <option value="auto" data-i18n="pdfPageSizeAuto">Automático</option>
-                    <option value="a4" data-i18n="pdfPageSizeA4">A4</option>
-                    <option value="letter" data-i18n="pdfPageSizeLetter">Carta</option>
-                    <option value="a5" data-i18n="pdfPageSizeA5">A5</option>
-                  </select>
+                <div class="setting-row" data-opt-key="concurrency">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-concurrency" data-i18n="labelConcurrency">Downloads simultâneos</label></div>
+                    <small class="setting-desc" data-i18n="descConcurrency">Quantidade de capítulos baixados ao mesmo tempo.</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-concurrency" data-step="1">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-concurrency" type="number" min="1" max="6" step="1" value="1">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
                 </div>
-                <div class="field">
-                  <label for="opt-pdf-margins" data-i18n="labelPdfMargins">Margens</label>
-                  <select id="opt-pdf-margins">
-                    <option value="standard" data-i18n="pdfMarginsStandard">Padrão (18 mm)</option>
-                    <option value="compact" data-i18n="pdfMarginsCompact">Compacta (10 mm)</option>
-                    <option value="wide" data-i18n="pdfMarginsWide">Ampla (24 mm)</option>
-                  </select>
-                </div>
-              </div>
-              <div class="checks-col">
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-pdf-chapter-break" checked>
-                  <span data-i18n="optPdfChapterBreak">Quebrar página a cada capítulo</span>
-                </label>
-              </div>
 
-              <hr class="sub-divider">
-              <h3 class="sub-section-title" data-i18n="exportSubMarkdown">Markdown</h3>
-              <div class="checks-col">
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-md-yaml">
-                  <span data-i18n="optMdYaml">Incluir metadados em YAML frontmatter</span>
-                </label>
-              </div>
-
-              <hr class="sub-divider">
-              <h3 class="sub-section-title" data-i18n="exportSubComic">Mangá, HQ &amp; Webtoon</h3>
-              <div class="form-grid mt-sm">
-                <div class="field span-2">
-                  <label for="opt-comic-layout" data-i18n="labelComicLayout">Layout e direção de leitura</label>
-                  <select id="opt-comic-layout">
-                    <option value="auto" data-i18n="comicLayoutAuto">Automático</option>
-                    <option value="manga-rtl" data-i18n="comicLayoutMangaRtl">Mangá RTL — Direita para Esquerda</option>
-                    <option value="comic-ltr" data-i18n="comicLayoutComicLtr">HQ / Quadrinhos LTR — Esquerda para Direita</option>
-                    <option value="webtoon" data-i18n="comicLayoutWebtoon">Webtoon / Manhwa — Tira vertical contínua</option>
-                    <option value="reflowable" data-i18n="comicLayoutReflowable">Livro tradicional</option>
-                  </select>
+                <div class="setting-row" data-opt-key="safeRpm" data-advanced="true">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-safe-rpm" data-i18n="labelSafeRpm">Máx. req/min no Modo Seguro</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSafeRpm">Limite de requisições por minuto com o Modo Seguro ligado.</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-safe-rpm" data-step="1">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-safe-rpm" type="number" min="5" max="120" step="1" value="22">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div class="checks-col">
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-comic-filter-small" checked>
-                  <span data-i18n="optComicFilterSmall">Ignorar ícones, avatares e banners pequenos ao empacotar mangá/CBZ</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-cbz-comicinfo" checked>
-                  <span data-i18n="optCbzComicInfo">Incluir metadados ComicInfo.xml v2.0 no arquivo CBZ</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-scroll-lazy-images">
-                  <span data-i18n="optScrollLazyImages">Rolar página automaticamente no Modo SPA para carregar imagens lazy</span>
-                </label>
+
+                <div class="setting-row" data-opt-key="safeBatchSize" data-advanced="true">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-safe-batch" data-i18n="labelSafeBatch">Pausa a cada N caps no Modo Seguro</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSafeBatch">Quantidade de capítulos antes de uma pausa maior no Modo Seguro.</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-safe-batch" data-step="5">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-safe-batch" type="number" min="0" max="500" step="5" value="25">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="renderWaitMs" data-advanced="true">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-render-wait-ms" data-i18n="labelRenderWaitMs">Espera após carregar página no Modo SPA (ms)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescRenderWait">Espera extra após carregar página dinâmica em segundo plano.</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-render-wait-ms" data-step="100">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-render-wait-ms" type="number" min="0" max="5000" step="100" value="950">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="requestTimeoutSec" data-advanced="true">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-request-timeout-sec" data-i18n="labelRequestTimeoutSec">Tempo limite por requisição HTTP (s)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescReqTimeout">Tempo máximo de espera por requisição HTTP.</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-request-timeout-sec" data-step="5">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-request-timeout-sec" type="number" min="5" max="120" step="5" value="30">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="spaTimeoutSec" data-advanced="true">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-spa-timeout-sec" data-i18n="labelSpaTimeoutSec">Tempo limite de carga no Modo SPA (s)</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSpaTimeout">Tempo máximo de carga de cada página no Modo SPA.</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-spa-timeout-sec" data-step="1">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-spa-timeout-sec" type="number" min="5" max="60" step="1" value="12">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="minChapterWords" data-advanced="true">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-min-chapter-words" data-i18n="labelMinChapterWords">Mínimo de palavras por capítulo</label></div>
+                    <small class="setting-desc" data-i18n="minChapterWordsHint">Padrão: 50 palavras (ignorado quando o capítulo tiver imagens; 0 desativa o limite).</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-min-chapter-words" data-step="5">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-min-chapter-words" type="number" min="0" max="5000" step="5" value="50">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="safeMode">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-safe-mode" data-i18n="safeModeQuickTitle">Modo Seguro</label></div>
+                    <small class="setting-desc" data-i18n="descSafeMode">Limita requisições por minuto e aplica pausa entre lotes.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-safe-mode">
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="autoPauseOnRateLimit">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-auto-pause-ratelimit" data-i18n="optAutoPauseRateLimit">Pausar fila automaticamente ao detectar bloqueio HTTP 429 / 503</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescAutoPause">Pausa a fila ao detectar bloqueio HTTP 429 ou 503.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-auto-pause-ratelimit" checked>
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="continueOnError">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-continue-on-error" data-i18n="optContinueOnError">Continuar baixando mesmo se algum capítulo falhar</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescContinueErr">Mantém o restante do download quando um capítulo falha.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-continue-on-error" checked>
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="skip404">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-skip-404" data-i18n="optSkip404">Pular silenciosamente capítulos com erro HTTP 404</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSkip404">Ignora capítulos com erro 404 sem interromper a fila.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-skip-404">
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="skipShortChapters" data-advanced="true">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-skip-short-chapters" data-i18n="optSkipShortChapters">Não incluir / pular capítulos muito curtos</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescSkipShort">Ignora capítulos abaixo do mínimo de palavras.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-skip-short-chapters">
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="renderWithTab">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-render-with-tab" data-i18n="optRenderWithTab">Modo SPA / JavaScript: renderizar páginas via aba em segundo plano</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescRenderTab">Renderiza páginas JavaScript usando aba em segundo plano.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-render-with-tab">
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="autoFallbackTab">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-auto-fallback-tab" data-i18n="optAutoFallbackTab">Fallback automático via aba se o site retornar 403/503 ou página vazia</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescFallbackTab">Usa aba em segundo plano quando HTTP retorna 403, 503 ou vazio.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-auto-fallback-tab" checked>
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="preferOpenTabDom">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-prefer-open-tab-dom" data-i18n="optPreferOpenTabDom">Ao juntar abas, ler primeiro o conteúdo já carregado na aba aberta</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescOpenTabDom">Ao juntar abas, lê o conteúdo já carregado na janela aberta.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-prefer-open-tab-dom" checked>
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
               </div>
             </section>
 
-            <section class="card">
-              <div class="card-header">
-                <h2 data-i18n="advNetworkOnlyHeading">Rede, SPA &amp; Resiliência</h2>
-                <button type="button" id="btn-reset-network" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
+            <!-- PANEL: IA -->
+            <section class="settings-panel hidden" data-settings-panel="ai" data-reset-btn="btn-reset-ai" id="ai-settings-card">
+              <div class="settings-panel-head">
+                <div class="settings-head-title">
+                  <span class="settings-head-icon" data-wpb-icon="wand" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <h2 data-i18n="summaryAiSettings">IA</h2>
+                </div>
+                <button type="button" id="btn-reset-ai" class="hidden" data-i18n="btnResetCss">Restaurar</button>
               </div>
-              <div class="form-grid mt-sm">
-                <div class="field">
-                  <label for="opt-delay" data-i18n="labelDelay">Latência manual entre capítulos (ms)</label>
-                  <input id="opt-delay" type="number" min="0" max="30000" step="50" value="350">
-                  <small class="muted" data-i18n="delayManualHint">Funciona mesmo sem Modo Seguro (0–30000 ms). Ajustável ao vivo.</small>
-                </div>
-                <div class="field">
-                  <label for="opt-retries" data-i18n="labelMaxRetries">Retentativas automáticas</label>
-                  <input id="opt-retries" type="number" min="0" max="5" step="1" value="2">
-                </div>
-                <div class="field">
-                  <label for="opt-safe-rpm" data-i18n="labelSafeRpm">Máx. req/min no Modo Seguro</label>
-                  <input id="opt-safe-rpm" type="number" min="5" max="120" step="1" value="22">
-                </div>
-                <div class="field">
-                  <label for="opt-safe-batch" data-i18n="labelSafeBatch">Pausa a cada N caps no Modo Seguro</label>
-                  <input id="opt-safe-batch" type="number" min="0" max="500" step="5" value="25">
-                </div>
-                <div class="field">
-                  <label for="opt-render-wait-ms" data-i18n="labelRenderWaitMs">Espera após carregar página no Modo SPA (ms)</label>
-                  <input id="opt-render-wait-ms" type="number" min="0" max="5000" step="100" value="950">
-                </div>
-                <div class="field">
-                  <label for="opt-concurrency" data-i18n="labelConcurrency">Downloads simultâneos</label>
-                  <input id="opt-concurrency" type="number" min="1" max="6" step="1" value="1">
-                </div>
-                <div class="field">
-                  <label for="opt-request-timeout-sec" data-i18n="labelRequestTimeoutSec">Tempo limite por requisição HTTP (s)</label>
-                  <input id="opt-request-timeout-sec" type="number" min="5" max="120" step="5" value="30">
-                </div>
-                <div class="field">
-                  <label for="opt-spa-timeout-sec" data-i18n="labelSpaTimeoutSec">Tempo limite de carga no Modo SPA (s)</label>
-                  <input id="opt-spa-timeout-sec" type="number" min="5" max="60" step="1" value="12">
-                </div>
-                <div class="field span-2">
-                  <label for="opt-min-chapter-words" data-i18n="labelMinChapterWords">Mínimo de palavras por capítulo</label>
-                  <input id="opt-min-chapter-words" type="number" min="0" max="5000" step="5" value="50">
-                  <small class="muted" data-i18n="minChapterWordsHint">Padrão: 50 palavras (ignorado quando o capítulo tiver imagens; 0 desativa o limite).</small>
-                </div>
-              </div>
-
-              <div class="checks-col">
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-safe-mode">
-                  <span data-i18n="optSafeMode">Modo Seguro: limitar req/min, jitter aleatório e pausa entre lotes</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-auto-pause-ratelimit" checked>
-                  <span data-i18n="optAutoPauseRateLimit">Pausar fila automaticamente ao detectar bloqueio HTTP 429 / 503</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-continue-on-error" checked>
-                  <span data-i18n="optContinueOnError">Continuar baixando mesmo se algum capítulo falhar</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-skip-404">
-                  <span data-i18n="optSkip404">Pular silenciosamente capítulos com erro HTTP 404</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-skip-short-chapters">
-                  <span data-i18n="optSkipShortChapters">Não incluir / pular capítulos muito curtos</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-render-with-tab">
-                  <span data-i18n="optRenderWithTab">Modo SPA / JavaScript: renderizar páginas via aba em segundo plano</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-auto-fallback-tab" checked>
-                  <span data-i18n="optAutoFallbackTab">Fallback automático via aba se o site retornar 403/503 ou página vazia</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" id="opt-prefer-open-tab-dom" checked>
-                  <span data-i18n="optPreferOpenTabDom">Ao juntar abas, ler primeiro o conteúdo já carregado na aba aberta</span>
-                </label>
-              </div>
-            </section>
-
-            <section class="card" id="ai-settings-card">
-              <div class="card-header">
-                <h2 data-i18n="summaryAiSettings">Assistente de IA</h2>
-                <button type="button" id="btn-reset-ai" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-              </div>
-              <p class="muted sm mt-xs" data-i18n="aiSettingsNote">
+              <p class="muted sm" data-i18n="aiSettingsNote">
                 Recurso opcional configurado pelo usuário. O WebPullBook não usa servidor próprio e não possui vínculo com o provedor escolhido; apenas um resumo estrutural da página é enviado diretamente ao endpoint informado (ou permanece local via Ollama/LM Studio).
               </p>
-              <details id="ai-settings-details" class="more-meta mt-sm">
+              <details id="ai-settings-details" class="card settings-accordion" open>
                 <summary data-i18n="summaryAiConfigure">Configurar provedor, modelo e chave/token</summary>
-                <label class="checkbox-row mt-sm">
-                  <input type="checkbox" id="opt-ai-enabled">
-                  <span data-i18n="optAiEnabled">Habilitar análise assistida por IA</span>
-                </label>
-                <div class="form-grid mt-sm">
-                  <div class="field">
-                    <label for="opt-ai-provider" data-i18n="labelAiProvider">Provedor de IA</label>
-                    <select id="opt-ai-provider">
-                      <option value="gemini" data-i18n="aiProviderGemini">Google Gemini</option>
-                      <option value="openai" data-i18n="aiProviderOpenAi">OpenAI / ChatGPT</option>
-                      <option value="ollama" data-i18n="aiProviderOllama">Ollama</option>
-                      <option value="local-openai" data-i18n="aiProviderLocalOpenAi">LM Studio / API Local</option>
-                    </select>
+                <div class="accordion-body">
+                  <div class="setting-row" data-opt-key="aiEnabled">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-ai-enabled" data-i18n="optAiEnabled">Habilitar análise assistida por IA</label></div>
+                      <small class="setting-desc" data-i18n="settingsDescAiEnabled">Ativa análise estrutural opcional usando sua própria chave ou LLM local.</small>
+                    </div>
+                    <div class="setting-control">
+                      <label class="wpb-switch">
+                        <input type="checkbox" id="opt-ai-enabled">
+                        <span class="wpb-switch-track" aria-hidden="true"></span>
+                      </label>
+                    </div>
                   </div>
-                  <div class="field">
-                    <label for="opt-ai-model" data-i18n="labelAiModel">Modelo</label>
-                    <input id="opt-ai-model" type="text" list="opt-ai-model-list" placeholder="gemini-2.5-flash">
-                    <datalist id="opt-ai-model-list"></datalist>
+
+                  <div class="setting-row" data-opt-key="aiDepthMode">
+                    <div class="setting-info">
+                      <div class="setting-title-line"><label for="opt-ai-depth-mode" data-i18n="labelAiDepthMode">Profundidade</label></div>
+                      <small class="setting-desc" data-i18n="aiDepthDesc">Eco usa menos chamadas; Profundo analisa 1º e último capítulo com revisão.</small>
+                    </div>
+                    <div class="setting-control">
+                      <select id="opt-ai-depth-mode" class="sr-only-select">
+                        <option value="eco" data-i18n="aiDepthEco">Eco</option>
+                        <option value="deep" data-i18n="aiDepthDeep">Profundo</option>
+                      </select>
+                      <div class="wpb-segmented" data-segmented-for="opt-ai-depth-mode">
+                        <button type="button" class="seg-btn" data-value="eco" data-i18n="aiDepthEco">Eco</button>
+                        <button type="button" class="seg-btn" data-value="deep" data-i18n="aiDepthDeep">Profundo</button>
+                      </div>
+                    </div>
                   </div>
-                  <div class="field">
-                    <label for="opt-ai-base-url" data-i18n="labelAiBaseUrl">URL da API</label>
-                    <input id="opt-ai-base-url" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta">
+
+                  <div class="meta-grid-12 mt-sm">
+                    <div class="field col-6">
+                      <label for="opt-ai-provider" data-i18n="labelAiProvider">Provedor de IA</label>
+                      <select id="opt-ai-provider">
+                        <option value="gemini" data-i18n="aiProviderGemini">Google Gemini</option>
+                        <option value="openai" data-i18n="aiProviderOpenAi">OpenAI / ChatGPT</option>
+                        <option value="ollama" data-i18n="aiProviderOllama">Ollama</option>
+                        <option value="local-openai" data-i18n="aiProviderLocalOpenAi">LM Studio / API Local</option>
+                      </select>
+                    </div>
+                    <div class="field col-6">
+                      <label for="opt-ai-model" data-i18n="labelAiModel">Modelo</label>
+                      <input id="opt-ai-model" class="mono-input" type="text" list="opt-ai-model-list" placeholder="gemini-2.5-flash">
+                      <datalist id="opt-ai-model-list"></datalist>
+                    </div>
+                    <div class="field col-6">
+                      <label for="opt-ai-base-url" data-i18n="labelAiBaseUrl">URL da API</label>
+                      <input id="opt-ai-base-url" class="mono-input" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta">
+                    </div>
+                    <div class="field col-6" id="ai-key-field-wrap">
+                      <label for="opt-ai-api-key" data-i18n="labelAiApiKey">Chave / Token da API</label>
+                      <input id="opt-ai-api-key" class="mono-input" type="password" autocomplete="new-password" placeholder="AIza... / sk-...">
+                      <p id="ai-key-status" class="muted sm mt-xs hidden" role="status" aria-live="polite"></p>
+                    </div>
                   </div>
-                  <div class="field" id="ai-key-field-wrap">
-                    <label for="opt-ai-api-key" data-i18n="labelAiApiKey">Chave / Token da API</label>
-                    <input id="opt-ai-api-key" type="password" autocomplete="new-password" placeholder="AIza... / sk-...">
-                    <p id="ai-key-status" class="muted sm mt-xs hidden" role="status" aria-live="polite"></p>
+                  <p id="ai-provider-help" class="muted sm mt-xs"></p>
+                  <div class="row-gap mt-sm">
+                    <button type="button" id="btn-save-ai-key" class="btn primary sm" data-i18n="btnSaveAiKey">Salvar chave</button>
+                    <button type="button" id="btn-clear-ai-key" class="btn ghost sm hidden" data-i18n="btnClearAiKey">Remover chave</button>
+                    <button type="button" id="btn-test-ai-connection" class="btn secondary sm" data-i18n="btnTestAiConnection">Testar conexão</button>
                   </div>
+                  <p id="ai-test-result" class="ai-test-result muted sm hidden mt-xs" role="status" aria-live="polite"></p>
                 </div>
-                <p id="ai-provider-help" class="muted sm mt-xs"></p>
-                <div class="row-gap mt-sm">
-                  <button type="button" id="btn-save-ai-key" class="btn primary sm" data-i18n="btnSaveAiKey">Salvar chave</button>
-                  <button type="button" id="btn-clear-ai-key" class="btn ghost sm hidden" data-i18n="btnClearAiKey">Remover chave</button>
-                  <button type="button" id="btn-test-ai-connection" class="btn secondary sm" data-i18n="btnTestAiConnection">Testar conexão</button>
-                </div>
-                <p id="ai-test-result" class="ai-test-result muted sm hidden mt-xs" role="status" aria-live="polite"></p>
               </details>
+            </section>
+
+            <!-- PANEL: TIPOGRAFIA -->
+            <section class="settings-panel hidden" data-settings-panel="typography" data-reset-btn="btn-reset-css">
+              <div class="settings-panel-head">
+                <div class="settings-head-title">
+                  <span class="settings-head-icon" data-wpb-icon="type" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <h2 data-i18n="advTypoHeading">Tipografia</h2>
+                </div>
+                <button type="button" id="btn-reset-css" class="hidden" data-i18n="btnResetCss">Restaurar</button>
+              </div>
+              <div class="card settings-rows-card">
+                <div class="setting-row" data-opt-key="fontFamily">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-font-family" data-i18n="labelFontFamily">Fonte Base</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescFont">Família de fonte padrão aplicada ao texto do EPUB.</small>
+                  </div>
+                  <div class="setting-control">
+                    <select id="opt-font-family" class="sr-only-select">
+                      <option value="reader-default" data-i18n="fontReaderDefault">Padrão do Leitor</option>
+                      <option value="serif" data-i18n="fontSerif">Serifada</option>
+                      <option value="sans" data-i18n="fontSans">Sem Serifa</option>
+                    </select>
+                    <div class="wpb-segmented" data-segmented-for="opt-font-family">
+                      <button type="button" class="seg-btn" data-value="reader-default">Leitor</button>
+                      <button type="button" class="seg-btn" data-value="serif">Serif</button>
+                      <button type="button" class="seg-btn" data-value="sans">Sans</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="textAlign">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-text-align" data-i18n="labelTextAlign">Alinhamento do Texto</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescAlign">Alinhamento dos parágrafos nos leitores.</small>
+                  </div>
+                  <div class="setting-control">
+                    <select id="opt-text-align" class="sr-only-select">
+                      <option value="justify" data-i18n="alignJustify">Justificado</option>
+                      <option value="left" data-i18n="alignLeft">Alinhado à Esquerda</option>
+                    </select>
+                    <div class="wpb-segmented" data-segmented-for="opt-text-align">
+                      <button type="button" class="seg-btn" data-value="justify">Justificado</button>
+                      <button type="button" class="seg-btn" data-value="left">Esquerda</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="lineHeight">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-line-height" data-i18n="labelLineHeight">Espaçamento entre Linhas</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescLineHeight">Espaçamento vertical entre linhas do texto.</small>
+                  </div>
+                  <div class="setting-control">
+                    <div class="wpb-stepper" data-stepper-for="opt-line-height" data-step="0.05">
+                      <button type="button" class="step-btn" data-dir="-1" aria-label="-">-</button>
+                      <input id="opt-line-height" type="number" min="1.1" max="2.4" step="0.05" value="1.55">
+                      <button type="button" class="step-btn" data-dir="1" aria-label="+">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="setting-row" data-opt-key="paragraphIndent">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label for="opt-paragraph-indent" data-i18n="optParagraphIndent">Recuo de 1ª linha nos parágrafos</label></div>
+                    <small class="setting-desc" data-i18n="settingsDescIndent">Aplica recuo tipográfico na primeira linha de cada parágrafo.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="wpb-switch">
+                      <input type="checkbox" id="opt-paragraph-indent">
+                      <span class="wpb-switch-track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div id="typo-live-preview" class="typo-live-preview">
+                <p data-i18n="typoPreviewSample1">A luz da manhã atravessava a janela da biblioteca enquanto as páginas antigas aguardavam a próxima leitura.</p>
+                <p data-i18n="typoPreviewSample2">Este texto demonstra ao vivo como a fonte, o alinhamento, o espaçamento entre linhas e o recuo ficarão no seu leitor.</p>
+              </div>
+
+              <details class="card settings-accordion" data-advanced="true">
+                <summary data-i18n="summaryCustomCssShort">CSS</summary>
+                <div class="accordion-body">
+                  <textarea id="opt-stylesheet" class="mono-input code-area" rows="12" spellcheck="false"></textarea>
+                </div>
+              </details>
+            </section>
+
+            <!-- PANEL: BACKUP -->
+            <section class="settings-panel hidden" data-settings-panel="backup">
+              <div class="settings-panel-head">
+                <div class="settings-head-title">
+                  <span class="settings-head-icon" data-wpb-icon="archive" data-wpb-icon-only="true" aria-hidden="true"></span>
+                  <h2 data-i18n="advBackupHeading">Backup</h2>
+                </div>
+              </div>
+              <div class="card settings-rows-card">
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label data-i18n="backupExportTitle">Exportar</label></div>
+                    <small class="setting-desc" data-i18n="backupExportDesc">Baixa suas preferências e regras por domínio em JSON.</small>
+                  </div>
+                  <div class="setting-control">
+                    <button type="button" id="btn-export-opts" class="btn secondary sm" data-wpb-icon="download">
+                      <span class="wpb-btn-label" data-i18n="btnExportOpts">Exportar Opções</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label data-i18n="backupImportTitle">Importar</label></div>
+                    <small class="setting-desc" data-i18n="backupImportDesc">Restaura preferências e regras a partir de um arquivo JSON.</small>
+                  </div>
+                  <div class="setting-control">
+                    <label class="btn secondary sm file-label">
+                      <span data-i18n="btnImportOpts">Importar Opções</span>
+                      <input type="file" id="input-import-opts" accept="application/json" hidden>
+                    </label>
+                  </div>
+                </div>
+                <div class="setting-row setting-row-danger">
+                  <div class="setting-info">
+                    <div class="setting-title-line"><label data-i18n="backupResetTitle">Restaurar</label></div>
+                    <small class="setting-desc" data-i18n="backupResetDesc">Retorna todas as configurações para os valores de fábrica.</small>
+                  </div>
+                  <div class="setting-control">
+                    <button type="button" id="btn-reset-all-opts" class="btn danger sm" data-i18n="btnResetAllOpts">Restaurar Tudo</button>
+                  </div>
+                </div>
+              </div>
             </section>
           </div>
         </div>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 data-i18n="advTypoHeading">Tipografia &amp; Stylesheet</h2>
-            <button type="button" id="btn-reset-css" class="btn ghost sm" data-i18n="btnResetCss">Restaurar Padrão</button>
-          </div>
-          <div class="form-grid typo-grid">
-            <div class="field">
-              <label for="opt-font-family" data-i18n="labelFontFamily">Fonte Base</label>
-              <select id="opt-font-family">
-                <option value="reader-default" data-i18n="fontReaderDefault">Padrão do Leitor</option>
-                <option value="serif" data-i18n="fontSerif">Serifada</option>
-                <option value="sans" data-i18n="fontSans">Sem Serifa</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="opt-text-align" data-i18n="labelTextAlign">Alinhamento do Texto</label>
-              <select id="opt-text-align">
-                <option value="justify" data-i18n="alignJustify">Justificado</option>
-                <option value="left" data-i18n="alignLeft">Alinhado à Esquerda</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="opt-line-height" data-i18n="labelLineHeight">Espaçamento entre Linhas</label>
-              <input id="opt-line-height" type="number" min="1.1" max="2.4" step="0.05" value="1.55">
-            </div>
-            <div class="field typo-indent-field">
-              <label class="checkbox-row">
-                <input type="checkbox" id="opt-paragraph-indent">
-                <span data-i18n="optParagraphIndent">Recuo de 1ª linha nos parágrafos</span>
-              </label>
-            </div>
-          </div>
-
-          <div id="typo-live-preview" class="typo-live-preview">
-            <p data-i18n="typoPreviewSample1">A luz da manhã atravessava a janela da biblioteca enquanto as páginas antigas aguardavam a próxima leitura.</p>
-            <p data-i18n="typoPreviewSample2">Este texto demonstra ao vivo como a fonte, o alinhamento, o espaçamento entre linhas e o recuo ficarão no seu leitor.</p>
-          </div>
-
-          <details class="more-meta mt-sm">
-            <summary data-i18n="summaryCustomCss">Editar CSS completo do EPUB</summary>
-            <textarea id="opt-stylesheet" class="code-area mt-sm" rows="12" spellcheck="false"></textarea>
-          </details>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <h2 data-i18n="advBackupHeading">Backup &amp; Restauração Global</h2>
-              <p class="muted sm mt-xs" data-i18n="advBackupDesc">Exporte/importe suas preferências e regras de domínio ou restaure todas as configurações de uma vez.</p>
-            </div>
-            <button type="button" id="btn-reset-all-opts" class="btn danger sm" data-i18n="btnResetAllOpts">Restaurar Tudo</button>
-          </div>
-          <div class="dev-tools">
-            <button type="button" id="btn-export-opts" class="btn secondary sm" data-wpb-icon="download">
-              <span class="wpb-btn-label" data-i18n="btnExportOpts">Exportar Opções</span>
-            </button>
-            <label class="btn secondary sm file-label">
-              <span data-i18n="btnImportOpts">Importar Opções</span>
-              <input type="file" id="input-import-opts" accept="application/json" hidden>
-            </label>
-          </div>
-        </section>
       </div>
     </section>
 
@@ -1238,25 +2010,31 @@
     <section id="tab-logs" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-logs" hidden>
       <section class="card">
         <div class="card-header">
-          <h2 data-i18n="logsHeading">Registro de Execução</h2>
-          <div class="row-gap">
-            <button type="button" id="log-filter-all" class="btn ghost sm log-filter-btn active" data-log-filter="all" data-i18n="logFilterAll">Todos</button>
-            <button type="button" id="log-filter-warn" class="btn ghost sm log-filter-btn" data-log-filter="warn" data-i18n="logFilterWarn">Avisos</button>
-            <button type="button" id="log-filter-error" class="btn ghost sm log-filter-btn" data-log-filter="error" data-i18n="logFilterError">Erros</button>
-            <button type="button" id="btn-copy-logs" class="btn secondary sm" data-i18n="btnCopyLogs">Copiar Log</button>
-            <button type="button" id="btn-download-logs" class="btn secondary sm" data-wpb-icon="download">
-              <span class="wpb-btn-label" data-i18n="btnDownloadLogs">Baixar Log</span>
-            </button>
-            <button type="button" id="btn-clear-logs" class="btn ghost sm" data-wpb-icon="trash">
-              <span class="wpb-btn-label" data-i18n="btnClearLogs">Limpar</span>
-            </button>
+          <h2 data-i18n="tabLogs">Logs</h2>
+          <div class="logs-toolbar">
+            <div class="wpb-segmented-filters" role="group" aria-label="Filtrar logs">
+              <button type="button" id="log-filter-all" class="seg-filter-btn log-filter-btn active" data-log-filter="all" data-i18n="logFilterAll">Todos</button>
+              <button type="button" id="log-filter-warn" class="seg-filter-btn log-filter-btn" data-log-filter="warn" data-i18n="logFilterWarn">Avisos</button>
+              <button type="button" id="log-filter-error" class="seg-filter-btn log-filter-btn" data-log-filter="error" data-i18n="logFilterError">Erros</button>
+            </div>
+            <div class="row-gap">
+              <button type="button" id="btn-copy-logs" class="btn secondary sm" data-wpb-icon="copy">
+                <span class="wpb-btn-label" data-i18n="btnCopyLogs">Copiar</span>
+              </button>
+              <button type="button" id="btn-download-logs" class="btn secondary sm" data-wpb-icon="download">
+                <span class="wpb-btn-label" data-i18n="btnDownloadLogs">Baixar</span>
+              </button>
+              <button type="button" id="btn-clear-logs" class="btn ghost sm icon-danger" data-wpb-icon="trash">
+                <span class="wpb-btn-label" data-i18n="btnClearLogs">Limpar</span>
+              </button>
+            </div>
           </div>
         </div>
-        <div id="log-output" class="log-box" role="log" data-i18n="logsEmpty">Nenhuma atividade registrada ainda.</div>
+        <div id="log-output" class="log-box tabular-nums" role="log" data-i18n="logsEmpty">Nenhuma atividade registrada ainda.</div>
       </section>
     </section>
 
-    <!-- TAB 5: ABOUT -->
+    <!-- TAB 5: SOBRE -->
     <section id="tab-about" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-about" hidden>
       <div class="about-grid">
         <section class="card">
@@ -1265,9 +2043,9 @@
             <div>
               <div class="row-gap">
                 <h2>WebPullBook</h2>
-                <span id="about-version-badge" class="status-pill">v1.11.0-beta</span>
+                <span id="about-version-badge" class="pill neutral tabular-nums">v1.13.1-beta</span>
               </div>
-              <p class="muted sm" data-i18n="aboutOverviewHeading">Sobre a Extensão</p>
+              <p class="muted sm" data-i18n="aboutOverviewHeading">Sobre</p>
             </div>
           </div>
           <p data-i18n="aboutOverviewDesc">
@@ -1279,7 +2057,7 @@
         </section>
 
         <section class="card">
-          <h2 data-i18n="aboutHowToHeading">Como Usar em 3 Passos</h2>
+          <h2 data-i18n="aboutHowToHeading">Guia</h2>
           <ol class="about-steps">
             <li data-i18n="aboutStep1">Abra a página da obra ou capítulo no navegador e clique no ícone do WebPullBook (ou use Juntar Abas para transformar abas abertas em um livro).</li>
             <li data-i18n="aboutStep2">Escolha o Perfil de Exportação (Padrão, Compacto, Somente Texto ou Compatibilidade) e o Formato de Saída desejado.</li>
@@ -1293,7 +2071,7 @@
         </section>
 
         <section class="card">
-          <h2 data-i18n="aboutProfilesHeading">Perfis de Exportação</h2>
+          <h2 data-i18n="aboutProfilesHeading">Perfis</h2>
           <ul class="about-kv-list">
             <li>
               <strong data-i18n="aboutProfileStandardLabel">Padrão</strong>
@@ -1315,7 +2093,7 @@
         </section>
 
         <section class="card">
-          <h2 data-i18n="aboutFeaturesHeading">Principais Recursos</h2>
+          <h2 data-i18n="aboutFeaturesHeading">Recursos</h2>
           <ul class="about-kv-list">
             <li>
               <strong data-i18n="aboutFeatureSmartLabel">Extração Inteligente &amp; Regras</strong>
@@ -1341,7 +2119,7 @@
         </section>
 
         <section class="card span-2">
-          <h2 data-i18n="aboutExtractionModesHeading">Modos de Extração</h2>
+          <h2 data-i18n="aboutExtractionModesHeading">Extração</h2>
           <ul class="about-kv-list">
             <li>
               <strong data-i18n="aboutModeAutoLabel">Automático</strong>
@@ -1363,7 +2141,7 @@
         </section>
 
         <section class="card">
-          <h2 data-i18n="aboutFormatsHeading">Formatos de Saída</h2>
+          <h2 data-i18n="aboutFormatsHeading">Formatos</h2>
           <ul class="about-list">
             <li data-i18n="aboutFormatEpub">EPUB 3 / EPUB 2: livros completos com capa editável, sumário por volume, notas pop-up e opções de página de abertura e índice automático.</li>
             <li data-i18n="aboutFormatCbz">CBZ (Mangá / HQ / Webtoon): arquivo comprimido padrão com imagens ordenadas, remoção automática de miniaturas/ícones e metadados ComicInfo.xml v2.0.</li>
@@ -1374,10 +2152,10 @@
         </section>
 
         <section class="card">
-          <h2 data-i18n="aboutHelpHeading">Atalhos &amp; Solução Rápida</h2>
+          <h2 data-i18n="aboutHelpHeading">Ajuda</h2>
           <ul class="about-list">
             <li data-i18n="aboutHelpShortcuts">Atalhos: pressione Ctrl+Enter (ou Cmd+Enter) para iniciar a exportação; use Ctrl+Clique e Shift+Clique para marcar capítulos ou volumes rapidamente.</li>
-            <li data-i18n="aboutHelpSelectors">Site sem detecção automática? Em Configurações → Extração, Parser &amp; Regras, use Auto-detectar ou Apontar na página aberta e salve uma Regra por Domínio.</li>
+            <li data-i18n="aboutHelpSelectors">Site sem detecção automática? Em Configurações → Extração, use Auto-detectar ou Apontar na página aberta e salve uma Regra por Domínio.</li>
             <li data-i18n="aboutHelpProtection">Página vazia ou bloqueio 403/503? Ative o Modo Seguro e o Modo SPA; se o site pedir verificação humana (CAPTCHA), conclua na aba normal e recarregue.</li>
             <li data-i18n="aboutHelpLocalData">Dados locais: preferências, Biblioteca, Regras por Domínio e cache (IndexedDB) ficam somente no seu navegador e podem ser exportados ou limpos a qualquer momento.</li>
           </ul>
@@ -1385,7 +2163,7 @@
 
         <section class="card span-2">
           <div class="card-header">
-            <h2 data-i18n="aboutLinksHeading">Projeto, Código-Fonte &amp; Suporte</h2>
+            <h2 data-i18n="aboutLinksHeading">Links</h2>
           </div>
           <div class="about-links-row">
             <a class="btn secondary sm" href="https://github.com/WiltonGabriel/WebPullBook" target="_blank" rel="noopener noreferrer" data-i18n="aboutLinkRepo">Repositório no GitHub</a>

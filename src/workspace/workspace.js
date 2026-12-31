@@ -43,6 +43,7 @@ import {
 import { updatePathPreview, updateSaveLocationUi } from './export/directory-handle.js';
 import { wireDomainRulesModalEvents } from './settings/domain-rules-modal.js';
 import { loadDomainRules, renderDomainRules, sanitizeDomainRules } from './settings/domain-rules-ui.js';
+import { initSettingsNav } from './settings/settings-nav-ui.js';
 import {
   confirmNewVolumeModal,
   getVisibleChapters,
@@ -60,7 +61,9 @@ import {
   generateDefaultCoverDataUrl,
   handleGenerateCover,
   handleReloadCover,
-  handleUploadCoverFile
+  handleUploadCoverFile,
+  renderCoverModeUi,
+  wireCoverGalleryEvents
 } from './book/cover-ui.js';
 import { openCoverEditorModal } from './book/cover-editor.js';
 import {
@@ -190,6 +193,7 @@ function applyLanguageChoice(lang) {
   updateExtractionModeSummary();
   updateAiProviderFieldsUi();
   updateSaveLocationUi();
+  renderCoverModeUi();
   renderSmartAssistant();
   if (state.logs.length === 0) {
     renderLogsOutput();
@@ -679,9 +683,25 @@ function wireEvents() {
   wireVolumeAndUrlModalEvents();
   wireSettingsIoEvents({ applyLanguageChoice });
   wireSmartAssistantEvents();
+  wireCoverGalleryEvents({ onEditCover: openCoverEditorModal });
+  initSettingsNav();
   wireDomainRulesModalEvents({
     onReloadCurrentSeries: () => state.onSmartReloadRequested?.()
   });
+
+  const actionsMenu = $('chapters-actions-menu');
+  if (actionsMenu) {
+    actionsMenu.addEventListener('click', (e) => {
+      if (e.target?.closest?.('button')) {
+        actionsMenu.open = false;
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (actionsMenu.open && !actionsMenu.contains(e.target)) {
+        actionsMenu.open = false;
+      }
+    });
+  }
 
   for (const filterBtn of document.querySelectorAll('.log-filter-btn')) {
     filterBtn.addEventListener('click', () => {
