@@ -376,7 +376,17 @@ export class HtmlSanitizer {
         cleanImg.setAttribute('src', resolvedUrl);
         const alt = stripInvalidXmlChars(node.getAttribute('alt') || '').trim();
         cleanImg.setAttribute('alt', alt || 'Illustration');
-        images.push({ originalUrl: resolvedUrl, fallbackUrl, element: cleanImg });
+        const rawW = Number.parseInt(node.getAttribute('width') || '', 10);
+        const rawH = Number.parseInt(node.getAttribute('height') || '', 10);
+        const width = Number.isFinite(rawW) && rawW > 0 ? rawW : 0;
+        const height = Number.isFinite(rawH) && rawH > 0 ? rawH : 0;
+        images.push({
+          originalUrl: resolvedUrl,
+          fallbackUrl,
+          ...(width > 0 ? { width } : {}),
+          ...(height > 0 ? { height } : {}),
+          element: cleanImg
+        });
         return cleanImg;
       }
 

@@ -114,6 +114,10 @@ export {
   verifyNextChapterCandidate
 } from './smart/smart-extractor.js';
 export {
+  extractChapterIllustrations,
+  sanitizeIllustrationUrl
+} from './cache-store.js';
+export {
   AI_PROVIDERS,
   analyzePageWithAi,
   assertSafeAiEndpointUrl,

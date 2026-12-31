@@ -6,9 +6,12 @@ import { HtmlSanitizer } from '../../src/core/sanitizer/sanitizer.js';
 import {
   DEFAULT_CACHE_TTL_DAYS,
   cacheStore,
+  extractChapterIllustrations,
   hydrateCachedChapter,
+  sanitizeIllustrationUrl,
   serializeNodesForCache
 } from '../../src/core/cache-store.js';
+import { BaseParser } from '../../src/core/parser/base-parser.js';
 import { getCacheKey, state } from '../../src/workspace/state.js';
 
 let restoreDom;
@@ -305,4 +308,189 @@ test('CacheStore.hasChapterKeys checks existence via keys only, putSession store
   const stats2 = await cacheStore.listSessionsWithStats();
   assert.equal(stats2.totalChapters, 2);
   assert.equal(stats2.sessions[0].cachedCount, 2);
+});
+
+test('sanitizeIllustrationUrl allows HTTP(S) and raster data URIs while blocking SVG XSS and unsafe schemes', () => {
+  assert.equal(sanitizeIllustrationUrl('https://cdn.example.com/art/01.jpg'), 'https://cdn.example.com/art/01.jpg');
+  assert.equal(sanitizeIllustrationUrl('http://cdn.example.com/art/02.png'), 'http://cdn.example.com/art/02.png');
+  assert.equal(
+    sanitizeIllustrationUrl('data:image/png;base64,iVBORw0KGgo='),
+    'data:image/png;base64,iVBORw0KGgo='
+  );
+
+  assert.equal(sanitizeIllustrationUrl('data:image/svg+xml;base64,PHN2Zy8+'), '');
+  assert.equal(sanitizeIllustrationUrl('data:image/svg+xml,<svg onload=alert(1)>'), '');
+  assert.equal(sanitizeIllustrationUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeIllustrationUrl('blob:https://example.com/1234'), '');
+  assert.equal(sanitizeIllustrationUrl('/relative/path.jpg'), '');
+  assert.equal(sanitizeIllustrationUrl(''), '');
+});
+
+test('extractChapterIllustrations filters tiny icons, decorative assets, SVG XSS, and duplicates while preserving dimensions', () => {
+  const html = `
+    <p>Intro</p>
+    <img src="https://cdn.example.com/art/scene-1.jpg" width="1200" height="1600" alt="Cena 1" />
+    <img src="https://cdn.example.com/art/scene-1.jpg" width="1200" height="1600" alt="Duplicada" />
+    <img src="https://cdn.example.com/ui/small-icon.png" width="32" height="32" alt="Icone" />
+    <img src="https://cdn.example.com/static/avatar.png" width="200" height="200" alt="Avatar" />
+    <img src="https://cdn.example.com/badges/patreon.png" width="300" height="100" alt="Patreon" />
+    <img src="https://cdn.example.com/art/scene-2.webp" alt="Cena 2 sem dimensao" />
+  `;
+  const doc = new DOMParser().parseFromString(`<html><body><div id="c">${html}</div></body></html>`, 'text/html');
+  const sanitized = new HtmlSanitizer({ skipImages: false }).sanitize(doc.querySelector('#c'), 'https://example.com/ch/3');
+
+  const illustrations = extractChapterIllustrations(sanitized.nodes, {
+    images: sanitized.images,
+    chapterIndex: 3,
+    chapterTitle: 'Capítulo 3: O Mapa',
+    chapterUrl: 'https://example.com/ch/3'
+  });
+
+  assert.deepEqual(illustrations, [
+    {
+      src: 'https://cdn.example.com/art/scene-1.jpg',
+      chapterIndex: 3,
+      chapterTitle: 'Capítulo 3: O Mapa',
+      chapterUrl: 'https://example.com/ch/3',
+      width: 1200,
+      height: 1600
+    },
+    {
+      src: 'https://cdn.example.com/art/scene-2.webp',
+      chapterIndex: 3,
+      chapterTitle: 'Capítulo 3: O Mapa',
+      chapterUrl: 'https://example.com/ch/3',
+      width: 0,
+      height: 0
+    }
+  ]);
+});
+
+test('CacheStore persists filtered illustrations, hydrates legacy records, and lists illustrations without XML reparsing', async () => {
+  const ch1Doc = new DOMParser().parseFromString(
+    '<html><body><div id="c"><p>Cap 1</p><img src="https://cdn.example.com/art/p1.jpg" width="900" height="1300" /><img src="https://cdn.example.com/ui/tiny.png" width="24" height="24" /></div></body></html>',
+    'text/html'
+  );
+  const ch1Sanitized = new HtmlSanitizer({ skipImages: false }).sanitize(ch1Doc.querySelector('#c'), 'https://example.com/ch/1');
+  const ch1Illustrations = extractChapterIllustrations(ch1Sanitized.nodes, {
+    images: ch1Sanitized.images,
+    chapterIndex: 1,
+    chapterTitle: 'Cap 1',
+    chapterUrl: 'https://example.com/ch/1'
+  });
+
+  // Also verify explicit illustrations input sanitizes away unsafe/tiny entries
+  await cacheStore.putChapter({
+    key: 'ill-k1',
+    seriesKey: 'series-ill',
+    chapterIndex: 1,
+    chapterUrl: 'https://example.com/ch/1',
+    chapterTitle: 'Cap 1',
+    subtitle: '',
+    nodes: ch1Sanitized.nodes,
+    illustrations: [
+      ...ch1Illustrations,
+      { src: 'data:image/svg+xml;base64,PHN2Zy8+', chapterIndex: 1, chapterTitle: 'Cap 1', chapterUrl: 'https://example.com/ch/1', width: 500, height: 500 },
+      { src: 'https://cdn.example.com/ui/icon.png', chapterIndex: 1, chapterTitle: 'Cap 1', chapterUrl: 'https://example.com/ch/1', width: 48, height: 48 }
+    ],
+    ttlDays: 7
+  });
+
+  const rec1 = await cacheStore.getChapter('ill-k1');
+  assert.equal(rec1.illustrations.length, 1);
+  assert.equal(rec1.illustrations[0].src, 'https://cdn.example.com/art/p1.jpg');
+  assert.equal(rec1.illustrations[0].width, 900);
+  assert.equal(rec1.illustrations[0].height, 1300);
+
+  const hydrated1 = hydrateCachedChapter(
+    { index: 1, url: 'https://example.com/ch/1', displayTitle: 'Cap 1' },
+    rec1
+  );
+  assert.equal(hydrated1.illustrations.length, 1);
+  assert.equal(hydrated1.illustrations[0].src, 'https://cdn.example.com/art/p1.jpg');
+
+  // Legacy record stored without `illustrations` field (pre-v1.13.1 cache)
+  const legacyNodes = createChapterNodes(
+    '<p>Cap 2</p><img src="https://cdn.example.com/art/p1.jpg" /><img src="https://cdn.example.com/art/p2.png" />'
+  );
+  const db = await cacheStore.open();
+  await new Promise((resolve) => {
+    const tx = db.transaction('chapters', 'readwrite');
+    tx.objectStore('chapters').put({
+      key: 'ill-k2-legacy',
+      seriesKey: 'series-ill',
+      chapterUrl: 'https://example.com/ch/2',
+      chapterTitle: 'Cap 2',
+      subtitle: '',
+      contentXml: serializeNodesForCache(legacyNodes),
+      byteSize: 400,
+      savedAt: Date.now(),
+      expiresAt: Date.now() + 600000
+    });
+    tx.oncomplete = resolve;
+  });
+
+  const legacyRec = await cacheStore.getChapter('ill-k2-legacy');
+  const hydratedLegacy = hydrateCachedChapter(
+    { index: 2, url: 'https://example.com/ch/2', displayTitle: 'Cap 2' },
+    legacyRec
+  );
+  assert.equal(hydratedLegacy.illustrations.length, 2);
+  assert.equal(hydratedLegacy.illustrations[1].src, 'https://cdn.example.com/art/p2.png');
+
+  // Cross-chapter lightweight listing deduplicates p1.jpg and preserves order + metadata
+  const listed = await cacheStore.listIllustrationsForKeys(
+    ['ill-k1', 'ill-k2-legacy'],
+    new Map([
+      ['ill-k1', { index: 1, displayTitle: 'Capítulo 1', url: 'https://example.com/ch/1' }],
+      ['ill-k2-legacy', { index: 2, displayTitle: 'Capítulo 2', url: 'https://example.com/ch/2' }]
+    ])
+  );
+  assert.deepEqual(listed, [
+    {
+      src: 'https://cdn.example.com/art/p1.jpg',
+      chapterIndex: 1,
+      chapterTitle: 'Capítulo 1',
+      chapterUrl: 'https://example.com/ch/1',
+      width: 900,
+      height: 1300
+    },
+    {
+      src: 'https://cdn.example.com/art/p2.png',
+      chapterIndex: 2,
+      chapterTitle: 'Capítulo 2',
+      chapterUrl: 'https://example.com/ch/2',
+      width: 0,
+      height: 0
+    }
+  ]);
+});
+
+test('BaseParser.downloadChapter attaches filtered illustrations to parsed chapter output', async () => {
+  const parser = new BaseParser({ id: 'test-ill-parser', name: 'Test Illustration Parser' });
+  const chapterUrl = 'https://example.com/book/ch-5';
+  const html = `<!doctype html><html><body><article>
+    <h1>Capítulo 5</h1>
+    <p>Um parágrafo suficientemente longo para passar pela detecção de conteúdo legível do capítulo.</p>
+    <img src="https://cdn.example.com/book/ch5-art.jpg" width="1024" height="1440" alt="Ilustração" />
+    <img src="https://cdn.example.com/ui/tiny-badge.png" width="16" height="16" alt="Badge" />
+  </article></body></html>`;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const pageDomCache = new Map([[chapterUrl, doc]]);
+
+  const parsed = await parser.downloadChapter(
+    { id: 'ch_5', index: 5, url: chapterUrl, displayTitle: 'Capítulo 5' },
+    { pageDomCache, autoFallbackTab: false }
+  );
+
+  assert.deepEqual(parsed.illustrations, [
+    {
+      src: 'https://cdn.example.com/book/ch5-art.jpg',
+      chapterIndex: 5,
+      chapterTitle: 'Capítulo 5',
+      chapterUrl,
+      width: 1024,
+      height: 1440
+    }
+  ]);
 });

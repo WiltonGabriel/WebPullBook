@@ -1,3 +1,4 @@
+import { isDecorativeOrNoiseImageUrl } from './packaging/comic-helpers.js';
 import { XHTML_NS, serializeChapterXhtml } from './sanitizer/sanitizer.js';
 
 const DB_NAME = 'WebPullBookCache';
@@ -7,6 +8,161 @@ const STORE_SESSIONS = 'sessions';
 
 export const DEFAULT_CACHE_TTL_DAYS = 7;
 export const MAX_CACHE_BYTES = 64 * 1024 * 1024; // 64 MB safety cap
+export const MIN_ILLUSTRATION_PX = 80;
+const MAX_CHAPTER_ILLUSTRATIONS = 120;
+const SAFE_RASTER_DATA_URI_RX = /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=\s]+$/i;
+
+/**
+ * Validates an illustration URL, permitting only HTTP(S) URLs and safe base64 raster data URIs.
+ * Explicitly rejects `data:image/svg+xml`, `javascript:`, and other active/unsafe schemes.
+ */
+export function sanitizeIllustrationUrl(rawUrl) {
+  const value = String(rawUrl || '').trim();
+  if (!value) return '';
+  if (SAFE_RASTER_DATA_URI_RX.test(value)) return value;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch {
+    // Reject invalid/relative URLs
+  }
+  return '';
+}
+
+function parseNonNegativeInt(val) {
+  const n = Number.parseInt(String(val ?? ''), 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function collectImgElementsFromNodes(nodes) {
+  const imgs = [];
+  if (!Array.isArray(nodes)) return imgs;
+  for (const node of nodes) {
+    if (!node || node.nodeType !== 1) continue;
+    const tag = String(node.localName || node.tagName || '').toLowerCase();
+    if (tag === 'img') {
+      imgs.push(node);
+    }
+    const nsImgs = typeof node.getElementsByTagNameNS === 'function'
+      ? Array.from(node.getElementsByTagNameNS(XHTML_NS, 'img'))
+      : [];
+    const found = nsImgs.length > 0
+      ? nsImgs
+      : typeof node.getElementsByTagName === 'function'
+        ? Array.from(node.getElementsByTagName('img'))
+        : [];
+    for (const el of found) imgs.push(el);
+  }
+  return imgs;
+}
+
+/**
+ * Extracts filtered, deduplicated chapter illustration metadata from sanitized chapter DOM nodes.
+ * Output items match `{ src, chapterIndex, chapterTitle, chapterUrl, width, height }`.
+ */
+export function extractChapterIllustrations(
+  nodes,
+  {
+    images = null,
+    chapterIndex = 0,
+    chapterTitle = '',
+    chapterUrl = '',
+    minDimensionPx = MIN_ILLUSTRATION_PX,
+    maxItems = MAX_CHAPTER_ILLUSTRATIONS
+  } = {}
+) {
+  const minPx = Math.max(1, parseNonNegativeInt(minDimensionPx) || MIN_ILLUSTRATION_PX);
+  const limit = Math.max(1, parseNonNegativeInt(maxItems) || MAX_CHAPTER_ILLUSTRATIONS);
+  const safeIndex = parseNonNegativeInt(chapterIndex);
+  const safeTitle = String(chapterTitle || '').trim();
+  const safeChapterUrl = String(chapterUrl || '').trim();
+  const seen = new Set();
+  const results = [];
+
+  const dimsBySrc = new Map();
+  if (Array.isArray(images)) {
+    for (const entry of images) {
+      const safeSrc = sanitizeIllustrationUrl(entry?.originalUrl || entry?.element?.getAttribute?.('src') || '');
+      if (!safeSrc || dimsBySrc.has(safeSrc)) continue;
+      const w = parseNonNegativeInt(entry?.width ?? entry?.element?.getAttribute?.('width'));
+      const h = parseNonNegativeInt(entry?.height ?? entry?.element?.getAttribute?.('height'));
+      if (w > 0 || h > 0) dimsBySrc.set(safeSrc, { width: w, height: h });
+    }
+  }
+
+  for (const img of collectImgElementsFromNodes(nodes)) {
+    if (results.length >= limit) break;
+    const rawSrc = (img.getAttribute?.('src') || img.getAttribute?.('data-src') || '').trim();
+    const safeSrc = sanitizeIllustrationUrl(rawSrc);
+    if (!safeSrc || seen.has(safeSrc)) continue;
+
+    const alt = (img.getAttribute?.('alt') || '').trim();
+    if (isDecorativeOrNoiseImageUrl(safeSrc, alt)) continue;
+
+    const mappedDims = dimsBySrc.get(safeSrc);
+    const width = parseNonNegativeInt(img.getAttribute?.('width')) || mappedDims?.width || 0;
+    const height = parseNonNegativeInt(img.getAttribute?.('height')) || mappedDims?.height || 0;
+    if ((width > 0 && width < minPx) || (height > 0 && height < minPx)) continue;
+
+    seen.add(safeSrc);
+    results.push({
+      src: safeSrc,
+      chapterIndex: safeIndex,
+      chapterTitle: safeTitle,
+      chapterUrl: safeChapterUrl,
+      width,
+      height
+    });
+  }
+
+  return results;
+}
+
+function normalizeStoredIllustrations(
+  rawList,
+  {
+    chapterIndex = 0,
+    chapterTitle = '',
+    chapterUrl = '',
+    minDimensionPx = MIN_ILLUSTRATION_PX,
+    maxItems = MAX_CHAPTER_ILLUSTRATIONS
+  } = {}
+) {
+  if (!Array.isArray(rawList) || rawList.length === 0) return [];
+  const minPx = Math.max(1, parseNonNegativeInt(minDimensionPx) || MIN_ILLUSTRATION_PX);
+  const limit = Math.max(1, parseNonNegativeInt(maxItems) || MAX_CHAPTER_ILLUSTRATIONS);
+  const fallbackIndex = parseNonNegativeInt(chapterIndex);
+  const fallbackTitle = String(chapterTitle || '').trim();
+  const fallbackUrl = String(chapterUrl || '').trim();
+  const seen = new Set();
+  const normalized = [];
+
+  for (const item of rawList) {
+    if (normalized.length >= limit) break;
+    if (!item || typeof item !== 'object') continue;
+    const safeSrc = sanitizeIllustrationUrl(item.src);
+    if (!safeSrc || seen.has(safeSrc)) continue;
+    if (isDecorativeOrNoiseImageUrl(safeSrc, '')) continue;
+
+    const width = parseNonNegativeInt(item.width);
+    const height = parseNonNegativeInt(item.height);
+    if ((width > 0 && width < minPx) || (height > 0 && height < minPx)) continue;
+
+    seen.add(safeSrc);
+    normalized.push({
+      src: safeSrc,
+      chapterIndex: fallbackIndex || parseNonNegativeInt(item.chapterIndex),
+      chapterTitle: fallbackTitle || String(item.chapterTitle || '').trim(),
+      chapterUrl: fallbackUrl || String(item.chapterUrl || '').trim(),
+      width,
+      height
+    });
+  }
+
+  return normalized;
+}
 
 function ttlMsFromDays(days) {
   const n = Number(days);
@@ -56,16 +212,32 @@ export function hydrateCachedChapter(chapter, record) {
     })
     .filter((entry) => Boolean(entry.originalUrl));
 
+  const resolvedTitle = record.chapterTitle || chapter.displayTitle || chapter.url;
+  const resolvedChapterUrl = chapter.url || record.chapterUrl || '';
+  const resolvedChapterIndex = parseNonNegativeInt(chapter.index) || parseNonNegativeInt(record.chapterIndex);
+  const illustrations = Array.isArray(record.illustrations)
+    ? normalizeStoredIllustrations(record.illustrations, {
+        chapterIndex: resolvedChapterIndex,
+        chapterTitle: resolvedTitle,
+        chapterUrl: resolvedChapterUrl
+      })
+    : extractChapterIllustrations(nodes, {
+        chapterIndex: resolvedChapterIndex,
+        chapterTitle: resolvedTitle,
+        chapterUrl: resolvedChapterUrl
+      });
+
   return {
     chapter,
-    chapterTitle: record.chapterTitle || chapter.displayTitle || chapter.url,
+    chapterTitle: resolvedTitle,
     subtitle: record.subtitle || '',
     xmlDoc,
     nodes,
     images,
+    illustrations,
     serialize(stylesheetHref, epub3, { popupFootnotes = false } = {}) {
       return serializeChapterXhtml({
-        title: record.chapterTitle || chapter.displayTitle || chapter.url,
+        title: resolvedTitle,
         subtitle: record.subtitle || '',
         xmlDoc,
         nodes,
@@ -244,29 +416,117 @@ class CacheStore {
     return found;
   }
 
+  async listIllustrationsForKeys(keys, chapterMetaByKey = null) {
+    if (!Array.isArray(keys) || keys.length === 0) return [];
+    const db = await this.open();
+    if (!db) return [];
+
+    const orderedKeys = [];
+    const seenKeys = new Set();
+    for (const key of keys) {
+      if (!key || seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      orderedKeys.push(key);
+    }
+    if (orderedKeys.length === 0) return [];
+
+    const now = Date.now();
+    const recordsByKey = new Map();
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE_CHAPTERS, 'readonly');
+        const store = tx.objectStore(STORE_CHAPTERS);
+        for (const key of orderedKeys) {
+          const req = store.get(key);
+          req.onsuccess = () => {
+            const rec = req.result;
+            if (rec && (!rec.expiresAt || rec.expiresAt > now)) {
+              recordsByKey.set(key, rec);
+            }
+          };
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+
+    const seenSrc = new Set();
+    const illustrations = [];
+    const getMeta = (key) => {
+      if (!chapterMetaByKey) return null;
+      if (chapterMetaByKey instanceof Map) return chapterMetaByKey.get(key) || null;
+      return typeof chapterMetaByKey === 'object' ? chapterMetaByKey[key] || null : null;
+    };
+
+    for (const key of orderedKeys) {
+      const rec = recordsByKey.get(key);
+      if (!rec) continue;
+      const meta = getMeta(key) || {};
+      const chapterIndex = parseNonNegativeInt(meta.index ?? meta.chapterIndex ?? rec.chapterIndex);
+      const chapterTitle = String(meta.displayTitle || meta.chapterTitle || rec.chapterTitle || '').trim();
+      const chapterUrl = String(meta.url || meta.chapterUrl || rec.chapterUrl || '').trim();
+
+      let chapterItems = [];
+      if (Array.isArray(rec.illustrations)) {
+        chapterItems = normalizeStoredIllustrations(rec.illustrations, {
+          chapterIndex,
+          chapterTitle,
+          chapterUrl
+        });
+      } else if (typeof DOMParser !== 'undefined' && typeof rec.contentXml === 'string' && /<img\b/i.test(rec.contentXml)) {
+        const hydrated = hydrateCachedChapter(
+          { index: chapterIndex, displayTitle: chapterTitle, url: chapterUrl },
+          { ...rec, chapterTitle: chapterTitle || rec.chapterTitle }
+        );
+        chapterItems = hydrated?.illustrations || [];
+      }
+
+      for (const item of chapterItems) {
+        if (seenSrc.has(item.src)) continue;
+        seenSrc.add(item.src);
+        illustrations.push(item);
+      }
+    }
+
+    return illustrations;
+  }
+
   async putChapter({
     key,
     seriesKey,
     chapterUrl,
     chapterTitle,
+    chapterIndex = 0,
     subtitle,
     nodes,
     imageFallbacks = null,
+    illustrations = null,
     ttlDays = DEFAULT_CACHE_TTL_DAYS
   }) {
     const ttlMs = ttlMsFromDays(ttlDays);
     if (ttlMs <= 0) return false;
     const contentXml = serializeNodesForCache(nodes);
+    const filteredIllustrations = Array.isArray(illustrations)
+      ? normalizeStoredIllustrations(illustrations, { chapterIndex, chapterTitle, chapterUrl })
+      : extractChapterIllustrations(nodes, { chapterIndex, chapterTitle, chapterUrl });
     const now = Date.now();
     const record = {
       key,
       seriesKey: seriesKey || '',
       chapterUrl,
       chapterTitle,
+      ...(parseNonNegativeInt(chapterIndex) > 0 ? { chapterIndex: parseNonNegativeInt(chapterIndex) } : {}),
       subtitle: subtitle || '',
       contentXml,
       ...(imageFallbacks && Object.keys(imageFallbacks).length > 0 ? { imageFallbacks } : {}),
-      byteSize: estimateBytes(contentXml) + 200,
+      ...(filteredIllustrations.length > 0 ? { illustrations: filteredIllustrations } : {}),
+      byteSize:
+        estimateBytes(contentXml) +
+        (filteredIllustrations.length > 0 ? estimateBytes(JSON.stringify(filteredIllustrations)) : 0) +
+        200,
       savedAt: now,
       expiresAt: now + ttlMs
     };
