@@ -387,18 +387,23 @@ export async function handlePackEpub(arg = {}) {
           chapterTitle: parsed.chapterTitle,
           subtitle: parsed.subtitle,
           contentXml: serializeNodesForCache(parsed.nodes),
-          ...(Object.keys(imageFallbacks).length > 0 ? { imageFallbacks } : {})
+          ...(Object.keys(imageFallbacks).length > 0 ? { imageFallbacks } : {}),
+          ...(Array.isArray(parsed.illustrations) && parsed.illustrations.length > 0
+            ? { illustrations: parsed.illustrations }
+            : {})
         };
         const savedToDisk =
           state.options.cacheTtlDays > 0
             ? await cacheStore.putChapter({
                 key: cacheKey,
                 seriesKey,
+                chapterIndex: ch.index || 0,
                 chapterUrl: ch.url,
                 chapterTitle: cacheRec.chapterTitle,
                 subtitle: cacheRec.subtitle,
                 nodes: parsed.nodes,
                 imageFallbacks,
+                illustrations: parsed.illustrations,
                 ttlDays: state.options.cacheTtlDays
               })
             : false;

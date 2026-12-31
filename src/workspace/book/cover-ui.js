@@ -1,3 +1,4 @@
+import { cacheStore } from '../../core/cache-store.js';
 import { fetchDocumentWithOptions, normalizeSpaces, toHighResCoverUrl } from '../../core/parser-engine.js';
 import { parserRegistry } from '../../parsers/index.js';
 import { setButtonLabel } from '../icons.js';
@@ -6,6 +7,7 @@ import { appendLog, showBanner } from '../ui/logger.js';
 import { readMetadataFromUi, sanitizeCoverPreviewUrl, updateCoverPreview } from '../settings/options-storage.js';
 
 let currentCoverSeq = 0;
+let currentIllustrationsSeq = 0;
 
 export async function handleUploadCoverFile(file) {
   if (!file || !/^image\/(?:jpeg|png|webp|gif)$/i.test(file.type || '')) {
@@ -484,10 +486,72 @@ export function renderCoverModeUi() {
   refreshCoverResolution(preview);
 }
 
+/**
+ * Hydrates chapter illustrations from IndexedDB (`WebPullBookCache`) for chapters
+ * persisted on disk that are not currently resident in RAM (`state.chapterCache`),
+ * merging them in chapter order without re-parsing full chapter XML bodies.
+ */
+export async function hydrateIllustrationsFromDiskCache() {
+  const seq = ++currentIllustrationsSeq;
+  const chapters = Array.isArray(state.chapters) ? state.chapters : [];
+  const ramList = collectCachedIllustrations();
+  if (chapters.length === 0 || !cacheStore?.isSupported?.()) {
+    return ramList;
+  }
+
+  const diskKeys = [];
+  const metaByKey = new Map();
+  for (let i = 0; i < chapters.length; i++) {
+    const ch = chapters[i];
+    if (!ch?.url) continue;
+    const key = ch.pinnedCacheKey || getCacheKey(ch.url);
+    if (state.chapterCache?.has?.(key)) continue;
+    diskKeys.push(key);
+    metaByKey.set(key, {
+      index: ch.index || i + 1,
+      displayTitle: ch.displayTitle || ch.title || `Cap. ${ch.index || i + 1}`,
+      url: ch.url
+    });
+  }
+  if (diskKeys.length === 0) return ramList;
+
+  const diskList = await cacheStore.listIllustrationsForKeys(diskKeys, metaByKey);
+  if (seq !== currentIllustrationsSeq) return state.illustrations;
+  if (!Array.isArray(diskList) || diskList.length === 0) return ramList;
+
+  const seen = new Set(ramList.map((item) => item.src));
+  const merged = [...ramList];
+  for (const item of diskList) {
+    const safeSrc = sanitizeCoverPreviewUrl(item?.src);
+    if (!safeSrc || seen.has(safeSrc)) continue;
+    seen.add(safeSrc);
+    merged.push({
+      src: safeSrc,
+      chapterIndex: item.chapterIndex || 0,
+      chapterTitle: item.chapterTitle || '',
+      chapterUrl: item.chapterUrl || '',
+      width: item.width || 0,
+      height: item.height || 0
+    });
+  }
+  merged.sort((a, b) => (a.chapterIndex || 0) - (b.chapterIndex || 0));
+  state.illustrations = merged;
+  if (state.activeIllustrationIndex >= merged.length) {
+    state.activeIllustrationIndex = 0;
+  }
+  if (state.coverViewMode === 'illustrations') {
+    renderCoverModeUi();
+  }
+  return merged;
+}
+
 export function setCoverViewMode(mode) {
   state.coverViewMode = mode === 'illustrations' ? 'illustrations' : 'cover';
   if (state.coverViewMode === 'illustrations') {
     collectCachedIllustrations();
+    renderCoverModeUi();
+    hydrateIllustrationsFromDiskCache().catch(() => {});
+    return;
   }
   renderCoverModeUi();
 }
